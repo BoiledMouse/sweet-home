@@ -40,7 +40,7 @@ security, climate, energy, your car, water, media and music, your home lab and y
 - **Terracotta theme**: `theme: terracotta` swaps the glass look for warm earth colours (terracotta, mustard, sage)
   on textured cards, in a dark and a light version (`appearance` picks which).
 - **Winter theme**: `theme: winter` turns the glass icy: frosted cards with frost in their corners, cyan accents,
-  a snowy night sky (dark) or a frosted blue-grey sky (light).
+  a snowy night sky (dark) or a frosted blue-grey sky with white text (light).
 - **Live counters**: each tab shows what needs you (open doors, ACs running, alerts…) and follows changes within a
   second.
 - **English, French and Arabic**, with a right-to-left layout for Arabic.

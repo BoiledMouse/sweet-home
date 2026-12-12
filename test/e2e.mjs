@@ -1874,7 +1874,7 @@ try {
     card.setConfig({ ...card._config, appearance: undefined }); await new Promise(r => setTimeout(r, 300));
     pick('winter'); await new Promise(r => setTimeout(r, 700));
     out.winter = editor._config.theme === 'winter' && card.getAttribute('theme') === 'winter' && bg() !== was && bg() !== dark
-      && getComputedStyle(card.shadowRoot.querySelector('.card')).backgroundImage.includes('svg'); // the frost in the corners
+      && getComputedStyle(card.shadowRoot.querySelector('.card')).backgroundImage.includes('image/webp'); // the frost in the corners (the artwork)
     card.setConfig({ ...card._config, appearance: 'light' }); await new Promise(r => setTimeout(r, 300));
     out.winterLight = card.hasAttribute('wtone') && card.getAttribute('look') === 'dark' && card.getAttribute('theme') === 'winter'; // white text on a frosted sky: the dark look's styles under it
     card.setConfig({ ...card._config, appearance: undefined }); await new Promise(r => setTimeout(r, 300));
