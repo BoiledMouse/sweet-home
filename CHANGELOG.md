@@ -7,6 +7,9 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+- Winter theme: the frost's glow along the cards' edges fades out smoothly instead of stopping in a straight line.
+- Winter theme, light version: the deeper steel-blue frost of the design, with neutral frosted rows, cyan pills and an icy clock.
+
 ### Changed
 
 - Frieren theme: tab and card badges, Home Lab gauges and tiles, and the Zigbee rings' gold compass now use the owner's artwork.
