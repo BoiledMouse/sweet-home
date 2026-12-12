@@ -7,12 +7,26 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+### Changed
+
+### Added
+
+## v0.6.81-beta.4 — 2026-12-12
+
+### Fixed
+
+- Winter theme: the section counts in Needs Attention are small again, as meant.
 - Winter theme: the frost's glow along the cards' edges fades out smoothly instead of stopping in a straight line.
 - Winter theme, light version: the deeper steel-blue frost of the design, with neutral frosted rows, cyan pills and an icy clock.
 
 ### Changed
 
+- Frieren theme: tab and card badges, Home Lab gauges and tiles, and the Zigbee rings' gold compass now use the owner's artwork.
+- Frieren theme: sharper card frames without the small gaps at the edges, framed rows like the artwork, battery % in the battery's colour, the gauge labels closer to their rings, the open tab keeps its ring, smaller section counts in Needs Attention, a new night sky behind the dark look and a slimmer gold frame around the tabs.
+
 ### Added
+
+- New Frieren theme (`theme: frieren`, or Look & access → Theme): a storybook night sky, gold-framed cards with blue flowers in their corners, serif titles and badge icons, in a dark (navy) and a light (parchment) version.
 
 ## v0.6.81-beta.3 — 2026-12-12
 

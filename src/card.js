@@ -5,6 +5,7 @@
  */
 import { THREE_LIB } from './three.js'; // the parts of three.js the scene uses
 import INTER from './fonts/inter-latin-wght-normal.woff2'; // Inter (SIL Open Font License 1.1, see src/fonts/OFL-Inter.txt)
+import MARCELLUS from './fonts/marcellus-latin-400-normal.woff2'; // Marcellus, the Frieren theme's titles and clock (SIL Open Font License 1.1, see src/fonts/OFL-Marcellus.txt)
 import { buildModel, cleanConfig, movePiece, tabLabels, tabBadge } from './model.js';
 import { t as tr, setLang, isRTL } from './i18n.js';
 import { VERSION, setLiteGL, MODEL, E, ROOMS, ROOM, DOOR_INFO, FURN, useModel, RN_SECS, TAB_SECS, CARD_ORDER, tc, ago, agoShort, esc, ic, clamp, BAD, FAHR, tempRGB, rgb, morph, COLORS, COARSE, pumpTime, WHITES, PICK, pretty, devType, devGet, devSet, SHARED, dropShared, SMART, btnIcon, cleanLabel, domIcon, ALL_TABS, wxName, WEATHER_ICON, acIcon, HVAC_ICON, setFahr, setShared, setSmart, bidi } from './core.js';
@@ -333,7 +334,7 @@ export class SweetHomeCard extends HTMLElement {
     this._built = true;
     if (!document.getElementById('h3d-font')) { // Inter, bundled with the card: nothing is loaded from outside (works offline, no third party)
       const l = document.createElement('style'); l.id = 'h3d-font';
-      l.textContent = `@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url(${INTER}) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}`;
+      l.textContent = `@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url(${INTER}) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'Marcellus';font-style:normal;font-display:swap;font-weight:400;src:url(${MARCELLUS}) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}`;
       document.head.appendChild(l);
     }
     // Arabic uses the device's own Arabic font (SF Arabic on Apple, Noto on Android, Segoe UI on Windows): nothing loaded from outside
@@ -551,11 +552,11 @@ export class SweetHomeCard extends HTMLElement {
 
   get _solo() { return this.constructor.SOLO === true; }
   // light or dark look: `appearance` dark (default) / light / auto (Home Assistant's light or dark theme), in the `theme`
-  // picked (classic, terracotta or winter). Sweet Home 3D always follows the Home Assistant theme, like the cards around it.
+  // picked (classic, terracotta, winter or frieren). Sweet Home 3D always follows the Home Assistant theme, like the cards around it.
   _applyLook() {
     const a = this._solo ? 'auto' : this._config?.appearance || 'dark';
     const light = a === 'light' || (a === 'auto' && this._hass?.themes?.darkMode === false);
-    const th = !this._solo && ['terracotta', 'winter'].includes(this._config?.theme) ? this._config.theme : null; // `theme`: terracotta or winter (each in its dark or light version, as above) or the classic look
+    const th = !this._solo && ['terracotta', 'winter', 'frieren'].includes(this._config?.theme) ? this._config.theme : null; // `theme`: terracotta, winter or frieren (each in its dark or light version, as above) or the classic look
     if (this.getAttribute('theme') !== th) { if (th) this.setAttribute('theme', th); else this.removeAttribute('theme'); }
     // Winter's light version is a frosted blue-grey sky with white text: it keeps the dark look's styles under it, `wtone` paints it
     const wl = th === 'winter' && light, look = light && !wl ? 'light' : 'dark';
