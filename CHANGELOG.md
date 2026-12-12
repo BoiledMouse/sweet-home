@@ -11,6 +11,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+- New Frieren theme (`theme: frieren`, or Look & access → Theme): a storybook night sky, gold-framed cards with blue flowers in their corners, serif titles and badge icons, in a dark (navy) and a light (parchment) version.
+
 ## v0.6.81-beta.3 — 2026-12-12
 
 ### Added
