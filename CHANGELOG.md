@@ -10,6 +10,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ### Changed
 
 - Frieren theme: tab and card badges, Home Lab gauges and tiles, and the Zigbee rings' gold compass now use the owner's artwork.
+- Frieren theme: sharper card frames without the small gaps at the edges, framed rows like the artwork, battery % in the battery's colour, the gauge labels closer to their rings, the open tab keeps its ring, smaller section counts in Needs Attention, a new night sky behind the dark look and a slimmer gold frame around the tabs.
 
 ### Added
 
