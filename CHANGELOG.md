@@ -7,6 +7,15 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+### Changed
+
+### Added
+
+## v0.6.81-beta.4 — 2026-12-12
+
+### Fixed
+
+- Winter theme: the section counts in Needs Attention are small again, as meant.
 - Winter theme: the frost's glow along the cards' edges fades out smoothly instead of stopping in a straight line.
 - Winter theme, light version: the deeper steel-blue frost of the design, with neutral frosted rows, cyan pills and an icy clock.
 

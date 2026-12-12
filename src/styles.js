@@ -1330,8 +1330,8 @@ ha-icon.pulse{animation:none;color:var(--teal)}
 :host([theme=winter]) .ch h3{font-size:16px;font-weight:600}
 /* status pills in ice (the green "Online" turns cyan), counters as round red badges */
 :host([theme=winter]) .pill[style*="#34d399"]{--c:var(--teal)!important}
-:host([theme=winter]) :is(.ch .pill.cnt,.alsec i){display:grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;border:0;font-size:12px;color:#fda4af;background:rgba(225,29,72,.32)}
-:host([theme=winter]) .alsec i{min-width:18px;height:18px;font-size:10.5px;padding:0 5px}
+:host([theme=winter]) .ch .pill.cnt,:host([theme=winter]) .alsec i{display:grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;border:0;font-size:12px;color:#fda4af;background:rgba(225,29,72,.32)}
+:host([theme=winter]) .acard .alsec i{min-width:17px;height:17px;font-size:10px;padding:0 4px;line-height:1}
 :host([theme=winter][wtone]) :is(.ch .pill.cnt,.alsec i){color:#ffe1e5;background:rgba(232,93,108,.55)}
 /* the tab bar: frosted; the open tab in ice; a tab with something running only glows (as in the classic look) */
 :host([theme=winter]) .tabs{background:rgba(18,40,62,.55);border-color:var(--w-rim);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 30px -18px rgba(0,0,0,.7)}
