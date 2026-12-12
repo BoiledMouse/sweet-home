@@ -257,7 +257,7 @@ export class SystemPanels {
       const more = rows.length > LIM ? `<button class="almore" data-act="alexp" data-k="${k}">${open ? tr("Show less") : tr('+{0} more', rows.length - LIM)}</button>` : '';
       return `<div class="dsec alsec">${ic(icon)}${tr(title)}<i>${rows.length}</i></div>${shown.join('')}${more}`;
     }).join('');
-    return `<div class="card acard"><div class="ch">${ic('mdi:alert-circle-outline')}<h3>${tr("Needs Attention")}</h3><span class="pill" style="--c:#f43f5e">${this._alertCount}</span></div>${body}</div>`;
+    return `<div class="card acard"><div class="ch">${ic('mdi:alert-circle-outline')}<h3>${tr("Needs Attention")}</h3><span class="pill cnt" style="--c:#f43f5e">${this._alertCount}</span></div>${body}</div>`;
   }
 
   /* ---------- energy history (long-term statistics) ---------- */
@@ -366,7 +366,7 @@ export class SystemPanels {
     const rows = E.devices.filter(d => this.s(d.bat)).map(d => {
       const b = clamp(this.n(d.bat) ?? 0, 0, 100);
       const chg = d.chg ? this.on(d.chg) : d.chgState ? /^charging|full/i.test(this.v(d.chgState) || '') : false;
-      const col = b < 20 ? '#f43f5e' : b < 40 ? '#fbbf24' : '#34d399';
+      const col = b < 20 ? 'var(--bt-low,#f43f5e)' : b < 40 ? 'var(--bt-mid,#fbbf24)' : 'var(--bt-ok,#34d399)'; // a theme can recolour them (Winter)
       const where = d.trk ? this.v(d.trk) : null;
       return `<div class="dev" data-act="more" data-id="${d.bat}"${d.trk || d.chg || d.chgState ? ` data-id2="${d.trk || d.chg || d.chgState}"` : ''}>${ic(d.icon)}<div class="dn"><b>${esc(d.name)}</b><span>${where ? esc(where === 'home' ? tr('At home') : where === 'not_home' ? tr('Away') : where) + ' · ' : ''}${chg ? tr('charging') : tr('on battery')}</span></div>
         <div class="batt" style="--b:${b}%;--c:${col}"><i></i>${chg ? ic('mdi:lightning-bolt') : ''}</div><em>${b.toFixed(0)}%</em></div>`;

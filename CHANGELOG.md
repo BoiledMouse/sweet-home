@@ -11,6 +11,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+- New Winter theme (`theme: winter`, or Look & access → Theme): icy frosted glass with frost in the cards' corners, in a dark and a light version.
+
 ## v0.6.81-beta.2 — 2026-12-12
 
 ### Changed

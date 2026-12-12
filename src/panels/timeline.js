@@ -155,7 +155,7 @@ export class TimelinePanels {
     const G = new Map(groups.map(g => [g.key, g]));
     const raw = (this._tl?.ev || []).filter(e => G.has(e.key)), all = raw.filter(e => !e.hidden);
     const drops = all.filter(e => e.kind === 'off').length;
-    const head = `<div class="ch">${ic('mdi:timeline-clock-outline')}<h3>${tr('Online / Offline')}</h3>${drops ? `<span class="pill" style="--c:#f43f5e">${drops}</span>` : ''}</div>`;
+    const head = `<div class="ch">${ic('mdi:timeline-clock-outline')}<h3>${tr('Online / Offline')}</h3>${drops ? `<span class="pill cnt" style="--c:#f43f5e">${drops}</span>` : ''}</div>`;
     if (!this._tl) return head + `<div class="tlsub">${esc(span)}</div><div class="tlempty">${ic('mdi:loading', 'spin')}<span>${tr('Loading the history…')}</span></div>`;
     if (this._tl.error) return head + `<div class="tlsub">${esc(span)}</div><div class="tlempty">${ic('mdi:alert-circle-outline')}<span>${tr('The history could not be read.')}</span></div>`;
     const dur = ms => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? tr('{0} min', m) : m < 1440 ? tr('{0} h', +(m / 60).toFixed(m < 600 ? 1 : 0)) : tr('{0} days', +(m / 1440).toFixed(1)); };

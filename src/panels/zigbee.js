@@ -128,7 +128,7 @@ export class ZigbeePanels {
     const Z = E.zigbee, S = zbSummary(m, Z.lqiMin), B = m.bridge, lang = this._hass?.locale?.language || 'en';
     const C = 2 * Math.PI * 26;
     const ring = (v, max, col, label, k) => `<div class="ring" data-act="zbopen" data-f="${k}" role="button" tabindex="0"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="rb"/><circle cx="32" cy="32" r="26" class="rf" style="stroke:${col};stroke-dasharray:${C};stroke-dashoffset:${max ? C * (1 - v / max) : C}"/></svg><b>${v}<small>/${max}</small></b><span>${tr(label)}</span></div>`;
-    const okCol = (v, max, good = '#34d399') => (v === max ? good : v / Math.max(1, max) >= 0.75 ? '#fbbf24' : '#f43f5e');
+    const okCol = (v, max, good = 'var(--zb-ok,#34d399)') => (v === max ? good : v / Math.max(1, max) >= 0.75 ? 'var(--zb-warn,#fbbf24)' : 'var(--zb-bad,#f43f5e)'); // a theme can recolour them (Winter)
     const fact = (label, val, sub, dev) => `<button class="zbfact" data-act="zbopen"${dev ? ` data-dev="${esc(dev.id)}"` : ''}><small>${tr(label)}</small><b>${val}${sub ? ` <i>${sub}</i>` : ''}</b></button>`;
     const coord = B.coordinator || (m.source === 'z2m' && B.version ? `Zigbee2MQTT ${B.version}` : null);
     const hints = [];
@@ -139,7 +139,7 @@ export class ZigbeePanels {
     }
     return this._zbHead(m, 'Zigbee', 'mdi:zigbee')
       + hints.map(x => `<div class="zbhint">${ic('mdi:information-outline')}<span>${esc(x)}</span></div>`).join('')
-      + `<div class="rings">${ring(S.online, S.total, okCol(S.online, S.total), 'Online', 'all')}${ring(S.routersOnline, S.routers, okCol(S.routersOnline, S.routers, '#a78bfa'), 'Routers', 'routers')}${ring(S.healthy, S.total, okCol(S.healthy, S.total), 'Healthy', 'problems')}</div>`
+      + `<div class="rings">${ring(S.online, S.total, okCol(S.online, S.total), 'Online', 'all')}${ring(S.routersOnline, S.routers, okCol(S.routersOnline, S.routers, 'var(--zb-ok2,#a78bfa)'), 'Routers', 'routers')}${ring(S.healthy, S.total, okCol(S.healthy, S.total), 'Healthy', 'problems')}</div>`
       + `<div class="zbfacts">
         ${fact('Coordinator', esc(coord || '—'), B.channel != null ? esc(tr('ch {0}', B.channel)) : '')}
         ${fact('Weakest link', S.weakest ? esc(S.weakest.name) : '—', S.weakest ? `· ${Math.round(S.weakest.lqi)}` : '', S.weakest)}
