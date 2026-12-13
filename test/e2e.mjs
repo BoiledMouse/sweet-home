@@ -2728,6 +2728,14 @@ try {
       card.more('light.kitchen'); await wait(50); out.moreAllowed = ev === 1;
       await as({ id: 'u1', name: 'Kids', is_admin: false }, { view_pin: '' }); c = n();
       await card.call('switch', 'turn_on', { entity_id: 'switch.coffee_machine' }); out.noPin = n() === c && !pad();
+      // the car's and the water tab's controls need their own kinds: switches, locks and covers allowed don't unlock them
+      await as({ id: 'u1', name: 'Kids', is_admin: false }, { view_pin: '', view_allow: ['switches', 'locks', 'covers', 'climate'], panels: { ...c0.panels, water: { ...c0.panels?.water, pumps: ['switch.well_pump'] } } }); c = n();
+      out.kinds = card._viewKind('switch', 'turn_on', { entity_id: 'switch.well_pump' }) === 'water' && card._viewKind('valve', 'open_valve', { entity_id: 'valve.garden' }) === 'water'
+        && card._viewKind('lock', 'unlock', { entity_id: 'lock.model_y_lock' }) === 'car' && card._viewKind('homeassistant', 'toggle', { entity_id: 'switch.model_y_charge' }) === 'car' && card._viewKind('switch', 'turn_on', { entity_id: 'switch.coffee_machine' }) === 'switches';
+      await card.call('switch', 'turn_on', { entity_id: 'switch.well_pump' }); await card.call('lock', 'unlock', { entity_id: 'lock.model_y_lock' }); out.carWaterLocked = n() === c;
+      await card.call('switch', 'turn_on', { entity_id: 'switch.coffee_machine' }); out.switchStill = n() === c + 1;
+      await as({ id: 'u1', name: 'Kids', is_admin: false }, { view_pin: '', view_allow: ['car', 'water'], panels: { ...c0.panels, water: { ...c0.panels?.water, pumps: ['switch.well_pump'] } } }); c = n();
+      await card.call('switch', 'turn_on', { entity_id: 'switch.well_pump' }); await card.call('lock', 'unlock', { entity_id: 'lock.model_y_lock' }); out.carWaterAllowed = n() === c + 2;
       await as({ id: 'a1', name: 'Me', is_admin: true }); c = n(); await card.call('lock', 'unlock', { entity_id: 'lock.front_door' }); out.admin = n() === c + 1 && !R.getElementById('voChip');
       await as({ id: 'a1', name: 'Tablet', is_admin: true }, { view_only: ['tablet'] }); out.byName = card._viewOnly();
       card.removeEventListener('hass-more-info', h); card.setConfig(c0); await wait(1300); card.hass = H;

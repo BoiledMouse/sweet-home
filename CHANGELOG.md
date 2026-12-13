@@ -7,6 +7,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+- View only: the Car tab's controls and the water pumps / irrigation zones are now locked too, even when switches, locks or climate are allowed; allow them with the new "Car" and "Water" kinds.
+
 ### Changed
 
 ### Added
