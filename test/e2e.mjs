@@ -2410,6 +2410,9 @@ try {
       out.top = card.getAttribute('tabbadge') === 'top';
       card.setConfig({ ...cfg0, tab_badge: 'bottom' }); await wait(50); const bd = R.querySelector('#tabs .bd');
       out.bottom = card.getAttribute('tabbadge') === 'bottom' && (!bd || getComputedStyle(bd).top === 'auto' || bd.getBoundingClientRect().bottom > bd.parentElement.getBoundingClientRect().bottom);
+      // a theme keeps the chosen corner (Frieren once pinned its counters to the top)
+      card.setConfig({ ...cfg0, theme: 'frieren', tab_badge: 'bottom' }); await wait(50); const fb = R.querySelector('#tabs .bd');
+      out.frieren = !fb || fb.getBoundingClientRect().bottom > fb.parentElement.getBoundingClientRect().bottom;
       card.setConfig(cfg0); await wait(900);
       return Object.values(out).every(Boolean) || JSON.stringify(out);
     }); check('tab bar: counters on the icon, a name for screen readers, tab_labels picks the labels', r === true, r); }

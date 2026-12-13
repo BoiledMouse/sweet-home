@@ -7,6 +7,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+- Frieren theme: the tab counters now follow the Tab counters setting (Bottom corner put them at the top before).
+
 ### Changed
 
 ### Added

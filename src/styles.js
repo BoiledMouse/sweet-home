@@ -1450,8 +1450,9 @@ ha-icon.pulse{animation:none;color:var(--teal)}
 :host([theme=frieren]) .tb.on ha-icon{color:#fff6dc}
 :host([theme=frieren]) .tb.glow .ti ha-icon{color:#7de6cf;filter:drop-shadow(0 0 4px rgba(125,230,207,.6))}
 :host([theme=frieren]) .tb.glow:not(.on) .tl{color:var(--tx)}
-:host([theme=frieren]) .tb .bd{top:-5px;inset-inline-end:-7px;color:#fff;background:radial-gradient(circle at 50% 35%,#b7566a,#8a3346);box-shadow:0 0 0 1.5px rgba(240,190,200,.6)}
+:host([theme=frieren]) .tb .bd{inset-inline-end:-7px;color:#fff;background:radial-gradient(circle at 50% 35%,#b7566a,#8a3346);box-shadow:0 0 0 1.5px rgba(240,190,200,.6)}
 :host([theme=frieren]) .tb .bd:not(.warn){background:#5c7488}
+:host([theme=frieren]:not([tabbadge=bottom])) .tb .bd{top:-5px}:host([theme=frieren][tabbadge=bottom]) .tb .bd{bottom:-5px} /* tab_badge still picks the corner */
 @media (hover:hover){:host([theme=frieren]) .tb:not(.on):hover{background:color-mix(in srgb,var(--fz-gold) 9%,transparent)}}
 /* rows and tiles: framed in a fine double gold line */
 :host([theme=frieren]) :is(.mrow,.dev,.zbfact,.tlrk){background:var(--fz-row);border:1px solid transparent;border-radius:8px;border-image:var(--fz-row-f) 16/16px/0 stretch;box-shadow:0 2px 5px -3px rgba(10,15,30,.35)}
