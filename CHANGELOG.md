@@ -7,14 +7,36 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+### Changed
+
+### Added
+
+## v0.6.81 — 2026-12-13
+
+### Fixed
+
 - View only: the Car tab's controls and the water pumps / irrigation zones are now locked too, even when switches, locks or climate are allowed; allow them with the new "Car" and "Water" kinds.
 - View only: gates and garage doors (and the gate / door relays) are now locked even when switches, locks or covers are allowed; allow them with the new "Gates and garage doors" kind.
+- Frieren theme: the tab counters now follow the Tab counters setting (Bottom corner put them at the top before).
+- Winter theme: the section counts in Needs Attention are small again, as meant.
+- Winter theme: the frost's glow along the cards' edges fades out smoothly instead of stopping in a straight line.
+- Winter theme, light version: the deeper steel-blue frost of the design, with neutral frosted rows, cyan pills and an icy clock.
 
 ### Changed
 
 - View only: "Everything else" is split into "Vacuums and mowers", "Calendar and to-do" and "Selectors and numbers"; if you allowed "Everything else", tick the new ones you want too.
+- Winter theme, light version: a darker steel-blue sky and less milky frosted glass, so the accent colours (tabs, temperatures, icons) stand out clearly.
+- Frieren theme: tab and card badges, Home Lab gauges and tiles, and the Zigbee rings' gold compass now use the owner's artwork.
+- Frieren theme: sharper card frames without the small gaps at the edges, framed rows like the artwork, battery % in the battery's colour, the gauge labels closer to their rings, the open tab keeps its ring, smaller section counts in Needs Attention, a new night sky behind the dark look and a slimmer gold frame around the tabs.
+- Terracotta theme: Needs Attention and Devices use the same card colour as the other cards.
+- Terracotta theme: a tab with something running (an AC on…) only glows, instead of looking selected.
+- Terracotta theme: the pop-ups (details, pickers, the room panel, messages) have the same textured background as the cards.
 
 ### Added
+
+- New Frieren theme (`theme: frieren`, or Look & access → Theme): a storybook night sky, gold-framed cards with blue flowers in their corners, serif titles and badge icons, in a dark (navy) and a light (parchment) version.
+- New Winter theme (`theme: winter`, or Look & access → Theme): icy frosted glass with frost in the cards' corners, in a dark and a light version.
+- New Terracotta theme (`theme: terracotta`, or Look & access → Theme): warm earth colours on textured cards, in a dark and a light version.
 
 ## v0.6.81-beta.6 — 2026-12-13
 
