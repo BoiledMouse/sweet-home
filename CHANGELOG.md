@@ -9,6 +9,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Changed
 
+- Winter theme, light version: a darker steel-blue sky and less milky frosted glass, so the accent colours (tabs, temperatures, icons) stand out clearly.
+
 ### Added
 
 ## v0.6.81-beta.4 — 2026-12-12
