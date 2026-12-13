@@ -8,8 +8,11 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ### Fixed
 
 - View only: the Car tab's controls and the water pumps / irrigation zones are now locked too, even when switches, locks or climate are allowed; allow them with the new "Car" and "Water" kinds.
+- View only: gates and garage doors (and the gate / door relays) are now locked even when switches, locks or covers are allowed; allow them with the new "Gates and garage doors" kind.
 
 ### Changed
+
+- View only: "Everything else" is split into "Vacuums and mowers", "Calendar and to-do" and "Selectors and numbers"; if you allowed "Everything else", tick the new ones you want too.
 
 ### Added
 

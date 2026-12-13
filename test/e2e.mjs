@@ -2734,6 +2734,10 @@ try {
         && card._viewKind('lock', 'unlock', { entity_id: 'lock.model_y_lock' }) === 'car' && card._viewKind('homeassistant', 'toggle', { entity_id: 'switch.model_y_charge' }) === 'car' && card._viewKind('switch', 'turn_on', { entity_id: 'switch.coffee_machine' }) === 'switches';
       await card.call('switch', 'turn_on', { entity_id: 'switch.well_pump' }); await card.call('lock', 'unlock', { entity_id: 'lock.model_y_lock' }); out.carWaterLocked = n() === c;
       await card.call('switch', 'turn_on', { entity_id: 'switch.coffee_machine' }); out.switchStill = n() === c + 1;
+      out.gate = card._viewKind('cover', 'open_cover', { entity_id: 'cover.driveway_gate' }) === 'gates' && card._viewKind('cover', 'open_cover', { entity_id: 'cover.garage_door' }) === 'gates' && card._viewKind('vacuum', 'start', { entity_id: 'vacuum.robo' }) === 'vacuums'
+        && card._viewKind('input_select', 'select_option', { entity_id: 'input_select.irrigate_every' }) === 'selectors' && card._viewKind('todo', 'update_item', { entity_id: 'todo.shopping' }) === 'calendar'
+        && card._viewKind('siren', 'turn_on', { entity_id: 'siren.x' }) === 'other';
+      c = n(); await card.call('cover', 'open_cover', { entity_id: 'cover.driveway_gate' }); out.gateLocked = n() === c; // covers are allowed
       await as({ id: 'u1', name: 'Kids', is_admin: false }, { view_pin: '', view_allow: ['car', 'water'], panels: { ...c0.panels, water: { ...c0.panels?.water, pumps: ['switch.well_pump'] } } }); c = n();
       await card.call('switch', 'turn_on', { entity_id: 'switch.well_pump' }); await card.call('lock', 'unlock', { entity_id: 'lock.model_y_lock' }); out.carWaterAllowed = n() === c + 2;
       await as({ id: 'a1', name: 'Me', is_admin: true }); c = n(); await card.call('lock', 'unlock', { entity_id: 'lock.front_door' }); out.admin = n() === c + 1 && !R.getElementById('voChip');
