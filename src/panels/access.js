@@ -4,13 +4,19 @@
 // app, other dashboards), as Home Assistant has no per-device permissions.
 // Methods of the card (installed on SweetHomeCard.prototype in card.js): `this` is the card.
 import { t as tr } from '../i18n.js';
-import { esc, ic, tc, pretty, ago } from '../core.js';
+import { esc, ic, tc, pretty, ago, E } from '../core.js';
 
 // the kinds of devices `view_allow` names, by the domain of the entity a control acts on
 export const VIEW_KINDS = {
   lights: ['light'], switches: ['switch', 'input_boolean'], climate: ['climate', 'fan', 'humidifier', 'water_heater'], media: ['media_player', 'remote'],
   covers: ['cover', 'valve'], locks: ['lock'], alarm: ['alarm_control_panel'], scenes: ['scene', 'script', 'automation'], buttons: ['button', 'input_button'],
   system: ['update', 'homeassistant', 'mqtt', 'zha', 'hassio'],
+  // by what they are, whatever the device: the car's controls (its lock, climate, switches…), the water pumps / irrigation
+  // zones and the gates / garage doors (often a switch or a relay) stay locked even when their domain's kind
+  // (switches, locks, covers, climate…) is allowed
+  car: [], water: [], gates: [],
+  vacuums: ['vacuum', 'lawn_mower'], calendar: ['calendar', 'todo'],
+  selectors: ['select', 'input_select', 'number', 'input_number', 'text', 'input_text', 'input_datetime', 'date', 'time', 'datetime'],
 };
 const KIND_OF = Object.fromEntries(Object.entries(VIEW_KINDS).flatMap(([k, ds]) => ds.map(d => [d, k])));
 const MAX_TRIES = 5; // wrong PINs in a row before a 30 s pause
@@ -36,7 +42,26 @@ export class AccessPanels {
     const id = [].concat(data?.entity_id || [])[0], d = id ? String(id).split('.')[0] : domain;
     if (d === 'button' && id && (this._hass?.states?.[id]?.attributes?.device_class === 'restart' || /reboot|restart/.test(id))) return 'system';
     if (!id && domain === 'homeassistant') return /update_entity|reload/.test(service) ? null : 'system';
+    if (id && this._carIds().has(id)) return 'car';
+    if (id && this._waterIds().has(id)) return 'water';
+    if (id && this._gateIds().has(id)) return 'gates';
     return KIND_OF[d] || 'other';
+  }
+  // every entity of the car (the ones the model found or the config named, and the rest of the car's device)
+  _carIds() {
+    const C = E?.car, out = new Set(); if (!C) return out;
+    const walk = v => { if (typeof v === 'string') { if (/^[a-z_]+\.[a-z0-9_]+$/.test(v)) out.add(v); } else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+    for (const [k, v] of Object.entries(C)) if (!/^(device|model|modelKey|image|cabinImage|name|brand|kind|color)$/.test(k)) walk(v);
+    const ents = this._hass?.entities; if (C.device && ents) for (const [id, e] of Object.entries(ents)) if (e?.device_id === C.device) out.add(id);
+    return out;
+  }
+  // the Security tab's gates and garage doors, the gate's relay and the cameras' door / gate relays
+  _gateIds() {
+    return new Set([...(E?.entrances || []).map(g => g.id), E?.gate?.relay, ...(E?.cameras || []).map(c => c.relay)].filter(Boolean));
+  }
+  // the Water tab's pumps and entities, and the irrigation zones
+  _waterIds() {
+    return new Set([...(E?.water?.pumps || []).map(p => p.id), ...(E?.water?.entities || []).map(e => e.id), ...(E?.irrigation?.valves || []).map(v => v[0])].filter(Boolean));
   }
   _mayAct(kind) { return !kind || !this._viewOnly() || this._viewAllow().includes(kind) || this._unlocked(); }
   // run `fn` when the user may: at once, after the PIN, or not at all ("View only")
