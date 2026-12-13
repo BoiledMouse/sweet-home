@@ -7,6 +7,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+- The System tab now shows when only the Online / offline timeline is on (with Needs Attention, Zigbee, Home Lab and Devices off).
+
 ### Changed
 
 ### Added

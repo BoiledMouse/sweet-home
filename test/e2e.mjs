@@ -141,6 +141,13 @@ try {
   }));
   await p.evaluate(() => card._setTab('system')); await p.waitForTimeout(300);
   check('needs attention: no hide button outside edit mode', await p.evaluate(() => { card._setTab('system'); return !card.shadowRoot.querySelector('#alerts [data-act=exclude]'); }));
+  check('System tab shows with only the Online / offline timeline on', await p.evaluate(() => {
+    const secs = card._sections.filter(x => ['alerts', 'zigbee', 'zblist', 'zbmap', 'lab', 'devices'].includes(x.el.id)), was = secs.map(x => x.off);
+    for (const x of secs) x.off = true; // every other System card off
+    const on = !card._secOff('devlog') && card._tabOn('system');
+    secs.forEach((x, i) => { x.off = was[i]; });
+    return on;
+  }));
   await p.evaluate(() => { card.editMode = true; }); await p.waitForTimeout(200);
   check('…the hide button shows while the dashboard is edited', await p.evaluate(() => { card._setTab('system'); return !!card.shadowRoot.querySelector('#alerts [data-act=exclude][data-id="sensor.door_sensor_battery"]'); }));
   await p.evaluate(() => { card.editMode = false; card._setTab('home'); }); await p.waitForTimeout(150);
