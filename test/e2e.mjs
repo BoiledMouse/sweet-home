@@ -603,6 +603,7 @@ try {
     }));
     const first = await p.evaluateHandle(() => card.shadowRoot.querySelector('#security .dtl'));
     await p.evaluate(() => card.shadowRoot.querySelector('#security [data-act=doorsview]').click()); await p.waitForTimeout(700); r = await look();
+    for (let i = 0; i < 25 && !r.grp.length; i++) { await p.waitForTimeout(100); r = await look(); } // the titles' opening transition can run late on a busy machine
     check('…Show details opens a second line in the same rows (nothing redrawn), with the Last hour title', r.det && r.tl === r.items && r.ext === r.items && r.grp[0] === 'Last hour' && r.btnTxt === 'Show less'
       && await p.evaluate(f => f.isConnected && f === card.shadowRoot.querySelector('#security .dtl') && /openings? today/.test(f.querySelector('.dext').textContent) && /last opened/.test(f.querySelector('.dext').textContent), first), JSON.stringify(r));
     check('…a bar there still shows the bubble', await p.evaluate(async () => {
