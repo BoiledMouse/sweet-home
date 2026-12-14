@@ -141,6 +141,13 @@ try {
   }));
   await p.evaluate(() => card._setTab('system')); await p.waitForTimeout(300);
   check('needs attention: no hide button outside edit mode', await p.evaluate(() => { card._setTab('system'); return !card.shadowRoot.querySelector('#alerts [data-act=exclude]'); }));
+  check('System tab shows with only the Online / offline timeline on', await p.evaluate(() => {
+    const secs = card._sections.filter(x => ['alerts', 'zigbee', 'zblist', 'zbmap', 'lab', 'devices'].includes(x.el.id)), was = secs.map(x => x.off);
+    for (const x of secs) x.off = true; // every other System card off
+    const on = !card._secOff('devlog') && card._tabOn('system');
+    secs.forEach((x, i) => { x.off = was[i]; });
+    return on;
+  }));
   await p.evaluate(() => { card.editMode = true; }); await p.waitForTimeout(200);
   check('…the hide button shows while the dashboard is edited', await p.evaluate(() => { card._setTab('system'); return !!card.shadowRoot.querySelector('#alerts [data-act=exclude][data-id="sensor.door_sensor_battery"]'); }));
   await p.evaluate(() => { card.editMode = false; card._setTab('home'); }); await p.waitForTimeout(150);
@@ -596,6 +603,7 @@ try {
     }));
     const first = await p.evaluateHandle(() => card.shadowRoot.querySelector('#security .dtl'));
     await p.evaluate(() => card.shadowRoot.querySelector('#security [data-act=doorsview]').click()); await p.waitForTimeout(700); r = await look();
+    for (let i = 0; i < 25 && !r.grp.length; i++) { await p.waitForTimeout(100); r = await look(); } // the titles' opening transition can run late on a busy machine
     check('…Show details opens a second line in the same rows (nothing redrawn), with the Last hour title', r.det && r.tl === r.items && r.ext === r.items && r.grp[0] === 'Last hour' && r.btnTxt === 'Show less'
       && await p.evaluate(f => f.isConnected && f === card.shadowRoot.querySelector('#security .dtl') && /openings? today/.test(f.querySelector('.dext').textContent) && /last opened/.test(f.querySelector('.dext').textContent), first), JSON.stringify(r));
     check('…a bar there still shows the bubble', await p.evaluate(async () => {

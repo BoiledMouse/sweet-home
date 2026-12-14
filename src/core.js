@@ -23,7 +23,7 @@ export function useModel(m) {
 // sections shown on each tab
 // panels whose entities can be renamed for this dashboard (pencil in edit mode)
 export const RN_SECS = ['glance', 'modes', 'security', 'cams', 'climate', 'energy', 'car', 'vehicle', 'ehist', 'water', 'irrigation', 'media', 'music', 'mserver', 'tvlight', 'alerts', 'lab', 'devices'];
-export const TAB_SECS = { home: ['glance'], calendar: ['calendar', 'todo'], security: ['security', 'cams'], climate: ['climate'], energy: ['energy', 'ehist'], car: ['vehicle', 'car', 'cartrip'], water: ['water', 'irrigation'], media: ['media', 'music', 'mserver', 'tvlight'], system: ['alerts', 'zigbee', 'zblist', 'zbmap', 'lab', 'devices'] };
+export const TAB_SECS = { home: ['glance'], calendar: ['calendar', 'todo'], security: ['security', 'cams'], climate: ['climate'], energy: ['energy', 'ehist'], car: ['vehicle', 'car', 'cartrip'], water: ['water', 'irrigation'], media: ['media', 'music', 'mserver', 'tvlight'], system: ['alerts', 'devlog', 'zigbee', 'zblist', 'zbmap', 'lab', 'devices'] };
 
 /* ------------------------------------------------------------------ */
 /* helpers                                                             */
