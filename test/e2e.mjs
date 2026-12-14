@@ -2721,6 +2721,10 @@ try {
       const pad = () => R.querySelector('#sheet .keypad #voDots'), key = k => R.querySelector(`#sheet [data-act=vopin][data-k="${k}"]`).click();
       await as({ id: 'u1', name: 'Kids', is_admin: false }); card._setTab('home'); await wait(200);
       out.chip = R.getElementById('voChip')?.textContent.includes('View only');
+      // edit mode, or a card editor Home Assistant's app keeps connected after leaving it, does not lift the lock
+      { const ed = document.body.appendChild(document.createElement('div')); window.__sweetHomeEditor = ed; card.editMode = true; card.hass = card._hass; await wait(50);
+        const c1 = n(); await card.call('lock', 'unlock', { entity_id: 'lock.front_door' }).catch(() => {}); await wait(50);
+        out.editLocked = card._viewOnly() && n() === c1; card._voCancel?.(); card.editMode = false; delete window.__sweetHomeEditor; ed.remove(); card.hass = card._hass; await wait(1200); }
       let c = n(); await card.call('homeassistant', 'toggle', { entity_id: 'light.kitchen' }); out.allowed = n() === c + 1;
       c = n(); const p1 = card.call('homeassistant', 'toggle', { entity_id: 'switch.coffee_machine' }); await wait(100);
       out.asks = !!pad() && n() === c;

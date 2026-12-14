@@ -22,9 +22,10 @@ const KIND_OF = Object.fromEntries(Object.entries(VIEW_KINDS).flatMap(([k, ds]) 
 const MAX_TRIES = 5; // wrong PINs in a row before a 30 s pause
 
 export class AccessPanels {
-  // view only for the user looking at the card now? (never while the dashboard is being edited)
+  // view only for the user looking at the card now? Edit mode does not lift it: Home Assistant's app can keep looking
+  // "in edit mode" (the card editor kept in a closed dialog…) until it is restarted, and controls stayed unlocked
   _viewOnly() {
-    const v = this._config?.view_only, u = this._hass?.user; if (!v || this._editing) return false;
+    const v = this._config?.view_only, u = this._hass?.user; if (!v) return false;
     if (v === 'non_admins') return !u?.is_admin;
     if (v === 'all' || v === true) return true;
     const names = (Array.isArray(v) ? v : [v]).map(x => String(x).toLowerCase());

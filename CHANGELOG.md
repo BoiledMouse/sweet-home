@@ -7,6 +7,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+- View only: someone locked out of some devices could control them after opening the card editor and leaving edit mode, until the Home Assistant app was restarted. Edit mode no longer lifts the lock.
+
 ### Changed
 
 - The home icon next to the title now takes the colours of the chosen theme (Terracotta, Winter, Frieren) instead of always the Classic indigo-teal.
