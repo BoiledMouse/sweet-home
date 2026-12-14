@@ -9,6 +9,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Changed
 
+- The home icon next to the title now takes the colours of the chosen theme (Terracotta, Winter, Frieren) instead of always the Classic indigo-teal.
+
 ### Added
 
 ## v0.6.82-beta.1 — 2026-12-14

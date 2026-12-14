@@ -1245,6 +1245,7 @@ ha-icon.pulse{animation:none;color:var(--teal)}
 :host([theme=terracotta]) .card{background:var(--grain),var(--weave),var(--card);border:1px solid var(--line);border-radius:22px;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 1px 0 rgba(255,240,220,.06) inset,0 14px 30px -18px rgba(0,0,0,.75),0 0 0 4px rgba(0,0,0,.08)}
 :host([theme=terracotta][look=light]) .card{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 12px 26px -18px rgba(92,62,40,.45),0 0 0 4px rgba(92,62,40,.04)}
 :host([theme=terracotta]) .ch>ha-icon{color:var(--teal);background:color-mix(in srgb,var(--teal) 16%,transparent);border:1px solid color-mix(in srgb,var(--teal) 35%,transparent)}
+:host([theme=terracotta]) .title>ha-icon{color:var(--teal);background:color-mix(in srgb,var(--teal) 18%,transparent);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);box-shadow:0 8px 20px -12px rgba(0,0,0,.6)} /* the header's home icon, in the theme's colours */
 :host([theme=terracotta]) .ch h3{font-size:16px;font-weight:600}
 :host([theme=terracotta]) .clock #time,:host([theme=terracotta][look=light]) .clock #time{background:none;color:var(--hi);-webkit-text-fill-color:currentColor}
 :host([theme=terracotta]) :is(.person,.person i){border-color:var(--bg)}
@@ -1327,6 +1328,8 @@ ha-icon.pulse{animation:none;color:var(--teal)}
 :host([theme=winter]) .ch>ha-icon{--mdc-icon-size:20px;padding:8px;border-radius:12px;color:var(--teal);background:color-mix(in srgb,var(--teal) 9%,rgba(var(--ink),.04));border:1px solid color-mix(in srgb,var(--teal) 26%,transparent)}
 :host([theme=winter][wtone]) .ch>ha-icon{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3)}
 :host([theme=winter]) .acard .ch>ha-icon{color:var(--rose)}
+:host([theme=winter]) .title>ha-icon{color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,rgba(var(--ink),.05));border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);box-shadow:0 0 18px -6px color-mix(in srgb,var(--teal) 60%,transparent)}
+:host([theme=winter][wtone]) .title>ha-icon{color:#e0fbff;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4);box-shadow:0 0 16px -6px rgba(255,255,255,.6)}
 :host([theme=winter]) .ch h3{font-size:16px;font-weight:600}
 /* status pills in ice (the green "Online" turns cyan), counters as round red badges */
 :host([theme=winter]) .pill[style*="#34d399"]{--c:var(--teal)!important}
@@ -1431,6 +1434,7 @@ ha-icon.pulse{animation:none;color:var(--teal)}
 :host([theme=frieren]) .ch h3{font-family:var(--fz-serif);font-size:19px;font-weight:400;letter-spacing:.2px;color:var(--fz-title);-webkit-text-stroke:.3px currentColor}
 :host([theme=frieren]) .ch>ha-icon{--mdc-icon-size:19px;flex:none;width:45px;height:45px;padding:0;margin-block:-6px;margin-inline:-4px 0;border:0;border-radius:0;display:grid;place-items:center;color:#7ff0d4;background:var(--fz-b-teal) center/contain no-repeat;filter:drop-shadow(0 2px 3px rgba(40,25,5,.25))}
 :host([theme=frieren]) .acard .ch>ha-icon{color:#f6dfe3;background-image:var(--fz-b-wine)}
+:host([theme=frieren]) .title>ha-icon{--mdc-icon-size:22px;flex:none;width:52px;height:52px;padding:0;margin:-6px -4px -6px -6px;border:0;border-radius:0;box-shadow:none;display:grid;place-items:center;color:#7ff0d4;background:var(--fz-b-teal) center/contain no-repeat;filter:drop-shadow(0 2px 4px rgba(40,25,5,.3))}
 /* counters: round wine-red badges; status pills: filled in their colour */
 :host([theme=frieren]) .ch .pill.cnt,:host([theme=frieren]) .alsec i{display:grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:999px;font-size:12.5px;font-weight:700;color:#fff;background:radial-gradient(circle at 50% 35%,#b7566a,#8a3346);border:0;box-shadow:0 0 0 2px rgba(240,190,200,.55),0 2px 5px rgba(60,10,20,.35)}
 :host([theme=frieren]) .acard .alsec i{color:#fff;min-width:17px;height:17px;padding:0 4px;font-size:10px;font-weight:600;line-height:1;box-shadow:0 0 0 1px rgba(240,190,200,.5),0 1px 3px rgba(60,10,20,.3)}
