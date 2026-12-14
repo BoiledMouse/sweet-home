@@ -11,6 +11,17 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+## v0.6.82-beta.2 — 2026-12-14
+
+### Fixed
+
+- View only: someone locked out of some devices could control them after opening the card editor and leaving edit mode, until the Home Assistant app was restarted. Edit mode no longer lifts the lock.
+
+### Changed
+
+- The home icon next to the title now takes the colours of the chosen theme (Terracotta, Winter, Frieren) instead of always the Classic indigo-teal.
+- Media Server: the Sonarr and Radarr download queues are one row ("1 episode · 2 movies") instead of two; it opens the Download queue with its Shows and Movies tabs.
+
 ## v0.6.82-beta.1 — 2026-12-14
 
 ### Fixed

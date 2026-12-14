@@ -723,15 +723,14 @@ export class MediaPanels {
     if (qtOK && !this._qtBusy && (!this._qt || Date.now() - this._qt.at > 30e3)) setTimeout(() => this._loadTorrents());
     const QT = qtOK && this._qt && !this._qt.none && !this._qt.failed && Date.now() - this._qt.at < 120e3 ? this._qt : null;
     const nAct = QT ? QT.active.length : sum(Q, 'active'), nAll = QT ? QT.all.length : sum(Q, 'all');
-    // the queue rows: one summary row per app ("N episodes in the Sonarr queue", "N movies in the Radarr queue"), each opening
-    // the Download queue sheet, which lists every download with its state; the queue is read every 60 s while there is one
+    // the queue row: one summary row for Sonarr and Radarr together ("1 episode · 2 movies"), opening the Download queue
+    // sheet, which lists every download with its state (Shows and Movies tabs); the queue is read every 60 s while there is one
     const sq0 = sum(SO, 'queue') ?? 0, rq0 = sum(RA, 'queue') ?? 0;
     const listed = o => each(o, 'queue').reduce((n, qid) => n + Object.keys(this.s(qid)?.attributes || {}).filter(k => !['unit_of_measurement', 'friendly_name', 'icon', 'state_class', 'device_class'].includes(k)).length, 0);
     const sq = Math.max(sq0, listed(SO), this._mq?.live?.tv ? this._mq.tv.length : 0), rq = Math.max(rq0, listed(RA), this._mq?.live?.mv ? this._mq.mv.length : 0);
     if ((sq > 0 || rq > 0) && !this._mqBusy && (!this._mq || Date.now() - this._mq.at > 60e3)) setTimeout(() => this._loadQueue());
     const queue = [];
-    if (sq > 0) queue.push(`<div class="mqr" data-act="info" data-kind="queue:tv" data-id="${SO.queue}">${ic('mdi:television-classic')}<span>${sq === 1 ? tr('1 episode in the Sonarr queue') : tr('{0} episodes in the Sonarr queue', sq)}</span><b>${ic('mdi:chevron-right')}</b></div>`);
-    if (rq > 0) queue.push(`<div class="mqr" data-act="info" data-kind="queue:mv" data-id="${RA.queue}">${ic('mdi:movie-open')}<span>${rq === 1 ? tr('1 movie in the Radarr queue') : tr('{0} movies in the Radarr queue', rq)}</span><b>${ic('mdi:chevron-right')}</b></div>`);
+    if (sq > 0 || rq > 0) queue.push(`<div class="mqr" data-act="info" data-kind="queue" data-id="${SO.queue || RA.queue}">${ic('mdi:download')}<span>${[sq ? (sq === 1 ? tr('1 episode') : tr('{0} episodes', sq)) : '', rq ? (rq === 1 ? tr('1 movie') : tr('{0} movies', rq)) : ''].filter(Boolean).join(' · ')}</span><b>${ic('mdi:chevron-right')}</b></div>`);
     // --- coming up
     const items = (this._mcal?.items || []).slice(0, 6);
     const day = t => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const d = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - d0) / 864e5);

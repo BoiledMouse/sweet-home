@@ -1466,29 +1466,32 @@ try {
     card._rMServer(); await new Promise(r => setTimeout(r, 200));
     out.bgCount = (!card._wanted && /<b>3<\/b><span>Wanted ›/.test(card._rMServer())) || card._rMServer().match(/<b>[^<]*<\/b><span>Wanted/)?.[0];
     const html = card._rMServer();
-    out.rows = /data-kind="queue:tv"/.test(html) && /data-kind="queue:mv"/.test(html) && /2 movies in the Radarr queue/.test(html);
+    out.rows = (html.match(/class="mqr"/g) || []).length === 1 && /data-kind="queue"[^>]*>.*?<span>1 episode · 2 movies<\/span>/.test(html) || html.match(/<div class="mq">.*?<\/div><\/div>/)?.[0];
     const wait = () => new Promise(r => setTimeout(r, 200));
-    card._openInfo('queue:mv'); await wait(); await wait();
+    card._openInfo('queue'); await wait(); await wait();
     const tabs = () => [...R.querySelectorAll('#sheet .mtabs button')].map(b => b.dataset.k + (b.classList.contains('on') ? '*' : ''));
-    out.qTabs = tabs().join() === 'tv,mv*' && R.querySelectorAll('#sheet .mqi').length === 2 && /Film 1/.test(R.querySelector('#sheet .mqi b').textContent);
-    out.camel = [...R.querySelectorAll('#sheet .mqi em')].some(e => /^10% · Import pending$/.test(e.textContent)) || [...R.querySelectorAll('#sheet .mqi em')].map(e => e.textContent).join('|'); // importPending → two words
-    R.querySelector('#sheet .mtabs [data-k=tv]')?.click(); await wait();
+    // the one row opens the sheet with both: a Shows and a Movies tab, Shows first
+    out.qTabs = tabs().join() === 'tv*,mv' || tabs().join();
     out.qTv = R.querySelectorAll('#sheet .mqi').length === 1 && /S01E02 · Second/.test(R.querySelector('#sheet .mqi span').textContent) && /40% · Downloading · 12 min left · 2\.0 GB/.test(R.querySelector('#sheet .mqi em').textContent);
+    R.querySelector('#sheet .mtabs [data-k=mv]')?.click(); await wait();
+    out.qMv = R.querySelectorAll('#sheet .mqi').length === 2 && /Film 1/.test(R.querySelector('#sheet .mqi b').textContent);
+    out.camel = [...R.querySelectorAll('#sheet .mqi em')].some(e => /^10% · Import pending$/.test(e.textContent)) || [...R.querySelectorAll('#sheet .mqi em')].map(e => e.textContent).join('|'); // importPending → two words
     card._closeSheet();
-    // the card's queue rows: a Download queue title, then one summary row per app (no per-download rows: the sheet lists them)
+    // the card's queue row: a Download queue title, then one summary row for both apps (no per-download rows: the sheet lists them)
     out.qTitle = /class="dsec">Download queue · Sonarr &amp; Radarr<\/div>/.test(card._rMServer());
-    out.qSum = /1 episode in the Sonarr queue/.test(card._rMServer()) && !/Show A S01E02/.test(card._rMServer());
+    out.qSum = /1 episode · 2 movies/.test(card._rMServer()) && !/Show A S01E02/.test(card._rMServer());
     card._openInfo('wanted'); await wait(); await wait();
     out.wTabs = tabs().join() === 'tv*,mv' && R.querySelectorAll('#sheet .wtg').length === 2;
     R.querySelector('#sheet .mtabs [data-k=mv]')?.click(); await wait();
     out.wMv = R.querySelectorAll('#sheet .wtg').length === 1 && /Old Film/.test(R.querySelector('#sheet .wtg b').textContent);
     card._closeSheet();
     out.count = /<b>3<\/b><span>Wanted ›/.test(card._rMServer()); // 2 episodes + 1 movie
-    // six episodes downloading: still one Sonarr row, counting them all
+    // six episodes downloading: still one queue row, counting them all, and it opens the sheet
     const hs = card._hass.states; hs['sensor.sonarr_queue'] = { ...hs['sensor.sonarr_queue'], attributes: Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`Show A S01E0${i + 1}`, '100%'])) };
     const tab0 = card._tab; card._setTab('media'); card._rerender('mserver'); await wait();
     const rows = [...R.querySelectorAll('#mserver .mqr')].map(e => e.textContent.trim());
-    out.six = (rows.length === 2 && /6 episodes in the Sonarr queue/.test(rows[0]) && /2 movies in the Radarr queue/.test(rows[1])) || rows.join('|');
+    out.six = (rows.length === 1 && rows[0] === '6 episodes · 2 movies') || rows.join('|');
+    R.querySelector('#mserver .mqr').click(); await wait(); out.opens = card._info === 'queue' && !!R.querySelector('#sheet .mtabs'); card._closeSheet();
     card._setTab(tab0 || 'home');
     // nothing missing in Radarr: no Movies tab, no tab bar
     wantedMovies = {}; card._wanted = null; card._openInfo('wanted'); await wait(); await wait();
@@ -2721,6 +2724,10 @@ try {
       const pad = () => R.querySelector('#sheet .keypad #voDots'), key = k => R.querySelector(`#sheet [data-act=vopin][data-k="${k}"]`).click();
       await as({ id: 'u1', name: 'Kids', is_admin: false }); card._setTab('home'); await wait(200);
       out.chip = R.getElementById('voChip')?.textContent.includes('View only');
+      // edit mode, or a card editor Home Assistant's app keeps connected after leaving it, does not lift the lock
+      { const ed = document.body.appendChild(document.createElement('div')); window.__sweetHomeEditor = ed; card.editMode = true; card.hass = card._hass; await wait(50);
+        const c1 = n(); await card.call('lock', 'unlock', { entity_id: 'lock.front_door' }).catch(() => {}); await wait(50);
+        out.editLocked = card._viewOnly() && n() === c1; card._voCancel?.(); card.editMode = false; delete window.__sweetHomeEditor; ed.remove(); card.hass = card._hass; await wait(1200); }
       let c = n(); await card.call('homeassistant', 'toggle', { entity_id: 'light.kitchen' }); out.allowed = n() === c + 1;
       c = n(); const p1 = card.call('homeassistant', 'toggle', { entity_id: 'switch.coffee_machine' }); await wait(100);
       out.asks = !!pad() && n() === c;
