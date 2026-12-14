@@ -12,6 +12,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ### Changed
 
 - The home icon next to the title now takes the colours of the chosen theme (Terracotta, Winter, Frieren) instead of always the Classic indigo-teal.
+- Media Server: the Sonarr and Radarr download queues are one row ("1 episode · 2 movies") instead of two; it opens the Download queue with its Shows and Movies tabs.
 
 ### Added
 
