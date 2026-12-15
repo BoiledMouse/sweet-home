@@ -1173,6 +1173,32 @@ test("christmas: the cards' pictures (garland, hat, wreath, pine and holly corne
   assert.ok(/^url\("data:image\/svg\+xml,<svg xmlns='http:\/\/www\.w3\.org\/2000\/svg'/.test(svgUrl(santaHat()).replace(/%3C/g, '<')) && !/["#<>]/.test(svgUrl(garland()).slice(5, -2)), 'escaped for a CSS url()');
   assert.ok(/:host\(\[xmas\]\) \.top::after/.test(css) && /\.person:last-child::before/.test(css) && /\.tb\.on \.ti::before/.test(css) && /\.viewport::after/.test(css) && /\.n-home::after/.test(css) && /\.kpis>div::before/.test(css) && /--xmas-card/.test(css) && /:is\(\.sheet,\.drawer\)::before/.test(css));
 });
+// View only: whole tabs, whole cards and single entities locked (or allowed), on top of the kinds allowed
+{
+  const { viewMay, viewList } = await import('../src/viewonly.js');
+  test('view only: which rule wins (entity allowed, entity locked, card, tab, kind)', () => {
+    const R = { allow: ['lights'], lockTabs: ['security'], lockCards: ['irrigation'], lockIds: ['lock.front_door', 'light.porch'], allowIds: ['switch.kids_fan', 'light.kids'] };
+    const may = (kind, ids, tab, card) => viewMay({ kind, ids, tab, card, ...R });
+    assert.equal(may(null, [], 'security', 'security'), true, 'nothing to guard (a refresh)');
+    assert.equal(may('lights', ['light.kitchen'], 'home', 'glance'), true, 'an allowed kind');
+    assert.equal(may('switches', ['switch.coffee'], 'home', 'glance'), false, 'a kind not allowed');
+    assert.equal(may('lights', ['light.hall'], 'security', 'security'), false, 'a locked tab, even for an allowed kind');
+    assert.equal(may('lights', ['light.hall'], 'water', 'irrigation'), false, 'a locked card');
+    assert.equal(may('lights', ['light.hall'], 'water', 'water'), true, 'another card on the same tab');
+    assert.equal(may('lights', ['light.porch'], 'home', 'glance'), false, 'an entity locked everywhere');
+    assert.equal(may('switches', ['switch.kids_fan'], 'security', 'security'), true, 'an allowed entity in a locked tab, of a kind not allowed');
+    assert.equal(may('lights', ['light.kids', 'light.porch'], 'home', 'glance'), false, 'several entities: each must pass');
+    assert.equal(may('lights', ['light.kids', 'light.hall'], 'security', null), false, 'one allowed is not enough in a locked tab');
+    assert.equal(may('lights', ['Light.Kitchen'], 'home', null), true, 'entity ids in any case');
+    assert.equal(may('system', [], undefined, undefined), false, 'no tap recorded: only the kind counts');
+    assert.equal(viewMay({ kind: 'lights', ids: ['light.a'], allow: ['lights'] }), true, 'no new rules: as before');
+  });
+  test('view only: config lists', () => {
+    assert.deepEqual(viewList(undefined), []); assert.deepEqual(viewList(''), []); assert.deepEqual(viewList('Security'), ['security']);
+    assert.deepEqual(viewList([' Lock.Front ', null, '']), ['lock.front']);
+  });
+}
+
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall model tests passed');
 
@@ -1184,4 +1210,3 @@ test('Charging card: the car from the side, drawn from its body style and colour
   assert.ok(!/NaN|undefined/.test(bodies.map(b => carSide({ body: b }) + carSide({ body: b, roof: 'black' })).join('')), 'every number drawn');
   assert.ok(carSide({ body: 'suv' }).includes('class="rail"') && !carSide({ body: 'sedan' }).includes('class="rail"'));
 });
-

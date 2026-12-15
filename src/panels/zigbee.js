@@ -361,7 +361,7 @@ export class ZigbeePanels {
   // the map opened: a fresh scan when the last map is 10 min old or more (auto_scan, on by default), at most every
   // 10 min; admins only (the answer comes back over MQTT / from ZHA), and not for a view-only user
   _zbAuto(m) {
-    const Z = E.zigbee, u = this._hass?.user; if (!Z.autoScan || this._zbScanning || (u && !u.is_admin) || !this._mayAct('system')) return;
+    const Z = E.zigbee, u = this._hass?.user; if (!Z.autoScan || this._zbScanning || (u && !u.is_admin) || !this._mayAct('system', [], {})) return; // on its own: only the kind counts
     if (m.source === 'zha' ? this._zhaNo : this._zbNoMqtt) return;
     const now = Date.now(); if ((m.map?.at && now - m.map.at < 10 * 60e3) || now - (this._zbAutoAt || 0) < 10 * 60e3) return;
     this._zbAutoAt = now; setTimeout(() => this._zbScan(), 0);

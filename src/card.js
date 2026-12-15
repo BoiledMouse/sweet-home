@@ -300,8 +300,8 @@ export class SweetHomeCard extends HTMLElement {
   // resolves true on success, false on failure (and shows the error)
   // every control of the card goes through here: a view-only user (panels/access.js) is asked for the PIN, or told no
   call(domain, service, data) {
-    const k = this._viewKind(domain, service, data);
-    if (!this._mayAct(k)) return this._gate(k, () => this._callNow(domain, service, data)).then(r => { if (r === false) this._rerender(); return r; }); // a slider moved back
+    const k = this._viewKind(domain, service, data), ids = [].concat(data?.entity_id || []);
+    if (!this._mayAct(k, ids)) return this._gate(k, () => this._callNow(domain, service, data), ids).then(r => { if (r === false) this._rerender(); return r; }); // a slider moved back
     return this._callNow(domain, service, data);
   }
   _callNow(domain, service, data) {
@@ -426,7 +426,8 @@ export class SweetHomeCard extends HTMLElement {
     this._longPress();
     this._spkInput();
     this.shadowRoot.addEventListener('click', e => this._onClick(e));
-    this.shadowRoot.addEventListener('pointerdown', () => this._voTouch(), true); // view only: each tap keeps it unlocked
+    this.shadowRoot.addEventListener('pointerdown', e => { this._viewSrc(e.target); this._voTouch(); }, true); // view only: where the tap was; each tap keeps it unlocked
+    this.shadowRoot.addEventListener('keydown', e => this._viewSrc(e.target), true);
     this.shadowRoot.addEventListener('error', e => { if (e.target?.tagName === 'IMG' && e.target.closest('.jfimg')) e.target.remove(); }, true);
     this.shadowRoot.addEventListener('input', e => { if (e.target.matches?.('input[type=range],input[type=color]')) this._dragging = e.target; this._onSlide(e, false); });
     this.shadowRoot.addEventListener('change', e => { if (e.target.matches?.('[data-rename]')) { this._rename(e.target.dataset.rename, e.target.value); return; } });
@@ -1018,7 +1019,7 @@ export class SweetHomeCard extends HTMLElement {
         else { this._naming = this._sel; this._pendNames = null; this._rerender('drawer'); }
         break;
       }
-      case 'alarm': { if (!this._mayAct('alarm')) { this._gate('alarm', () => t.isConnected && t.click()); break; } // view only: the PIN first, then the same button
+      case 'alarm': { if (!this._mayAct('alarm', [E.alarm])) { this._gate('alarm', () => t.isConnected && t.click(), [E.alarm]); break; } // view only: the PIN first, then the same button
         const svc = t.dataset.svc; const st = this.s(E.alarm);
         if (svc === 'alarm_disarm' && st?.state === 'disarmed') { this._toast(tr("The alarm is already off")); return; }
         // Alarmo needs the user's PIN to disarm; arming only needs it when code_arm_required is set
