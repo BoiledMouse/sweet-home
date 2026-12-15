@@ -11,6 +11,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+- 3D view: a room label that overlaps a more important one (the selected room, motion, lights on, a bigger room; outdoor rooms rank lower) fades back, and comes up again on hover. A room with `label: false` (card editor: the room's "Label on the 3D view" switch) shows its label only while it is selected.
+
 ## v0.6.82-beta.3 — 2026-12-15
 
 ### Added

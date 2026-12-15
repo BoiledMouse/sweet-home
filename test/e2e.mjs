@@ -179,6 +179,25 @@ try {
   check('the car in the popup: Away', await p.evaluate(() => card.shadowRoot.querySelector('.fgrp.focus')?.textContent.includes('Away')));
   await p.evaluate(() => card._select(null));
   check('stairs going up and down, with a stairwell', await p.evaluate(() => card._model.furniture.find(f => f.room === 'stairs' && f.type === 'stairs')?.mode === 'split' && !!card._model.rooms.find(r => r.id === 'stairs').floorRects));
+  { // room labels: one that overlaps a more important one fades back; `label: false` shows only while the room is selected
+    const r = await p.evaluate(async () => {
+      const t = card._three, wait = ms => new Promise(res => setTimeout(res, ms)), frame = async () => { t._dirty = true; await wait(700); };
+      const ids = Object.keys(t.rooms).filter(id => t.lbls[id]?.style.display !== 'none' && (t.rooms[id].r.level ?? 0) === t.level);
+      const [a, b] = ids, A = t.rooms[a], B = t.rooms[b], keep = [B.cx, B.cz];
+      await frame(); const before = [a, b].map(id => t.lbls[id].classList.contains('dim'));
+      B.cx = A.cx; B.cz = A.cz; await frame(); // b's label now sits right on a's
+      const dims = [a, b].filter(id => t.lbls[id].classList.contains('dim'));
+      [B.cx, B.cz] = keep; await frame(); const after = [a, b].map(id => t.lbls[id].classList.contains('dim'));
+      const c = JSON.parse(JSON.stringify(card._config)), rc = c.house.rooms.find(x => x.area === a) || c.house.rooms[0], hid = card._model.rooms.find(x => x.area === rc.area)?.id || a;
+      rc.label = false; card.setConfig(c); await wait(1500); await frame();
+      const hidden = card._three.lbls[hid]?.style.display === 'none';
+      card._select(hid); await frame(); const whenSel = card._three.lbls[hid]?.style.display !== 'none';
+      card._select(null); delete rc.label; card.setConfig(c); await wait(1500);
+      return { before, dims: dims.length, after, hidden, whenSel };
+    });
+    check('room labels: one sitting on another fades back (only one of the two), and comes back when apart', !r.before.some(Boolean) && r.dims === 1 && !r.after.some(Boolean), JSON.stringify(r));
+    check('room labels: label: false hides a room\'s label until the room is selected', r.hidden && r.whenSel, JSON.stringify(r));
+  }
   check('a name given in the card replaces the entity name everywhere on the dashboard', await p.evaluate(() => card._hass.states['sensor.living_room_temperature'].attributes.friendly_name === 'Lounge Temp' && window.hassObj.states['sensor.living_room_temperature'].attributes.friendly_name !== 'Lounge Temp'));
   await p.evaluate(() => card._setTab('energy')); await p.waitForTimeout(300);
   { const r = await p.evaluate(() => {
@@ -1124,6 +1143,9 @@ try {
     const no = (await room0()).stairs;
     await p.evaluate(() => editor.querySelector('[data-stairs=""]').click());
     check('…Stairs as a segmented choice: Up, Yes (by the floors), None, Auto', up === 'up' && yes === true && no === false && (await room0()).stairs === undefined);
+    await p.evaluate(() => editor.querySelector('[data-label]').click()); const lblOff = (await room0()).label;
+    await p.evaluate(() => editor.querySelector('[data-label]').click());
+    check('…Label on the 3D view: a switch, off writes label: false, on removes it', lblOff === false && !('label' in (await room0())));
     await p.evaluate(() => editor.querySelector('[data-level="1"]').click());
     check('…Floor moves the room to another floor (and the editor follows it)', await p.evaluate(() => editor._config.house.rooms[0].level === 1 && editor._lvl === 1));
     await p.evaluate(k => { editor._config.house.rooms = JSON.parse(k); editor._goLevel(0); editor._sel = 0; editor._emit(); editor._render(); }, keep);

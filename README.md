@@ -361,6 +361,9 @@ shifted so that it starts at 0.
                                          # kind never share a place; one with none gets a free place on its own
   ac: {x: 0.2, z: 6, dx: 1, dz: 0}       # where the AC unit hangs and which way it blows
   anchor: [2.5, 7]                       # label position
+  label: false                           # no label on the 3D view (it shows only while the room is selected;
+                                         # card editor: room → Label on the 3D view). Labels that overlap a more
+                                         # important one (selected, motion, lit, bigger room) fade back on their own
 ```
 
 ### Furniture
