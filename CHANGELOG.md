@@ -9,6 +9,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Changed
 
+- 3D view: the angled view frames the shown floor so it fills the window, clear of the view buttons and the floor buttons, instead of a fixed square around the whole plan. Switching floors frames the new one. A long, narrow house in a wide window is turned side-on.
+
 ### Added
 
 ## v0.6.82-beta.3 — 2026-12-15

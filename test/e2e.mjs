@@ -178,6 +178,18 @@ try {
   await p.evaluate(() => card._selectFurn(card._model.furniture.find(f => f.type === 'car').idx));
   check('the car in the popup: Away', await p.evaluate(() => card.shadowRoot.querySelector('.fgrp.focus')?.textContent.includes('Away')));
   await p.evaluate(() => card._select(null));
+  { // the angled view frames the shown floor to fill the 3D window (clear of the buttons), and each floor on its own
+    const fit = () => p.evaluate(() => {
+      const t = card._three, T = t.T, v = new T.Vector3(); let lx = 9, hx = -9, ly = 9, hy = -9;
+      for (const R of Object.values(t.rooms)) { if ((R.r.level ?? 0) !== t.level) continue; const [a, b, c, d] = R.box; for (const x of [a, c]) for (const z of [b, d]) { v.set(x, 0, z).project(t.cam); lx = Math.min(lx, v.x); hx = Math.max(hx, v.x); ly = Math.min(ly, v.y); hy = Math.max(hy, v.y); } }
+      return { inside: lx > -1 && hx < 1 && ly > -1 && hy < 1, fill: Math.max((hx - lx) / 2, (hy - ly) / 2), level: t.level };
+    });
+    const levels = await p.evaluate(() => [...new Set(Object.values(card._three.rooms).map(R => R.r.level ?? 0))]);
+    const g = await fit();
+    let up = null;
+    if (levels.length > 1) { await p.evaluate(l => card._three.setLevel(l), levels.find(l => l !== 0)); await p.waitForTimeout(2500); up = await fit(); await p.evaluate(() => card._three.setLevel(0)); await p.waitForTimeout(2500); }
+    check('view fit: the shown floor fills the 3D view and stays inside it, on each floor', g.inside && g.fill > 0.6 && (!up || (up.inside && up.fill > 0.5)), JSON.stringify({ g, up }));
+  }
   check('stairs going up and down, with a stairwell', await p.evaluate(() => card._model.furniture.find(f => f.room === 'stairs' && f.type === 'stairs')?.mode === 'split' && !!card._model.rooms.find(r => r.id === 'stairs').floorRects));
   check('a name given in the card replaces the entity name everywhere on the dashboard', await p.evaluate(() => card._hass.states['sensor.living_room_temperature'].attributes.friendly_name === 'Lounge Temp' && window.hassObj.states['sensor.living_room_temperature'].attributes.friendly_name !== 'Lounge Temp'));
   await p.evaluate(() => card._setTab('energy')); await p.waitForTimeout(300);
