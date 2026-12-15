@@ -2598,15 +2598,17 @@ try {
       return Object.values(out).every(Boolean) || JSON.stringify(out);
     }); check('editor: panels grouped by tab (move a tab, badges, search); Look in sections (changes in two keep both, search, no match)', r === true, r); }
   { const r = await p.evaluate(async () => {
-      // Look → View only: who, what they can still control, the PIN (digits only) and its times; defaults not stored
+      // Look → View only: who, the locks (the older allowed kinds only from YAML), the PIN (digits only) and its times; defaults not stored
       const f = n => editor.querySelector(`ha-form [name=${n}], [data-seg=${n}], [data-chips=${n}]`), put = (n, v) => { // a field, a row of buttons or of chips
         const s = f(n); if (s.dataset.seg) return s.querySelector(`[data-v="${v}"]`).click();
-        if (s.dataset.chips) { const want = String(v).split(',').filter(Boolean); for (const x of [...s.querySelectorAll('[data-v]')].map(b => b.dataset.v)) { const b = f(n).querySelector(`[data-v="${x}"]`); if (b.classList.contains('on') !== want.includes(x)) b.click(); } return; }
+        if (s.dataset.chips) { const want = String(v).split(',').filter(Boolean); for (const x of [...s.querySelectorAll('[data-v]')].map(b => b.dataset.v)) { const b = f(n)?.querySelector(`[data-v="${x}"]`); if (b && b.classList.contains('on') !== want.includes(x)) b.click(); } return; }
         s.value = v; s.dispatchEvent(new Event('change')); }, out = {};
       editor._step = 'look'; editor._render(); await new Promise(r => setTimeout(r, 50));
       out.off = !f('view_allow') && !f('view_pin');
       put('view_only', 'non_admins'); await new Promise(r => setTimeout(r, 50));
-      out.on = editor._config.view_only === 'non_admins' && !!f('view_allow') && !!f('view_pin') && !!f('view_pin_close_seconds') && !f('view_users');
+      // "They can still control" is gone: only an older YAML that has view_allow shows it (unticking all removes it)
+      out.on = editor._config.view_only === 'non_admins' && !f('view_allow') && !!f('view_pin') && !!f('view_pin_close_seconds') && !f('view_users') && !!f('view_lock_tabs');
+      editor._config.view_allow = ['lights', 'locks']; editor._render(); await new Promise(r => setTimeout(r, 50)); out.legacyShown = !!f('view_allow');
       put('view_allow', 'lights'); put('view_pin', '12a34'); put('view_pin_seconds', '60'); put('view_pin_close_seconds', '15');
       const C = editor._config; out.saved = JSON.stringify([C.view_allow, C.view_pin, C.view_pin_seconds, C.view_pin_close_seconds]) === '[["lights"],"1234",60,null]';
       // whole tabs, whole cards (the 3D house among them), single devices locked or allowed; emptied: not stored
@@ -2616,10 +2618,11 @@ try {
         ; const sum = editor.querySelector('details.sh-sec[data-sec=access] summary')?.textContent || ''; out.summary = /1 tabs locked · 2 cards locked · 1 devices locked/.test(sum) || ('no: ' + sum).length < 0; window.__voSum = sum; }
       put('view_lock_tabs', ''); put('view_lock_cards', ''); put('view_lock_entities', ''); put('view_allow_entities', '');
       out.locksCleared = !['view_lock_tabs', 'view_lock_cards', 'view_lock_entities', 'view_allow_entities'].some(k => k in editor._config);
+      put('view_allow', ''); await new Promise(r => setTimeout(r, 50)); out.legacyRemoved = !('view_allow' in editor._config) && !f('view_allow');
       put('view_only', 'users'); await new Promise(r => setTimeout(r, 50)); out.users = Array.isArray(editor._config.view_only) && !!f('view_users');
       put('view_only', ''); await new Promise(r => setTimeout(r, 50)); out.cleared = !('view_only' in editor._config) && !f('view_pin');
       return Object.values(out).every(Boolean) || JSON.stringify(out);
-    }); check('card editor: Look → View only (who, allowed kinds, locked tabs / cards / devices, PIN digits only, its times)', r === true, r === true ? r : r + ' ' + await p.evaluate(() => window.__voSum)); }
+    }); check('card editor: Look → View only (who, locked tabs / cards / devices, the older allowed kinds only from YAML, PIN digits only, its times)', r === true, r === true ? r : r + ' ' + await p.evaluate(() => window.__voSum)); }
   { const r = await p.evaluate(async () => {
       // Look → Kiosk mode: on (everyone but admins), per admins / others, devices, entity; YAML with several per-person values is kept
       const f = n => editor.querySelector(`ha-form [name=${n}], [data-seg=${n}], [data-chips=${n}]`), put = (n, v) => { // a field, a row of buttons or of chips
@@ -2771,7 +2774,7 @@ try {
       // View only: a locked tab or card stays open to look at, but its controls need the PIN; single devices locked or allowed
       const R = card.shadowRoot, wait = ms => new Promise(r => setTimeout(r, ms)), c0 = card._config, H = card._hass._raw || card._hass, out = {};
       const n = () => (window.calls || []).length;
-      const tap = el => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+      const tap = el => { el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })); el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, composed: true })); }; // down and up: not a long press
       card.setConfig({ ...c0, view_only: 'non_admins', view_allow: ['lights', 'locks', 'switches'], view_pin: '', view_lock_tabs: ['security'], view_lock_cards: ['stage', 'modes'],
         view_lock_entities: ['switch.coffee_machine'], view_allow_entities: ['light.kitchen'] });
       await wait(1300); card.hass = { ...H, user: { id: 'u1', name: 'Kids', is_admin: false } }; await wait(200);
@@ -2789,9 +2792,28 @@ try {
       c = n(); await card.call('light', 'toggle', { entity_id: 'light.hall' }); out.stageLocked = n() === c;
       // a pop-up keeps the card it was opened from
       tap(R.getElementById('glance')); card._openInfo('lights'); await wait(50); const b = R.querySelector('#sheet .sheet'); if (b) tap(b); out.sheetKeeps = card._src?.card === 'glance'; card._closeSheet();
+      // without view_allow (an older setting), whatever isn't locked can be controlled; the View only chip still asks for the PIN
+      card.setConfig({ ...c0, view_only: 'non_admins', view_pin: '1234', view_lock_tabs: ['security'] }); await wait(1300); card.hass = { ...H, user: { id: 'u1', name: 'Kids', is_admin: false } }; await wait(200);
+      card._setTab('home'); await wait(200); tap(R.getElementById('glance'));
+      c = n(); await card.call('switch', 'turn_on', { entity_id: 'switch.coffee_machine' }); await card.call('lock', 'unlock', { entity_id: 'lock.front_door' }); out.notLocked = n() === c + 2;
+      R.getElementById('voChip')?.click(); await wait(100); out.chipAsks = !!R.querySelector('#sheet .keypad'); card._voCancel();
+      // a selector in a locked place: the PIN pad instead of its options
+      const sel = Object.keys(H.states).find(id => /^(input_select|select)\./.test(id));
+      card._setTab('security'); await wait(200); tap(R.getElementById('security'));
+      const btn = Object.assign(document.createElement('button'), { className: 'pick' }); btn.dataset.act = 'select'; btn.dataset.id = sel; R.getElementById('security').appendChild(btn);
+      tap(btn); btn.click(); await wait(450);
+      out.pickerGated = !!sel && !!R.querySelector('#sheet .keypad') && !R.querySelector('#sheet .opts'); card._voCancel(); btn.remove();
+      card._setTab('home'); await wait(200); const btn2 = Object.assign(document.createElement('button'), { className: 'pick' }); btn2.dataset.act = 'select'; btn2.dataset.id = sel; R.getElementById('glance').appendChild(btn2);
+      tap(btn2); btn2.click(); await wait(450); out.pickerOpens = !!R.querySelector('#sheet .opts') && !R.querySelector('#sheet .keypad'); card._closeSheet(); btn2.remove();
+      // the calendar's New event form and the to-do's Add a task field ask for the PIN first in a locked place
+      card.setConfig({ ...c0, view_only: 'non_admins', view_pin: '1234', view_lock_tabs: ['calendar'] }); await wait(1300); card.hass = { ...H, user: { id: 'u1', name: 'Kids', is_admin: false } }; await wait(200);
+      card._setTab('calendar'); await wait(300); tap(R.getElementById('calendar'));
+      card._cfOpen(); await wait(100); out.newEventGated = !!R.querySelector('#sheet .keypad') && card._info !== 'caladd'; card._voCancel();
+      const tdIn = R.querySelector('#todo [data-todof=text]');
+      if (tdIn) { tap(tdIn); tdIn.focus(); await wait(100); out.todoGated = !!R.querySelector('#sheet .keypad'); card._voCancel(); }
       card.setConfig(c0); await wait(1300); card.hass = H;
       return Object.values(out).every(Boolean) || JSON.stringify(out);
-    }); check('view only: locked tabs and cards open but need the PIN, locked / allowed devices, the 3D view, pop-ups keep their card', r === true, r); }
+    }); check('view only: locked tabs and cards open but need the PIN, locked / allowed devices, the 3D view, pop-ups keep their card, the rest works, selectors ask first', r === true, r); }
   check('no page errors (zigbee map)', !p.errors.length, p.errors.join(' | '));
   await p.close();
 } finally { await browser.close(); server.close(); }

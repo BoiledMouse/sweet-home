@@ -1,6 +1,6 @@
-// Sweet Home — View only: chosen users (or everyone who is not an admin) can look but not control, except the kinds of
-// devices allowed to them; whole tabs, whole cards and single entities can be locked (or single entities allowed), see
-// viewonly.js for which rule wins; an optional PIN unlocks the controls until nobody has touched the card for a while.
+// Sweet Home — View only: chosen users (or everyone who is not an admin) see everything but can't use the controls of
+// the whole tabs, whole cards and single entities locked for them (single entities can be allowed again; viewonly.js
+// says which rule wins); an optional PIN unlocks the controls until nobody has touched the card for a while.
 // This is a lock on the card only: Home Assistant itself still lets those users control their devices elsewhere (its
 // app, other dashboards), as Home Assistant has no per-device permissions.
 // Methods of the card (installed on SweetHomeCard.prototype in card.js): `this` is the card.
@@ -33,7 +33,9 @@ export class AccessPanels {
     const names = (Array.isArray(v) ? v : [v]).map(x => String(x).toLowerCase());
     return !!u && (names.includes(String(u.id).toLowerCase()) || names.includes(String(u.name || '').toLowerCase()));
   }
-  _viewAllow() { const a = this._config?.view_allow; return (Array.isArray(a) ? a : a ? [a] : []).map(String); }
+  // the kinds of device still allowed (view_allow): an older setting, kept when the YAML has it; not set (null): every
+  // kind, only the locked tabs, cards and devices need the PIN
+  _viewAllow() { const a = this._config?.view_allow; return a == null ? null : (Array.isArray(a) ? a : [a]).map(String); }
   _viewPin() { const p = this._config?.view_pin; return p != null && String(p).trim() !== '' ? String(p).trim() : null; }
   _viewSecs() { const n = Number(this._config?.view_pin_seconds); return n > 0 ? Math.min(3600, n) : 30; }
   // the PIN pad closes by itself after this long without a key pressed (view_pin_close_seconds, 15 by default)
@@ -78,6 +80,12 @@ export class AccessPanels {
     if (!kind || !this._viewOnly() || this._unlocked()) return true;
     const c = this._config || {}, s = src || {};
     return viewMay({ kind, ids, tab: s.tab, card: s.card, allow: this._viewAllow(), lockTabs: viewList(c.view_lock_tabs), lockCards: viewList(c.view_lock_cards), lockIds: viewList(c.view_lock_entities), allowIds: viewList(c.view_allow_entities) });
+  }
+  // a pop-up that only sets an entity (a selector's options, fan speed, source…): opened only when the user may set it,
+  // else after the PIN (or not at all), rather than opened and then refused
+  _gateOpen(id, fn) {
+    const k = this._viewKind(String(id).split('.')[0], '', { entity_id: id });
+    return this._mayAct(k, [id]) ? fn() : this._gate(k, fn, [id]);
   }
   // run `fn` when the user may: at once, after the PIN, or not at all ("View only")
   _gate(kind, fn, ids = []) {

@@ -1191,7 +1191,14 @@ test("christmas: the cards' pictures (garland, hat, wreath, pine and holly corne
     assert.equal(may('lights', ['light.kids', 'light.hall'], 'security', null), false, 'one allowed is not enough in a locked tab');
     assert.equal(may('lights', ['Light.Kitchen'], 'home', null), true, 'entity ids in any case');
     assert.equal(may('system', [], undefined, undefined), false, 'no tap recorded: only the kind counts');
-    assert.equal(viewMay({ kind: 'lights', ids: ['light.a'], allow: ['lights'] }), true, 'no new rules: as before');
+    assert.equal(viewMay({ kind: 'lights', ids: ['light.a'], allow: ['lights'] }), true, 'the older view_allow: as before');
+    const L = { lockTabs: ['security'], lockCards: ['modes'], lockIds: ['lock.front_door'] }; // no view_allow: what isn't locked works
+    assert.equal(viewMay({ kind: 'switches', ids: ['switch.coffee'], tab: 'home', card: 'glance', ...L }), true, 'not locked: any kind');
+    assert.equal(viewMay({ kind: 'system', ids: [], ...L }), true, 'nothing locked, no tap');
+    assert.equal(viewMay({ kind: 'lights', ids: ['light.a'], tab: 'security', ...L }), false, 'a locked tab');
+    assert.equal(viewMay({ kind: 'lights', ids: ['light.a'], tab: 'home', card: 'modes', ...L }), false, 'a locked card');
+    assert.equal(viewMay({ kind: 'locks', ids: ['lock.front_door'], tab: 'home', ...L }), false, 'a locked device');
+    assert.equal(viewMay({ kind: 'system-unlock' }), false, 'the View only chip always asks for the PIN');
   });
   test('view only: config lists', () => {
     assert.deepEqual(viewList(undefined), []); assert.deepEqual(viewList(''), []); assert.deepEqual(viewList('Security'), ['security']);

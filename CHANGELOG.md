@@ -11,6 +11,24 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+## v0.6.82 — 2026-12-15
+
+### Fixed
+
+- View only: a locked selector (fan speed, source, mode…), the calendar's New event form and the to-do's Add a task field now ask for the PIN before they open, instead of opening and then refusing the choice.
+- View only: someone locked out of some devices could control them after opening the card editor and leaving edit mode, until the Home Assistant app was restarted. Edit mode no longer lifts the lock.
+- The System tab now shows when only the Online / offline timeline is on (with Needs Attention, Zigbee, Home Lab and Devices off).
+
+### Changed
+
+- View only: "They can still control" is gone. Anything not in a locked tab, card or device list can be controlled. A `view_allow` already in the YAML still works and shows in the editor as an older setting until it is removed.
+- The home icon next to the title now takes the colours of the chosen theme (Terracotta, Winter, Frieren) instead of always the Classic indigo-teal.
+- Media Server: the Sonarr and Radarr download queues are one row ("1 episode · 2 movies") instead of two; it opens the Download queue with its Shows and Movies tabs.
+
+### Added
+
+- View only: lock whole tabs, whole cards (the 3D house and rooms included) or single devices, and allow single devices even inside a locked tab or card (Card editor → Look → Access). Locked tabs and cards still open and show everything; their controls need the PIN.
+
 ## v0.6.82-beta.3 — 2026-12-15
 
 ### Added
