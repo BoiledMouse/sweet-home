@@ -1,10 +1,12 @@
 // Sweet Home — View only: chosen users (or everyone who is not an admin) can look but not control, except the kinds of
-// devices allowed to them; an optional PIN unlocks the controls until nobody has touched the card for a while.
+// devices allowed to them; whole tabs, whole cards and single entities can be locked (or single entities allowed), see
+// viewonly.js for which rule wins; an optional PIN unlocks the controls until nobody has touched the card for a while.
 // This is a lock on the card only: Home Assistant itself still lets those users control their devices elsewhere (its
 // app, other dashboards), as Home Assistant has no per-device permissions.
 // Methods of the card (installed on SweetHomeCard.prototype in card.js): `this` is the card.
 import { t as tr } from '../i18n.js';
 import { esc, ic, tc, pretty, ago, E } from '../core.js';
+import { viewMay, viewList } from '../viewonly.js';
 
 // the kinds of devices `view_allow` names, by the domain of the entity a control acts on
 export const VIEW_KINDS = {
@@ -64,17 +66,29 @@ export class AccessPanels {
   _waterIds() {
     return new Set([...(E?.water?.pumps || []).map(p => p.id), ...(E?.water?.entities || []).map(e => e.id), ...(E?.irrigation?.valves || []).map(v => v[0])].filter(Boolean));
   }
-  _mayAct(kind) { return !kind || !this._viewOnly() || this._viewAllow().includes(kind) || this._unlocked(); }
+  // where the last tap (or key) was: its tab and card (view_lock_tabs / view_lock_cards). A pop-up keeps the card it was
+  // opened from; the 3D view and a room's pop-up are the Home tab's "stage"; the header counts as the tab shown.
+  _viewSrc(el) {
+    if (!el?.closest || el.closest('#sheet')) return;
+    const room = el.closest('#rpop, .stage');
+    this._src = { tab: el.closest('section.tab[data-tab]')?.dataset.tab || (room ? 'home' : this._tab || null), card: room ? 'stage' : el.closest('.card[id], .alerts[id]')?.id || null };
+  }
+  // may the user use a control of this kind, acting on these entities, from `src` (the last tap's tab and card)?
+  _mayAct(kind, ids = [], src = this._src) {
+    if (!kind || !this._viewOnly() || this._unlocked()) return true;
+    const c = this._config || {}, s = src || {};
+    return viewMay({ kind, ids, tab: s.tab, card: s.card, allow: this._viewAllow(), lockTabs: viewList(c.view_lock_tabs), lockCards: viewList(c.view_lock_cards), lockIds: viewList(c.view_lock_entities), allowIds: viewList(c.view_allow_entities) });
+  }
   // run `fn` when the user may: at once, after the PIN, or not at all ("View only")
-  _gate(kind, fn) {
-    if (this._mayAct(kind)) return Promise.resolve(fn());
+  _gate(kind, fn, ids = []) {
+    if (this._mayAct(kind, ids)) return Promise.resolve(fn());
     if (!this._viewPin()) { this.haptic('failure'); this._toast(tr('View only: ask an admin to change this'), true); return Promise.resolve(false); }
     return new Promise(res => this._openViewPin(ok => res(ok ? fn() : false)));
   }
   // long press: Home Assistant's own pop-up has controls, so a locked user gets the card's read-only details instead
   _moreGuard(id) {
     const d = String(id).split('.')[0], kind = KIND_OF[d];
-    if (!kind || this._mayAct(kind)) return false;
+    if (!kind || this._mayAct(kind, [id])) return false;
     this._openInfo('ro:' + id); return true;
   }
   _roSheet(head, id) {

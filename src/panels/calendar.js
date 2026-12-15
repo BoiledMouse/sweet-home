@@ -313,7 +313,7 @@ export class CalendarPanels {
       case 'evdel': { // a second tap deletes it
         const x = this._cwSel; if (!x?.uid || !this._armConfirm(t, 'calev', tr('Tap again to delete'))) return;
         const msg = { type: 'calendar/event/delete', entity_id: x.cal, uid: x.uid, ...(x.rid ? { recurrence_id: x.rid } : {}) };
-        this._gate(this._viewKind('calendar', 'delete_event', { entity_id: x.cal }), () => this._hass.callWS(msg).then(() => true, e => { this.haptic('failure'); this._toast(e?.message || tr('That action failed'), true); return false; }))
+        this._gate(this._viewKind('calendar', 'delete_event', { entity_id: x.cal }), () => this._hass.callWS(msg).then(() => true, e => { this.haptic('failure'); this._toast(e?.message || tr('That action failed'), true); return false; }), [x.cal])
           .then(ok => { if (!ok) return; this.haptic('success'); this._toast(tr('Event deleted')); this._closeSheet(); this._cwReload(); });
         break;
       }

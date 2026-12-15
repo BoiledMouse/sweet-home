@@ -11,6 +11,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+- View only: lock whole tabs, whole cards (the 3D house and rooms included) or single devices, and allow single devices even inside a locked tab or card (Card editor → Look → Access). Locked tabs and cards still open and show everything; their controls need the PIN.
+
 ## v0.6.82-beta.2 — 2026-12-14
 
 ### Fixed

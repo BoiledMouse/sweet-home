@@ -2609,10 +2609,17 @@ try {
       out.on = editor._config.view_only === 'non_admins' && !!f('view_allow') && !!f('view_pin') && !!f('view_pin_close_seconds') && !f('view_users');
       put('view_allow', 'lights'); put('view_pin', '12a34'); put('view_pin_seconds', '60'); put('view_pin_close_seconds', '15');
       const C = editor._config; out.saved = JSON.stringify([C.view_allow, C.view_pin, C.view_pin_seconds, C.view_pin_close_seconds]) === '[["lights"],"1234",60,null]';
+      // whole tabs, whole cards (the 3D house among them), single devices locked or allowed; emptied: not stored
+      out.lockFields = !!f('view_lock_tabs') && !!f('view_lock_cards')?.querySelector('[data-v=stage]') && !!f('view_lock_entities') && !!f('view_allow_entities');
+      put('view_lock_tabs', 'security'); put('view_lock_cards', 'stage,irrigation'); put('view_lock_entities', 'lock.front_door'); put('view_allow_entities', 'light.kids, light.porch');
+      out.locks = JSON.stringify([C.view_lock_tabs, C.view_lock_cards, C.view_lock_entities, C.view_allow_entities]) === '[["security"],["stage","irrigation"],["lock.front_door"],["light.kids","light.porch"]]'
+        && /1 tabs locked · 2 cards locked · 1 devices locked/.test(editor.querySelector('details.sh-sec[data-sec=access] summary')?.textContent || '');
+      put('view_lock_tabs', ''); put('view_lock_cards', ''); put('view_lock_entities', ''); put('view_allow_entities', '');
+      out.locksCleared = !['view_lock_tabs', 'view_lock_cards', 'view_lock_entities', 'view_allow_entities'].some(k => k in C);
       put('view_only', 'users'); await new Promise(r => setTimeout(r, 50)); out.users = Array.isArray(editor._config.view_only) && !!f('view_users');
       put('view_only', ''); await new Promise(r => setTimeout(r, 50)); out.cleared = !('view_only' in editor._config) && !f('view_pin');
       return Object.values(out).every(Boolean) || JSON.stringify(out);
-    }); check('card editor: Look → View only (who, allowed kinds, PIN digits only, its times)', r === true, r); }
+    }); check('card editor: Look → View only (who, allowed kinds, locked tabs / cards / devices, PIN digits only, its times)', r === true, r); }
   { const r = await p.evaluate(async () => {
       // Look → Kiosk mode: on (everyone but admins), per admins / others, devices, entity; YAML with several per-person values is kept
       const f = n => editor.querySelector(`ha-form [name=${n}], [data-seg=${n}], [data-chips=${n}]`), put = (n, v) => { // a field, a row of buttons or of chips
@@ -2760,6 +2767,31 @@ try {
       card.removeEventListener('hass-more-info', h); card.setConfig(c0); await wait(1300); card.hass = H;
       return Object.values(out).every(Boolean) || JSON.stringify(out);
     }); check('view only: allowed kinds work, the rest asks for the PIN, unlocked until left alone, the PIN pad closes by itself, read-only details', r === true, r); }
+  { const r = await p.evaluate(async () => {
+      // View only: a locked tab or card stays open to look at, but its controls need the PIN; single devices locked or allowed
+      const R = card.shadowRoot, wait = ms => new Promise(r => setTimeout(r, ms)), c0 = card._config, H = card._hass._raw || card._hass, out = {};
+      const n = () => (window.calls || []).length;
+      const tap = el => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+      card.setConfig({ ...c0, view_only: 'non_admins', view_allow: ['lights', 'locks', 'switches'], view_pin: '', view_lock_tabs: ['security'], view_lock_cards: ['stage', 'modes'],
+        view_lock_entities: ['switch.coffee_machine'], view_allow_entities: ['light.kitchen'] });
+      await wait(1300); card.hass = { ...H, user: { id: 'u1', name: 'Kids', is_admin: false } }; await wait(200);
+      card._setTab('security'); await wait(200);
+      out.tabOpens = R.querySelector('section.tab[data-tab=security]')?.classList.contains('on') !== false && !!R.getElementById('security')?.innerHTML;
+      tap(R.getElementById('security')); out.src = card._src?.tab === 'security' && card._src?.card === 'security';
+      let c = n(); await card.call('lock', 'unlock', { entity_id: 'lock.front_door' }); out.tabLocked = n() === c; // locks are allowed, the tab is not
+      c = n(); await card.call('homeassistant', 'toggle', { entity_id: 'light.kitchen' }); out.allowedInTab = n() === c + 1; // an always-allowed device
+      card.more('lock.front_door'); await wait(50); out.readOnly = card._info === 'ro:lock.front_door'; card._closeSheet();
+      card._setTab('home'); await wait(200);
+      tap(R.getElementById('glance')); c = n(); await card.call('lock', 'unlock', { entity_id: 'lock.front_door' }); out.otherCard = n() === c + 1;
+      c = n(); await card.call('switch', 'turn_on', { entity_id: 'switch.coffee_machine' }); out.entityLocked = n() === c; // switches allowed, this one locked
+      tap(R.getElementById('modes')); c = n(); await card.call('lock', 'unlock', { entity_id: 'lock.front_door' }); out.cardLocked = n() === c;
+      tap(R.getElementById('cv')); out.stage = card._src?.tab === 'home' && card._src?.card === 'stage';
+      c = n(); await card.call('light', 'toggle', { entity_id: 'light.hall' }); out.stageLocked = n() === c;
+      // a pop-up keeps the card it was opened from
+      tap(R.getElementById('glance')); card._openInfo('lights'); await wait(50); const b = R.querySelector('#sheet .sheet'); if (b) tap(b); out.sheetKeeps = card._src?.card === 'glance'; card._closeSheet();
+      card.setConfig(c0); await wait(1300); card.hass = H;
+      return Object.values(out).every(Boolean) || JSON.stringify(out);
+    }); check('view only: locked tabs and cards open but need the PIN, locked / allowed devices, the 3D view, pop-ups keep their card', r === true, r); }
   check('no page errors (zigbee map)', !p.errors.length, p.errors.join(' | '));
   await p.close();
 } finally { await browser.close(); server.close(); }
