@@ -2712,7 +2712,9 @@ class SweetHomeCardEditor extends HTMLElement {
         if (mode) {
           const al = (Array.isArray(v.view_allow) ? v.view_allow : String(v.view_allow || '').split(',').map(x => x.trim())).filter(Boolean); if (al.length) C.view_allow = al; else delete C.view_allow;
           // whole tabs, whole cards, single devices (empty: not stored)
+          const nLocked = arr(C.view_lock_entities).length;
           for (const k of ['view_lock_tabs', 'view_lock_cards', 'view_lock_entities', 'view_allow_entities']) { const l = [...new Set((Array.isArray(v[k]) ? v[k] : String(v[k] || '').split(',')).map(x => String(x).trim()).filter(Boolean))]; if (l.length) C[k] = l; else delete C[k]; }
+          if (arr(C.view_lock_entities).length !== nLocked && mode === was) { this._emit(); this._render(); return; } // the section's summary counts them
           const pin = String(v.view_pin ?? '').replace(/\D/g, ''); if (pin) C.view_pin = pin; else delete C.view_pin; // digits only: the PIN pad has no letters
           const s = Number(v.view_pin_seconds); if (s > 0 && s !== 30) C.view_pin_seconds = s; else delete C.view_pin_seconds;
           const c = Number(v.view_pin_close_seconds); if (c > 0 && c !== 15) C.view_pin_close_seconds = c; else delete C.view_pin_close_seconds;

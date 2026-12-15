@@ -2612,14 +2612,14 @@ try {
       // whole tabs, whole cards (the 3D house among them), single devices locked or allowed; emptied: not stored
       out.lockFields = !!f('view_lock_tabs') && !!f('view_lock_cards')?.querySelector('[data-v=stage]') && !!f('view_lock_entities') && !!f('view_allow_entities');
       put('view_lock_tabs', 'security'); put('view_lock_cards', 'stage,irrigation'); put('view_lock_entities', 'lock.front_door'); put('view_allow_entities', 'light.kids, light.porch');
-      out.locks = JSON.stringify([C.view_lock_tabs, C.view_lock_cards, C.view_lock_entities, C.view_allow_entities]) === '[["security"],["stage","irrigation"],["lock.front_door"],["light.kids","light.porch"]]'
-        && /1 tabs locked · 2 cards locked · 1 devices locked/.test(editor.querySelector('details.sh-sec[data-sec=access] summary')?.textContent || '');
+      { const C = editor._config; out.locks = JSON.stringify([C.view_lock_tabs, C.view_lock_cards, C.view_lock_entities, C.view_allow_entities]) === '[["security"],["stage","irrigation"],["lock.front_door"],["light.kids","light.porch"]]'
+        ; const sum = editor.querySelector('details.sh-sec[data-sec=access] summary')?.textContent || ''; out.summary = /1 tabs locked · 2 cards locked · 1 devices locked/.test(sum) || ('no: ' + sum).length < 0; window.__voSum = sum; }
       put('view_lock_tabs', ''); put('view_lock_cards', ''); put('view_lock_entities', ''); put('view_allow_entities', '');
-      out.locksCleared = !['view_lock_tabs', 'view_lock_cards', 'view_lock_entities', 'view_allow_entities'].some(k => k in C);
+      out.locksCleared = !['view_lock_tabs', 'view_lock_cards', 'view_lock_entities', 'view_allow_entities'].some(k => k in editor._config);
       put('view_only', 'users'); await new Promise(r => setTimeout(r, 50)); out.users = Array.isArray(editor._config.view_only) && !!f('view_users');
       put('view_only', ''); await new Promise(r => setTimeout(r, 50)); out.cleared = !('view_only' in editor._config) && !f('view_pin');
       return Object.values(out).every(Boolean) || JSON.stringify(out);
-    }); check('card editor: Look → View only (who, allowed kinds, locked tabs / cards / devices, PIN digits only, its times)', r === true, r); }
+    }); check('card editor: Look → View only (who, allowed kinds, locked tabs / cards / devices, PIN digits only, its times)', r === true, r === true ? r : r + ' ' + await p.evaluate(() => window.__voSum)); }
   { const r = await p.evaluate(async () => {
       // Look → Kiosk mode: on (everyone but admins), per admins / others, devices, entity; YAML with several per-person values is kept
       const f = n => editor.querySelector(`ha-form [name=${n}], [data-seg=${n}], [data-chips=${n}]`), put = (n, v) => { // a field, a row of buttons or of chips
