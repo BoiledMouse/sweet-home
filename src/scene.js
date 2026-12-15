@@ -1050,7 +1050,8 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     this._furnBadges();
   }
 
-  // stairs inside x0..x1 × z0..z1; axis = direction the steps climb; mode: up | down | split (one flight up, one down)
+  // stairs inside x0..x1 × z0..z1; axis = direction the steps climb; mode: up | down | split (one flight up, one down);
+  // reverse: the flight climbs toward -x / -z instead of +x / +z
   _stairs(f) {
     const T = this.T, N = (v, d) => (v == null || isNaN(Number(v)) ? d : Number(v));
     const stone = new T.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.7 }), edge = new T.MeshStandardMaterial({ color: 0x8b7f6e, roughness: 0.6 });
@@ -1060,7 +1061,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const inWell = m => Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: T.EqualStencilFunc, stencilFail: T.KeepStencilOp, stencilZFail: T.KeepStencilOp, stencilZPass: T.KeepStencilOp });
     const stoneDown = inWell(stone.clone()), edgeDown = inWell(edge.clone());
     const rail = new T.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 });
-    const x0 = N(f.x0, 0), z0 = N(f.z0, 0), x1 = N(f.x1, 2), z1 = N(f.z1, 1), alongX = (f.axis || 'x') === 'x', mode = f.mode || 'up';
+    const x0 = N(f.x0, 0), z0 = N(f.z0, 0), x1 = N(f.x1, 2), z1 = N(f.z1, 1), alongX = (f.axis || 'x') === 'x', mode = f.mode || 'up', rev = f.reverse === true;
     const n = N(f.steps, 10), len = alongX ? x1 - x0 : z1 - z0, wid = alongX ? z1 - z0 : x1 - x0, run = len / n, rise = N(f.rise, 0.13);
     const room = f.room || null;
     const step = (along, a0, a1, y) => { // along: position along the climb; a0..a1: across
@@ -1068,11 +1069,12 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       const below = y < 0, s = new T.Mesh(geo, below ? stoneDown : stone); if (below) s.renderOrder = 2; const [cx, cz] = alongX ? this.w(along, (a0 + a1) / 2) : this.w((a0 + a1) / 2, along);
       s.position.set(cx, y, cz); s.castShadow = s.receiveShadow = true; s.userData.room = room; if (f.idx != null) s.userData.fi = f.idx; this._at().add(s); this.pick.push(s);
       const nose = new T.Mesh(alongX ? new T.BoxGeometry(0.03, 0.16, a1 - a0) : new T.BoxGeometry(a1 - a0, 0.16, 0.03), below ? edgeDown : edge); if (below) nose.renderOrder = 2;
-      nose.position.set(cx - (alongX ? run / 2 : 0), y, cz - (alongX ? 0 : run / 2)); this._at().add(nose);
+      const ns = rev ? 1 : -1; // the nosing is on the step's lower edge: the side the flight comes from
+      nose.position.set(cx + ns * (alongX ? run / 2 : 0), y, cz + ns * (alongX ? 0 : run / 2)); this._at().add(nose);
     };
     const a0 = alongX ? z0 : x0, a1 = alongX ? z1 : x1, mid = (a0 + a1) / 2, s0 = alongX ? x0 : z0;
     for (let i = 0; i < n; i++) {
-      const p = s0 + run * (i + 0.5);
+      const p = rev ? s0 + len - run * (i + 0.5) : s0 + run * (i + 0.5);
       if (mode === 'split') { step(p, a0 + 0.1, mid - 0.07, 0.08 + i * rise); step(p, mid + 0.07, a1 - 0.1, -0.08 - i * rise); }
       else step(p, a0 + 0.05, a1 - 0.05, mode === 'down' ? -0.08 - i * rise : 0.08 + i * rise);
     }
@@ -1098,8 +1100,8 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       const m = new T.Mesh(new T.ShapeGeometry(sh), up ? mat : inWell(mat));
       const along = s0 + len / 2, [ax, az] = alongX ? this.w(along, across) : this.w(across, along);
       m.rotation.x = -Math.PI / 2; // lying flat; the shape's +y points along -z
-      // both point the way you walk: up the rising flight, down the sinking one (both run along +x / +z)
-      m.rotation.z = alongX ? -Math.PI / 2 : Math.PI;
+      // both point the way you walk: up the rising flight, down the sinking one (both run along +x / +z, or -x / -z reversed)
+      m.rotation.z = (alongX ? -Math.PI / 2 : Math.PI) + (rev ? Math.PI : 0);
       m.position.set(ax, y + 0.1, az); m.renderOrder = up ? 2 : 3; this._at().add(m);
     };
     const midY = (n / 2) * rise;
@@ -1108,7 +1110,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     // motion dots: one per motion sensor of the stairs, spread along the flight
     const motion = f.motion ? [].concat(f.motion) : (ROOM[room]?.motion || []);
     motion.forEach((id, i) => {
-      const t = (i + 0.5) / motion.length, along = s0 + len * t, y = mode === 'down' ? -t * n * rise : t * n * rise * (mode === 'split' && i % 2 ? -1 : 1);
+      const t = (i + 0.5) / motion.length, along = rev ? s0 + len * (1 - t) : s0 + len * t, y = mode === 'down' ? -t * n * rise : t * n * rise * (mode === 'split' && i % 2 ? -1 : 1);
       const across = mode === 'split' ? (i % 2 ? (mid + a1) / 2 : (a0 + mid) / 2) : mid;
       const m = new T.Mesh(new T.SphereGeometry(0.1, 16, 16), new T.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.15 }));
       const [cx, cz] = alongX ? this.w(along, across) : this.w(across, along); m.position.set(cx, y + 0.3, cz); this._at().add(m);
