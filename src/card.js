@@ -447,7 +447,7 @@ export class SweetHomeCard extends HTMLElement {
     this.shadowRoot.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing) return; if (e.target.matches?.('[data-todof]')) { e.preventDefault(); this._tdAdd(); } else if (e.target.matches?.('[data-calf]')) { e.preventDefault(); this._cfSave(); } else if (e.target.matches?.('.cwev[role=button],.cwloc')) { e.preventDefault(); e.target.click(); } });
     // a field being typed in (a name, an event, a task) is left alone when its card or pop-up redraws
     const typing = '[data-rename],[data-calf],[data-todof]';
-    this.shadowRoot.addEventListener('focusin', e => { if (e.target.matches?.(typing)) this._dragging = e.target; });
+    this.shadowRoot.addEventListener('focusin', e => { if (e.target.matches?.(typing)) this._dragging = e.target; this._tdGuard?.(e.target); });
     this.shadowRoot.addEventListener('focusout', e => { if (e.target.matches?.(typing) && this._dragging === e.target) this._dragging = null; });
     this.shadowRoot.addEventListener('change', e => { if (e.target.matches?.('[data-rename]')) return; if (e.target.matches?.('input[type=range]')) this.haptic('light'); this._onSlide(e, true); this._dragging = null; });
     }
@@ -1082,8 +1082,8 @@ export class SweetHomeCard extends HTMLElement {
       case 'media': this.call('media_player', t.dataset.svc, { entity_id: id }); break;
       case 'car': this._carAct(t); break; // the Car tab: open / close, press, toggle, step a seat heater (panels/car.js)
       case 'mus': this._musAct(t, e); break; // Music: the player, its controls and library (panels/media.js)
-      case 'select': this._openPicker(id, 'select'); break;
-      case 'pick': this._openPicker(id, t.dataset.kind); break;
+      case 'select': this._gateOpen(id, () => this._openPicker(id, 'select')); break; // view only: the PIN before the options
+      case 'pick': { const k = t.dataset.kind; this._gateOpen(id, () => this._openPicker(id, k)); break; }
       case 'pickopt': {
         const p = this._pick; if (!p) return;
         const o = p.opts[Number(t.dataset.i)]; const [d, svc, data] = PICK[p.kind].call(p.id, o, this.hass);

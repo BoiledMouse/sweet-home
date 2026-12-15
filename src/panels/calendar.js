@@ -341,6 +341,9 @@ export class CalendarPanels {
     const W = this._cwState(), now = new Date(), day = W.view === 'month' ? W.sel : W.date;
     const cals = E.calendar.cals.filter(c => feat(this.s(c.id), CAL_CREATE) && !W.hidden.has(c.id));
     const all = cals.length ? cals : E.calendar.cals.filter(c => feat(this.s(c.id), CAL_CREATE));
+    // view only: the PIN before the form, rather than a form filled in and then refused
+    const c0 = all[0]?.id, k = this._viewKind('calendar', 'create_event', c0 ? { entity_id: c0 } : {});
+    if (!this._mayAct(k, c0 ? [c0] : [])) { this._gate(k, () => this._cfOpen(), c0 ? [c0] : []); return; }
     const h = dayOffset(day, now) === 0 ? Math.min(22, now.getHours() + 1) : 9;
     const s = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h), e = new Date(+s + 36e5);
     this._cf = { title: '', cal: all[0]?.id || '', allDay: false, sd: ymd(s), st: hm(s), ed: ymd(e), et: hm(e), loc: '', desc: '' };
@@ -459,6 +462,13 @@ export class CalendarPanels {
         break;
       }
     }
+  }
+  // view only: the Add a task fields ask for the PIN when they are tapped, rather than taking a task and then refusing it
+  _tdGuard(el) {
+    const l = el?.matches?.('[data-todof]') && this._tdList(); if (!l) return;
+    const k = this._viewKind('todo', 'add_item', { entity_id: l.id }); if (this._mayAct(k, [l.id])) return;
+    const f = el.dataset.todof; el.blur();
+    this._gate(k, () => setTimeout(() => this.$('todo')?.querySelector(`[data-todof=${f}]`)?.focus(), 50), [l.id]);
   }
   _tdAdd() {
     const l = this._tdList(); if (!l) return;

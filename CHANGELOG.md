@@ -7,7 +7,11 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+- View only: a locked selector (fan speed, source, mode…), the calendar's New event form and the to-do's Add a task field now ask for the PIN before they open, instead of opening and then refusing the choice.
+
 ### Changed
+
+- View only: "They can still control" is gone. Anything not in a locked tab, card or device list can be controlled. A `view_allow` already in the YAML still works and shows in the editor as an older setting until it is removed.
 
 ### Added
 
