@@ -7,9 +7,13 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+- 3D view: a light strip or hanging light that changes colour while it stays on now fades to the new colour smoothly, instead of in jumps at the idle frame rate.
+
 ### Changed
 
 ### Added
+
+- 3D view: ceiling lights glow in their real colour. A ceiling light that reports a colour (`rgb_color`) tints its lamp and glow in it, the room's floor takes the colour of its ceiling and hanging lights (mixed by brightness), and each placed ceiling light casts a soft pool of its colour on the floor. Lights with no colour keep the usual warm glow.
 
 ## v0.6.82-beta.3 — 2026-12-15
 

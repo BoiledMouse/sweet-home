@@ -346,6 +346,9 @@ shifted so that it starts at 0.
                                          # (default: blinds, plain switches, valves… found in the area)
   light_fx: {light.bedroom_led: strip}   # center, pendant (hanging light: over the room's table unless placed),
                                          # spots, strip or tv (tv: glows around the room's TV piece)
+                                         # (a ceiling light that reports a colour, rgb_color, glows in it, and the
+                                         # floor takes the colour of the ceiling and hanging lights; others keep
+                                         # the warm glow)
   light_names: {light.bedroom_led: LED Strip}
   names: {script.good_night: Bedtime}    # names for this card only: they replace the entity's name everywhere on
                                          # the dashboard (renaming in the card editor or the popup writes these)

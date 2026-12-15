@@ -63,6 +63,40 @@ try {
   await setLights(p, false); const dark = await pixels(p, vp);
   await setLights(p, true); const lit = await pixels(p, vp);
   check('lights switched on make the house brighter', lit.lum > dark.lum + 1, JSON.stringify({ dark: dark.lum, lit: lit.lum }));
+  // colour lights: the rooms glow in the colour the lights report (rgb_color), and the fade to a new colour finishes
+  // promptly (the view keeps drawing at full speed while a colour is still changing, not at the idle 2 fps)
+  { const paint = rgb => p.evaluate(async rgb => {
+      const h = card._hass._raw || card._hass, states = { ...h.states };
+      for (const id of Object.keys(states)) if (id.startsWith('light.')) states[id] = { ...states[id], state: 'on', attributes: { ...states[id].attributes, brightness: 255, color_mode: 'rgb', rgb_color: rgb } };
+      card.hass = { ...h, states };
+    }, rgb);
+    const settled = () => p.evaluate(() => {
+      const d = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b); let worst = 0;
+      for (const R of Object.values(card._three.rooms)) {
+        if (R.tint) worst = Math.max(worst, d(R.tint, R.tintT));
+        if (R.strip) worst = Math.max(worst, d(R.strip.lineMat.color, R.stripCol));
+        for (const L of R.cl || []) worst = Math.max(worst, d(L.col, L.colT));
+        for (const S of R.strips || []) worst = Math.max(worst, d(S.lineMat.color, S.col));
+        for (const S of R.pd || []) worst = Math.max(worst, d(S.bulbMat.emissive, S.col));
+      }
+      return worst;
+    });
+    await paint([255, 40, 40]); await p.waitForTimeout(2500); const red = await pixels(p, vp);
+    await paint([40, 40, 255]); await p.waitForTimeout(2500); const blue = await pixels(p, vp);
+    check('colour lights tint the rooms in their colour (red lights: redder, blue lights: bluer)', red.r - red.b > blue.r - blue.b + 4, JSON.stringify({ red, blue }));
+    // only one LED strip changes colour (nothing else moves): a few frames in, its colour is still on its way, and the
+    // view must be drawing at full speed (busy), not idling at 2 fps
+    const midway = await p.evaluate(async () => {
+      const h = card._hass._raw || card._hass, s = h.states['light.living_room'];
+      card.hass = { ...h, states: { ...h.states, 'light.living_room': { ...s, attributes: { ...s.attributes, rgb_color: [40, 255, 40] } } } };
+      const T3 = card._three, of = T3._frame; let n = 0; T3._frame = function (dt) { n++; return of.call(this, dt); };
+      while (n < 2) await new Promise(r => setTimeout(r, 20)); T3._frame = of; return T3._busy;
+    });
+    const fading = await settled();
+    for (let i = 0; i < 40 && await settled() > 0.01; i++) await p.waitForTimeout(250);
+    const left = await settled();
+    check('while a light\'s colour fades to a new one, the view keeps drawing at full speed, and the fade finishes', midway === true && fading > 0.01 && left <= 0.01, JSON.stringify({ midway, fading, left }));
+    await setLights(p, true); }
   await p.evaluate(() => card._three.view('top')); await p.waitForTimeout(2500);
   const top = await pixels(p, vp);
   check('the floor plan view looks different from the 3D view', Math.abs(top.lum - lit.lum) + Math.abs(top.colours - lit.colours) / 10 > 3, JSON.stringify({ top, lit }));
