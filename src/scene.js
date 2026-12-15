@@ -409,7 +409,23 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
         const p = this._rl(r.id, 0xffb86b, Math.max(maxx - minx, maxz - minz) + 2, 1.4); p.position.set(x, LY - 0.05, z); grp.add(p);
         // its own pool, smaller when there are several so each colour keeps its own patch
         const fp = poolOf(x, z); fp.scale.setScalar(r.places.center.length > 2 ? 0.7 : 0.85);
-        return { id: lid, lamp: m, halo: h, pl: p, pool: fp, t: 0, l: 0, col: new T.Color(0xffc27a), colT: new T.Color(0xffc27a), ck: 0, ckT: 0 };
+        // garden lights: a pedestal is a short post with a glowing head, a wall lantern a small box with a roof and its glass
+        // lit, an uplight a disc set in the ground with a soft beam going up. Each keeps the bulb, glow, light and pool
+        const style = r.lightStyle?.[lid]; let beam = null;
+        if (style) {
+          const dark = new T.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.5, metalness: 0.5 });
+          const y = style === 'pedestal' ? 0.62 : style === 'wall' ? 1.05 : 0.05;
+          if (style === 'pedestal') { const post = new T.Mesh(new T.CylinderGeometry(0.045, 0.06, 0.58, 12), dark); post.position.set(x, 0.29, z); grp.add(post); const cap = new T.Mesh(new T.CylinderGeometry(0.1, 0.07, 0.04, 14), dark); cap.position.set(x, 0.72, z); grp.add(cap); }
+          if (style === 'wall') { const box = new T.Mesh(new T.BoxGeometry(0.16, 0.26, 0.16), dark); box.position.set(x, y, z); grp.add(box); const roof = new T.Mesh(new T.ConeGeometry(0.14, 0.1, 4), dark); roof.rotation.y = Math.PI / 4; roof.position.set(x, y + 0.18, z); grp.add(roof); }
+          if (style === 'uplight') {
+            const rim = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 0.03, 18), dark); rim.position.set(x, 0.015, z); grp.add(rim); m.scale.set(1, 0.35, 1);
+            beam = new T.Mesh(new T.ConeGeometry(0.45, 1.3, 20, 1, true), new T.MeshBasicMaterial({ map: this._grad('v'), color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false }));
+            beam.rotation.x = Math.PI; beam.position.set(x, 0.7, z); grp.add(beam);
+          }
+          m.position.y = y + (style === 'pedestal' ? 0.02 : 0); h.position.y = m.position.y; h.scale.setScalar(style === 'uplight' ? 0.3 : 0.38); p.position.y = Math.max(0.3, y); p.distance = 4.5;
+          fp.scale.setScalar(style === 'uplight' ? 0.35 : style === 'pedestal' ? 0.6 : 0.75);
+        }
+        return { id: lid, lamp: m, halo: h, pl: p, pool: fp, beam, t: 0, l: 0, col: new T.Color(0xffc27a), colT: new T.Color(0xffc27a), ck: 0, ckT: 0 };
       });
       // the room's own flush lamp in the middle only when a ceiling light uses it: not when its lights are all placed
       // lamps, hanging lights, spots or strips (a room with no lights keeps it, as before)
@@ -1647,7 +1663,8 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       } else {
         const clLit = Math.min(1, (R.cl || []).reduce((a, L) => a + L.l, 0) + (R.pd || []).reduce((a, S) => a + S.L * 0.6, 0)), stL = R.strips ? Math.min(1, R.strips.reduce((a, S) => a + S.L, 0)) : 0;
         target = new T.Color(1, 1, 1); emis = warm; ei = (R.lit + clLit) * 0.22 + ((R.stripL || 0) + stL) * 0.06;
-        if (R.tk > 0.001) { // lit by coloured lights: the floor takes their colour, more the brighter the room is lit
+        if (R.tk > 0.001 && !R.r.outdoor) { // lit by coloured lights: the floor takes their colour, more the brighter the room is lit
+          // (a lawn or paving keeps its own colour: only the lights' pools colour it)
           const lv = Math.min(1, R.lit + clLit);
           target.lerp(new T.Color(0.7, 0.7, 0.7).lerp(R.tint, 0.9 * lv), R.tk); emis = warm.clone().lerp(R.tint, R.tk);
         }
@@ -1681,6 +1698,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
         L.l += (L.t - L.l) * Math.min(1, dt * 4); L.ck += (L.ckT - L.ck) * Math.min(1, dt * 5); L.col.lerp(L.colT, Math.min(1, dt * 5));
         L.lamp.material.emissive.copy(lampWarm).lerp(L.col, L.ck); L.halo.material.color.copy(L.lamp.material.emissive); L.pl.color.copy(warm).lerp(L.col, L.ck);
         L.pool.material.color.copy(L.lamp.material.emissive); L.pool.material.opacity = L.l * 0.9 * lightsMode;
+        if (L.beam) { L.beam.material.color.copy(L.lamp.material.emissive); L.beam.material.opacity = L.l * 0.55 * lightsMode; }
         L.pl.intensity = L.l * 3.2 * lightsMode / Math.sqrt(R.cl.length); L.lamp.material.emissiveIntensity = L.l * 1.1; L.halo.material.opacity = L.l * 0.5;
       }
       for (const S of R.strips || []) { // one strip per LED-strip light, each in its own colour
