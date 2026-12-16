@@ -161,12 +161,14 @@ export class EnergyPanels {
     if (devs.length) return devs.map(d => [d.rate, d.n, d.i]);
     return E.energy.consumers;
   }
+  // statistics only for the meters that are set: Home Assistant rejects a null id, and an empty list; with none set, no call
+  _stats(m) { return m.statistic_ids?.length ? this._hass.callWS(m) : Promise.resolve({}); }
   // Today / Month / Year net grid energy (in − out) from the same statistics as HA's Energy dashboard
   async _loadETotals() {
     if (!this._hass || this._etotBusy) return; this._etotBusy = true;
     try {
       const S = this._eSrc(), now = new Date(), y0 = new Date(now.getFullYear(), 0, 1), m0 = new Date(now.getFullYear(), now.getMonth(), 1), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const ids = [S.gridIn, S.gridOut], q = (start, period) => this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), end_time: now.toISOString(), statistic_ids: ids, period, types: ['change'], units: { energy: 'kWh' } });
+      const ids = [S.gridIn, S.gridOut], q = (start, period) => this._stats({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), end_time: now.toISOString(), statistic_ids: ids.filter(Boolean), period, types: ['change'], units: { energy: 'kWh' } });
       const r = await q(y0, 'hour');
       // hourly rows lag up to an hour: add the 5-minute rows after the last compiled hour so Today stays live
       const ts = row => typeof row.start === 'number' ? row.start : Date.parse(row.start);
@@ -201,7 +203,7 @@ export class EnergyPanels {
     try {
       // year view reads daily rows (summed into months) so meter-reset spikes can be dropped per day
       const fp = R.period === 'month' ? 'day' : R.period, hrs = fp === 'hour' ? 1 : 24;
-      const r = await this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: R.s.toISOString(), end_time: R.e.toISOString(), statistic_ids: ids, period: fp, types: ['change'], units: { energy: 'kWh' } });
+      const r = await this._stats({ type: 'recorder/statistics_during_period', start_time: R.s.toISOString(), end_time: R.e.toISOString(), statistic_ids: ids.filter(Boolean), period: fp, types: ['change'], units: { energy: 'kWh' } });
       // kWh-per-hour ceiling: anything above it is a counter reset, not real use
       const cap = id => (id === H.gridIn || id === H.gridOut ? 25 : id === H.solar ? 15 : DV.find(d => d.stat === id)?.cap || 5) * hrs;
       const ser = id => { const a = new Array(R.n).fill(0), c = cap(id); for (const row of r[id] || []) { const v = row.change || 0; if (v <= 0 || v > c) continue; const t = new Date(typeof row.start === 'number' ? row.start : Date.parse(row.start)); if (t < R.s || t >= R.e) continue; /* HA also returns the row that starts at end_time (next day / month) */ const i = R.idx(t); if (i >= 0 && i < R.n) a[i] += v; } return a; };
@@ -389,7 +391,7 @@ export class EnergyPanels {
       if (this._eprefs === undefined) { try { this._eprefs = await this._hass.callWS({ type: 'energy/get_prefs' }); } catch (e) { this._eprefs = null; } }
       const S = this._eSrc(), end = new Date(), day0 = new Date(end.getFullYear(), end.getMonth(), end.getDate());
       const ids = [S.gridIn, S.gridOut, S.solar];
-      const r = await this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: day0.toISOString(), end_time: end.toISOString(), statistic_ids: ids, period: '5minute', types: ['change'], units: { energy: 'kWh' } });
+      const r = await this._stats({ type: 'recorder/statistics_during_period', start_time: day0.toISOString(), end_time: end.toISOString(), statistic_ids: ids.filter(Boolean), period: '5minute', types: ['change'], units: { energy: 'kWh' } });
       const B = 288, nowI = Math.min(B - 1, Math.floor((end - day0) / 3e5));
       const ser = id => {
         const a = new Array(B).fill(null); let last = -1;
