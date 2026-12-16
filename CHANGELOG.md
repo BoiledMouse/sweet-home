@@ -11,6 +11,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+- Glass doors: a door's `style` can be `glass` (a framed glass door that swings open) or `sliding` (a sliding glass door: two framed panes on two tracks, the one at `to` slides in front of the other while its sensor says open). A lit room's glow shows through them even while they are shut. In the card editor: Doors & windows → tap a door → Type; glass doors are drawn light blue on the plan, and a sliding one has no swing arc.
+
 ## v0.6.83-beta.4 — 2026-12-16
 
 ### Added
