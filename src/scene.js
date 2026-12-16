@@ -392,14 +392,17 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       const ring = new T.Mesh(new T.RingGeometry(0.55, 0.7, 48), new T.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2; ring.position.set(ccx, 0.04, ccz); grp.add(ring);
       const [bx0, bz0] = this.w(minx, minz), [bx1, bz1] = this.w(maxx, maxz);
-      this.rooms[r.id] = { r, mats, outline, lamp, halo, pl, ring, cx: ccx, cz: ccz, box: [bx0, bz0, bx1, bz1], lit: 0, litT: 0, motion: 0, temp: null, col: new T.Color(1, 1, 1), hl: 0 };
+      this.rooms[r.id] = { r, mats, outline, lamp, halo, pl, ring, cx: ccx, cz: ccz, box: [bx0, bz0, bx1, bz1], lit: 0, litT: 0, motion: 0, temp: null, col: new T.Color(1, 1, 1), hl: 0,
+        tint: new T.Color(0xffb86b), tintT: new T.Color(0xffb86b), tk: 0, tkT: 0 }; // tint: the colour of its ceiling lights (tk: how much it shows)
       // two or more ceiling lights: each one has its own lamp, where its place (`light_place`) puts it
       if (r.places?.center) this.rooms[r.id].cl = r.places.center.map(({ id: lid, zone, pts }) => {
         const [x, z] = zone === 'c' ? [ccx, ccz] : this.w(...pts[0]);
         const m = new T.Mesh(lamp.geometry, new T.MeshStandardMaterial({ color: 0x334155, emissive: 0xffc27a, emissiveIntensity: 0 })); m.position.set(x, 2.25, z); grp.add(m);
         const h = new T.Mesh(halo.geometry, new T.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending })); h.rotation.x = -Math.PI / 2; h.position.set(x, 2.22, z); grp.add(h);
         const p = this._rl(r.id, 0xffb86b, Math.max(maxx - minx, maxz - minz) + 2, 1.4); p.position.set(x, 1.9, z); grp.add(p);
-        return { id: lid, lamp: m, halo: h, pl: p, t: 0, l: 0 };
+        // a soft pool of the light's own colour on the floor under it (only for a light that reports a colour)
+        const fp = new T.Mesh(new T.CircleGeometry(0.75, 40), new T.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); fp.rotation.x = -Math.PI / 2; fp.position.set(x, 0.035, z); fp.renderOrder = 2; grp.add(fp);
+        return { id: lid, lamp: m, halo: h, pl: p, pool: fp, t: 0, l: 0, col: new T.Color(0xffc27a), colT: new T.Color(0xffc27a), ck: 0, ckT: 0 };
       });
       // the room's own flush lamp in the middle only when a ceiling light uses it: not when its lights are all placed
       // lamps, hanging lights, spots or strips (a room with no lights keeps it, as before)
@@ -1441,6 +1444,16 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     for (const id in this.rooms) {
       const R = this.rooms[id]; const r = R.r;
       R.motion = c.roomMotion(r) ? 1 : 0;
+      { // the room's glow takes the colour of its ceiling / hanging lights that are on and report one (rgb_color), weighted by
+        // brightness; when none does (on / off or dimmable-only lights), it keeps the usual warm glow
+        let w = 0, cr = 0, cg = 0, cb = 0;
+        for (const l of r.lights || []) {
+          if (!['center', 'pendant'].includes(r.lightFx?.[l] || 'center')) continue;
+          const st = c.s(l), rc = st?.state === 'on' && st.attributes.rgb_color; if (!rc) continue;
+          const b = st.attributes.brightness, k = b != null ? Math.max(1, b) / 255 : 1; w += k; cr += k * rc[0]; cg += k * rc[1]; cb += k * rc[2];
+        }
+        R.tkT = w ? 1 : 0; if (w) R.tintT.setRGB(cr / w / 255, cg / w / 255, cb / w / 255);
+      }
       if (r.lightFx) {
         const onOf = type => (r.lights || []).filter(l => (r.lightFx[l] || 'center') === type && c.v(l) === 'on');
         const level = id => { const b = c.s(id)?.attributes.brightness; return b ? 0.35 + 0.65 * b / 255 : 1; };
@@ -1455,7 +1468,10 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
         for (const S of R.spotSets || []) S.T = c.v(S.id) === 'on' ? level(S.id) : 0; // each light's own spots / strip
         for (const S of R.strips || []) { S.T = c.v(S.id) === 'on' ? level(S.id) : 0; if (S.T) S.col.copy(colOf(S.id, 0xffb86b)); }
       } else { R.litT = c.roomLit(r) ? 1 : 0; R.anyLit = R.litT; }
-      if (R.cl) { R.litT = 0; for (const L of R.cl) L.t = c.v(L.id) === 'on' ? 1 : 0; } // each ceiling light lights its own lamp
+      if (R.cl) { // each ceiling light lights its own lamp, in its own colour when it reports one
+        R.litT = 0;
+        for (const L of R.cl) { const st = c.s(L.id), rc = st?.state === 'on' && st.attributes.rgb_color; L.t = st?.state === 'on' ? 1 : 0; L.ckT = rc ? 1 : 0; if (rc) L.colT.setRGB(rc[0] / 255, rc[1] / 255, rc[2] / 255); }
+      }
       R.temp = r.temp ? c.n(r.temp) : null;
       const el = this.lbls[id]; const t = R.temp, h = r.hum ? c.n(r.hum) : null;
       const ac = r.climate && c.climOn(r.climate), acm = ac ? acMode(c.s(r.climate)) : '';
@@ -1591,13 +1607,20 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     this.sun.color.setRGB(0.65 + 0.35 * day, 0.72 + 0.26 * day, 1.0 - 0.12 * day);
     this.renderer.toneMappingExposure = 0.95 + 0.15 * day;
 
-    const warm = new T.Color(0xffb86b);
+    const warm = new T.Color(0xffb86b), lampWarm = new T.Color(0xffc27a);
+    const cdiff = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
     for (const id in this.rooms) {
       const R = this.rooms[id];
       mv += Math.abs(R.litT - R.lit) + Math.abs((R.stripT || 0) - (R.stripL || 0)) + Math.abs((R.spotT || 0) - (R.spotL || 0)) + Math.abs((R.tvT || 0) - (R.tvL || 0));
-      for (const L of R.cl || []) mv += Math.abs(L.t - L.l);
+      for (const L of R.cl || []) mv += Math.abs(L.t - L.l) + Math.abs(L.ckT - L.ck) + cdiff(L.col, L.colT);
       for (const S of [...(R.spotSets || []), ...(R.strips || []), ...(R.pd || [])]) mv += Math.abs(S.T - S.L);
+      // colours still fading keep the view drawing at full speed until they arrive (else the fade runs at the idle 2 fps)
+      for (const S of R.strips || []) mv += cdiff(S.lineMat.color, S.col);
+      for (const S of R.pd || []) mv += cdiff(S.bulbMat.emissive, S.col);
+      if (R.strip) mv += cdiff(R.strip.lineMat.color, R.stripCol);
+      mv += Math.abs(R.tkT - R.tk) + cdiff(R.tint, R.tintT);
       R.lit += (R.litT - R.lit) * Math.min(1, dt * 4);
+      R.tk += (R.tkT - R.tk) * Math.min(1, dt * 5); R.tint.lerp(R.tintT, Math.min(1, dt * 5));
       const sel = this.sel === id, hov = this.hover === id;
       mv += Math.abs((sel ? 1 : hov ? 0.5 : 0) - R.hl);
       if (R.hl > 0.01 || R.motion) anim = true; // pulsing outline / motion ring
@@ -1616,12 +1639,17 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       } else {
         const clLit = Math.min(1, (R.cl || []).reduce((a, L) => a + L.l, 0) + (R.pd || []).reduce((a, S) => a + S.L * 0.6, 0)), stL = R.strips ? Math.min(1, R.strips.reduce((a, S) => a + S.L, 0)) : 0;
         target = new T.Color(1, 1, 1); emis = warm; ei = (R.lit + clLit) * 0.22 + ((R.stripL || 0) + stL) * 0.06;
+        if (R.tk > 0.001) { // lit by coloured lights: the floor takes their colour, more the brighter the room is lit
+          const lv = Math.min(1, R.lit + clLit);
+          target.lerp(new T.Color(0.7, 0.7, 0.7).lerp(R.tint, 0.9 * lv), R.tk); emis = warm.clone().lerp(R.tint, R.tk);
+        }
       }
       mv += Math.abs(R.col.r - target.r) + Math.abs(R.col.g - target.g) + Math.abs(R.col.b - target.b);
       R.col.lerp(target, Math.min(1, dt * 5));
       for (const m of R.mats) { m.color.copy(R.col); m.emissive.copy(emis).multiplyScalar(ei + R.hl * 0.12); }
       const lightsMode = this.mode === 'lights' ? 1 : 0.55;
       R.pl.intensity = R.lit * 9 * lightsMode;
+      R.lamp.material.emissive.copy(lampWarm).lerp(R.tint, R.tk); R.halo.material.color.copy(R.lamp.material.emissive); R.pl.color.copy(warm).lerp(R.tint, R.tk);
       R.lamp.material.emissiveIntensity = R.lit * 2.5;
       R.halo.material.opacity = R.lit * 0.35;
       if (R.strip) { // LED strip along the walls
@@ -1641,7 +1669,9 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
         R.spots.pl.intensity = R.spotL * 7 * lightsMode;
       }
       for (const L of R.cl || []) { // one lamp per ceiling light (a room with two or more)
-        L.l += (L.t - L.l) * Math.min(1, dt * 4);
+        L.l += (L.t - L.l) * Math.min(1, dt * 4); L.ck += (L.ckT - L.ck) * Math.min(1, dt * 5); L.col.lerp(L.colT, Math.min(1, dt * 5));
+        L.lamp.material.emissive.copy(lampWarm).lerp(L.col, L.ck); L.halo.material.color.copy(L.lamp.material.emissive); L.pl.color.copy(warm).lerp(L.col, L.ck);
+        L.pool.material.color.copy(L.col); L.pool.material.opacity = L.l * L.ck * 0.7 * lightsMode;
         L.pl.intensity = L.l * 9 * lightsMode / Math.sqrt(R.cl.length); L.lamp.material.emissiveIntensity = L.l * 2.5; L.halo.material.opacity = L.l * 0.35;
       }
       for (const S of R.strips || []) { // one strip per LED-strip light, each in its own colour
