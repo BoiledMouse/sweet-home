@@ -24,6 +24,7 @@ import { TimelinePanels } from './panels/timeline.js';
 import { KioskPanels } from './panels/kiosk.js';
 import { CalendarPanels } from './panels/calendar.js';
 import { CarPanels } from './panels/car.js';
+import { StartViewPanels } from './panels/startview.js';
 import { calTab } from './calendar.js';
 import { kioskTile } from './kiosk.js';
 import { xmasOn, xmasCss } from './christmas.js';
@@ -367,8 +368,8 @@ export class SweetHomeCard extends HTMLElement {
             <div class="title"${this._config?.kiosk ? ' data-lp="kiosk"' : ''}>${ic('mdi:home-modern')}<div><b>${esc(MODEL.title)}</b><span>${this._config?.hint === false ? tr('Live 3D view') : tr('Live 3D view · tap a room')}</span></div></div>
             ${modeBar}
             <div class="tools">
-              <button class="ibtn" data-act="view" data-view="top" data-lp="view" title="${tr('Top view')} · ${tr('long press: the default on this device')}">${ic('mdi:floor-plan')}</button>
-              <button class="ibtn" data-act="view" data-view="reset" data-lp="view" title="${tr('3D view')} · ${tr('long press: the default on this device')}">${ic('mdi:rotate-3d-variant')}</button>
+              <button class="ibtn" data-act="view" data-view="top" data-lp="view" title="${tr('Top view')} · ${tr('long press: start view and 3D angle')}">${ic('mdi:floor-plan')}</button>
+              <button class="ibtn" data-act="view" data-view="reset" data-lp="view" title="${tr('3D view')} · ${tr('long press: start view and 3D angle')}">${ic('mdi:rotate-3d-variant')}</button>
               <button class="ibtn" data-act="spin" id="spinBtn" title="${tr('Auto-rotate')}">${ic('mdi:autorenew')}</button>
               ${this._hass?.user?.is_admin && !MODEL.gltf ? `<button class="ibtn edit-only ${this._arrange ? 'on' : ''}" data-act="arrange" id="arrBtn" title="${tr('Move furniture')}" aria-label="${tr('Move furniture')}">${ic('mdi:cursor-move')}</button>` : ''}
             </div>
@@ -532,7 +533,7 @@ export class SweetHomeCard extends HTMLElement {
       this._three = K.scene;
       // a new start view / floor picked in Look: shown right away
       const defs = JSON.stringify([this._config?.default_view, this._config?.default_floor]);
-      { const fit = this._config?.fit_view === true; if (this._three._fitWas != null && this._three._fitWas !== fit) this._three.refit(); this._three._fitWas = fit; } // Fill the window turned on / off: framed the new way at once
+      { const fit = JSON.stringify([this._config?.fit_view === true, this._config?.default_angle?.[devType()] ?? null]); if (this._three._fitWas != null && this._three._fitWas !== fit) this._three.refit(); this._three._fitWas = fit; } // Fill the window turned on / off, or a 3D angle saved / cleared: framed the new way at once
       if (this._defsJSON != null && defs !== this._defsJSON) { this._three.view(this._defView()); const L = MODEL.levels || [{ level: 0 }]; this._setLevel(this._focus ? ROOM[this._focus].level : this._defFloor(L)); if (ROOM[this._reselect]?.level !== this._level) this._reselect = null; }
       if (this._three._focusWas !== this._focus) { // Sweet Home 3D: another room picked (or none): frame it, on its floor
         this._three._focusWas = this._focus;
@@ -653,7 +654,7 @@ export class SweetHomeCard extends HTMLElement {
   _openInfo(kind) {
     this._closeSheet();
     this._info = kind;
-    const sh = this.$('sheet'); sh.innerHTML = `<div class="sheet${kind === 'zigbee' ? ' wide' : ''}" role="dialog" aria-label="${kind.startsWith('rename:') ? tr('Rename devices') : kind === 'lights' ? tr("Lights") : kind === 'temps' ? tr("Temperatures") : kind === 'weather' ? tr("Weather") : kind === 'power' ? tr("Power") : kind.startsWith('jf') ? tr("Jellyfin library") : kind.startsWith('mup:') ? tr("Coming up") : kind.startsWith('mlib:') ? tr('Library') : kind === 'carclim' ? tr('Climate & comfort') : kind === 'calev' ? tr('Event') : kind === 'caladd' ? tr('New event') : kind === 'swap' ? tr("Swap usage") : kind === 'zigbee' ? tr('Zigbee') : kind.startsWith('ro:') ? tr('View only') : kind.startsWith('wanted') ? tr("Wanted") : kind.startsWith('queue') ? tr('Download queue') : kind.startsWith('upd:') ? tr('Update') : kind === 'torrents' ? tr('Torrents') : tr("Phone")}"></div>`;
+    const sh = this.$('sheet'); sh.innerHTML = `<div class="sheet${kind === 'zigbee' ? ' wide' : ''}" role="dialog" aria-label="${kind.startsWith('rename:') ? tr('Rename devices') : kind === 'lights' ? tr("Lights") : kind === 'temps' ? tr("Temperatures") : kind === 'weather' ? tr("Weather") : kind === 'power' ? tr("Power") : kind.startsWith('jf') ? tr("Jellyfin library") : kind.startsWith('mup:') ? tr("Coming up") : kind.startsWith('mlib:') ? tr('Library') : kind === 'carclim' ? tr('Climate & comfort') : kind === 'calev' ? tr('Event') : kind === 'caladd' ? tr('New event') : kind === 'swap' ? tr("Swap usage") : kind === 'zigbee' ? tr('Zigbee') : kind === 'startview' ? tr('Start view') : kind.startsWith('ro:') ? tr('View only') : kind.startsWith('wanted') ? tr("Wanted") : kind.startsWith('queue') ? tr('Download queue') : kind.startsWith('upd:') ? tr('Update') : kind === 'torrents' ? tr('Torrents') : tr("Phone")}"></div>`;
     sh.classList.add('open');
     if (kind === 'weather') this._wxSub();
     if (kind.startsWith('wanted') && (!this._wanted || Date.now() - this._wanted.at > 5 * 60e3 || this._wanted.n !== String(this._wantedCount().tv))) this._loadWanted();
@@ -672,6 +673,7 @@ export class SweetHomeCard extends HTMLElement {
     else if (this._info === 'torrents') html = this._torrentsHTML(head);
     else if (this._info.startsWith('mlib:')) html = this._mlibHTML(head);
     else if (this._info === 'carclim') html = this._carClimSheet(head);
+    else if (this._info === 'startview') html = this._svSheet(head);
     else if (this._info === 'calev') html = this._calEvSheet(head);
     else if (this._info === 'caladd') html = this._calAddSheet(head);
     else if (this._info === 'lights') {
@@ -944,7 +946,7 @@ export class SweetHomeCard extends HTMLElement {
         if (this._tap) { clearTimeout(this._tap.timer); this._tap = null; }
         if (el.dataset.lp === 'phone') this._openInfo('phone:' + el.dataset.id);
         else if (el.dataset.lp === 'floor') this._pinDefault('floor', el.dataset.level);
-        else if (el.dataset.lp === 'view') this._pinDefault('view', el.dataset.view === 'top' ? 'top' : '3d');
+        else if (el.dataset.lp === 'view') this._openInfo('startview'); // the start view and 3D angle on this kind of device (panels/startview.js)
         else if (el.dataset.lp === 'kiosk') { if (this._kioskOn()) this._kioskPeek(); } // kiosk mode: the way back to Home Assistant's bars
         else this.more(el.dataset.id);
         lp = null;
@@ -984,6 +986,7 @@ export class SweetHomeCard extends HTMLElement {
       case 'dlog': this._doorLog(t.dataset.f, t.dataset.door); break;
       case 'mode': this._setMode(t.dataset.mode); break;
       case 'view': this._three?.view(t.dataset.view); break;
+      case 'sv': this._svAct(t); break; // the Start view sheet (panels/startview.js)
       case 'spin': { const on = this._three?.toggleSpin(); t.classList.toggle('on', !!on); break; }
       case 'room':
         // the click that follows a tap on the 3D canvas can land on the bubble that tap just made visible: ignore it
@@ -1373,7 +1376,7 @@ export class SweetHomeCard extends HTMLElement {
 }
 
 // the panels and tools, kept in src/panels/: their methods become the card's own
-for (const P of [MediaPanels, EnergyPanels, SecurityPanels, SystemPanels, WaterPanels, RenameTools, HomePanels, ZigbeePanels, AccessPanels, TimelinePanels, KioskPanels, CalendarPanels, CarPanels])
+for (const P of [MediaPanels, EnergyPanels, SecurityPanels, SystemPanels, WaterPanels, RenameTools, HomePanels, ZigbeePanels, AccessPanels, TimelinePanels, KioskPanels, CalendarPanels, CarPanels, StartViewPanels])
   for (const k of Object.getOwnPropertyNames(P.prototype)) if (k !== 'constructor') Object.defineProperty(SweetHomeCard.prototype, k, Object.getOwnPropertyDescriptor(P.prototype, k));
 
 // every method of the card and the scene works on its own instance's model (several cards / the editor preview)

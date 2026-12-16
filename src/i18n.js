@@ -473,6 +473,17 @@ const AR = {
   'Walls and a garage door that rolls up': 'جدران وباب مرآب يُطوى للأعلى', 'A parking space outside: no walls, just a gate': 'موقف خارجي: بلا جدران، بوابة فقط',
   'Drag along a wall of the garage to add its garage door. Pick its sensor or cover to make it roll up in 3D.': 'اسحب على طول أحد جدران المرآب لإضافة بابه. اختر حسّاسه أو الستارة الخاصة به ليُطوى للأعلى في العرض ثلاثي الأبعاد.',
   'Sensor or cover (optional: the garage door rolls up in 3D while it is open)': 'حسّاس أو ستارة (اختياري: يُطوى باب المرآب للأعلى في العرض ثلاثي الأبعاد ما دام مفتوحًا)',
+  // start view and 3D angle per kind of device (panels/startview.js)
+  'Start view': 'عرض البداية', 'This device is one of the {0}': 'هذا الجهاز من فئة {0}', 'Opens on': 'يفتح على', '3D angle': 'زاوية العرض ثلاثي الأبعاد',
+  phones: 'الهواتف', tablets: 'الأجهزة اللوحية', computers: 'الحواسيب', 'this device': 'هذا الجهاز', 'all {0}': 'كل {0}',
+  'Forget this device’s choice': 'إلغاء اختيار هذا الجهاز', 'Save this angle on this device': 'حفظ هذه الزاوية على هذا الجهاز', 'Save this angle for all {0}': 'حفظ هذه الزاوية لكل {0}',
+  'Forget this device’s angle': 'إلغاء زاوية هذا الجهاز', 'Forget the angle for all {0}': 'إلغاء الزاوية المحفوظة لكل {0}',
+  'Turn and zoom the 3D view the way you like, then save it. It opens like that from then on.': 'أدِر العرض ثلاثي الأبعاد وكبّره كما تحب، ثم احفظه. سيفتح بهذا الشكل من الآن فصاعدًا.',
+  'Open the 3D view and turn it the way you like first (close any room).': 'افتح العرض ثلاثي الأبعاد وأدِره كما تحب أولًا (أغلق أي غرفة مفتوحة).',
+  'This angle is now the start on this device': 'أصبحت هذه الزاوية هي البداية على هذا الجهاز', 'This angle is now the start on all {0}': 'أصبحت هذه الزاوية هي البداية على كل {0}',
+  'The angle for all {0} is forgotten': 'أُلغيت الزاوية المحفوظة لكل {0}', 'long press: start view and 3D angle': 'ضغطة مطوّلة: عرض البداية وزاوية العرض',
+  'Forget the saved 3D angle': 'إلغاء زاوية العرض المحفوظة', 'Saved 3D angle': 'زاوية محفوظة',
+  '3D angle: turn the 3D view the way you like, then long press its 3D button to save that angle for this kind of device.': 'زاوية العرض: أدِر العرض ثلاثي الأبعاد كما تحب، ثم اضغط مطوّلًا على زر العرض ثلاثي الأبعاد لحفظ هذه الزاوية لهذا النوع من الأجهزة.',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -945,6 +956,17 @@ const FR = {
   'Walls and a garage door that rolls up': 'Des murs et une porte de garage qui s’enroule', 'A parking space outside: no walls, just a gate': 'Une place de parking dehors : sans murs, juste un portail',
   'Drag along a wall of the garage to add its garage door. Pick its sensor or cover to make it roll up in 3D.': 'Faites glisser le long d’un mur du garage pour ajouter sa porte. Choisissez son capteur ou son volet pour qu’elle s’enroule en 3D.',
   'Sensor or cover (optional: the garage door rolls up in 3D while it is open)': 'Capteur ou volet (facultatif : la porte de garage s’enroule en 3D tant qu’elle est ouverte)',
+  // start view and 3D angle per kind of device (panels/startview.js)
+  'Start view': 'Vue de départ', 'This device is one of the {0}': 'Cet appareil fait partie des {0}', 'Opens on': 'S’ouvre sur', '3D angle': 'Angle 3D',
+  phones: 'téléphones', tablets: 'tablettes', computers: 'ordinateurs', 'this device': 'cet appareil', 'all {0}': 'tous les {0}',
+  'Forget this device’s choice': 'Oublier le choix de cet appareil', 'Save this angle on this device': 'Enregistrer cet angle sur cet appareil', 'Save this angle for all {0}': 'Enregistrer cet angle pour tous les {0}',
+  'Forget this device’s angle': 'Oublier l’angle de cet appareil', 'Forget the angle for all {0}': 'Oublier l’angle pour tous les {0}',
+  'Turn and zoom the 3D view the way you like, then save it. It opens like that from then on.': 'Tournez et zoomez la vue 3D comme vous le souhaitez, puis enregistrez-la. Elle s’ouvrira ainsi désormais.',
+  'Open the 3D view and turn it the way you like first (close any room).': 'Ouvrez d’abord la vue 3D et tournez-la comme vous le souhaitez (fermez toute pièce ouverte).',
+  'This angle is now the start on this device': 'Cet angle est maintenant le départ sur cet appareil', 'This angle is now the start on all {0}': 'Cet angle est maintenant le départ sur tous les {0}',
+  'The angle for all {0} is forgotten': 'L’angle pour tous les {0} est oublié', 'long press: start view and 3D angle': 'appui long : vue de départ et angle 3D',
+  'Forget the saved 3D angle': 'Oublier l’angle 3D enregistré', 'Saved 3D angle': 'Angle 3D enregistré',
+  '3D angle: turn the 3D view the way you like, then long press its 3D button to save that angle for this kind of device.': 'Angle 3D : tournez la vue 3D comme vous le souhaitez, puis faites un appui long sur son bouton 3D pour enregistrer cet angle pour ce type d’appareil.',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';

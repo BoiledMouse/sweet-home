@@ -33,6 +33,9 @@
   through `setFahr` / `setShared` / `setSmart`.
 - `src/panels/access.js`: View only (`view_only`, `view_allow`, `view_pin`): every control goes through the card's `call()`,
   which asks it (`_mayAct` / `_gate`); `more()` shows read-only details to a locked user.
+- `src/panels/startview.js`: the Start view sheet (long press on the floor plan / 3D buttons): where the 3D view opens and its
+  saved 3D angle, per kind of device (this browser's own `devGet('angle')`, else `default_angle`); `src/scene.js` uses it
+  through the card's `_startAngle()`.
 - `src/kiosk.js`: kiosk mode (Home Assistant's header / sidebar hidden): `kioskDecide` (pure, unit-tested) and the styles put into
   Home Assistant's page; `src/panels/kiosk.js` runs it on the card (and the held-title way back).
 - `src/zigbee.js`: Zigbee2MQTT / ZHA devices → one list (pure, unit-tested); `src/panels/zigbee.js` draws it.

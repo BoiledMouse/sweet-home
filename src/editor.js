@@ -467,6 +467,8 @@ class SweetHomeCardEditor extends HTMLElement {
       .sh-startm{padding:10px 0;border-bottom:1px dashed var(--divider-color);display:flex;flex-direction:column;gap:8px}
       .sh-startm .h{display:flex;flex-direction:column;font-size:14px}.sh-startm .h small{font-size:12px;color:var(--secondary-text-color)}
       .sh-startm .r{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.sh-startm .d{flex:1 1 110px;display:flex;align-items:center;gap:6px;font-size:14px}.sh-startm .d ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
+      .sh-startm .ang{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--primary-text-color);font:inherit;font-size:13px;cursor:pointer}.sh-startm .ang ha-icon{--mdc-icon-size:16px;color:var(--secondary-text-color)}
+      .sh-startm .tip{font-size:12px;color:var(--secondary-text-color)}
       .sh-startm select{min-height:36px;border-radius:10px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--primary-text-color);font:inherit;font-size:13px;padding:0 8px}
       @media (prefers-reduced-motion:reduce){.sh-sec>summary>.chev{transition:none}}
       .sh-search{display:flex;align-items:center;gap:8px;border:1px solid var(--divider-color);border-radius:12px;padding:0 10px;margin-bottom:10px}
@@ -2657,7 +2659,7 @@ class SweetHomeCardEditor extends HTMLElement {
     }
     const data = { view_only: voMode, view_users: voMode === 'users' ? arr(C.view_only) : [], view_lock_tabs: arr(C.view_lock_tabs), view_lock_cards: arr(C.view_lock_cards), view_lock_entities: arr(C.view_lock_entities), view_allow_entities: arr(C.view_allow_entities), view_pin: C.view_pin != null ? String(C.view_pin) : '', view_pin_seconds: Number(C.view_pin_seconds) || 30, view_pin_close_seconds: Number(C.view_pin_close_seconds) || 15,
       kiosk: kOn ? 'on' : '', kiosk_admins: K.admins, kiosk_others: K.others, kiosk_people: Object.keys(K.users), kiosk_people_hide: Object.values(K.users)[0] || 'both', kiosk_devices: K.devices.length ? K.devices : KIOSK_DEVICES, kiosk_entity: K.entity, kiosk_tile: K.tile, view_modes: arr(C.view_modes ?? VIEW_MODES), header_chips: arr(C.header_chips ?? HEADER_CHIPS), phone_badges: arr(C.phone_badges ?? PHONE_BADGES_DEFAULT), title: C.title || '', weather: C.weather || '', language: C.language || '', start_tab: C.start_tab || 'home', tab_labels: tabLabels(C.tab_labels), tab_badge: tabBadge(C.tab_badge), type: H.type === 'gltf' ? 'gltf' : 'floorplan', url: H.url || '', wall_height: H.wall_height ?? 1.35, auto_furniture: !!H.auto_furniture, hide_hint: C.hint === false, fit_view: C.fit_view === true, label_fade: C.label_fade === true, room_backdrop: C.room_backdrop !== false, smart_icons: C.smart_icons !== false, height: Number(C.height) || 0, room: C.room || '', appearance: C.appearance || 'dark', theme: ['terracotta', 'winter', 'frieren'].includes(C.theme) ? C.theme : 'classic', christmas: xmasMode(C.christmas) || 'off' };
-    for (const d of ['phone', 'tablet', 'pc']) { data['view_' + d] = C.default_view?.[d] || 'auto'; data['floor_' + d] = C.default_floor?.[d] != null ? String(C.default_floor[d]) : 'auto'; }
+    for (const d of ['phone', 'tablet', 'pc']) { data['angle_' + d] = C.default_angle?.[d] ? 'saved' : 'auto'; data['view_' + d] = C.default_view?.[d] || 'auto'; data['floor_' + d] = C.default_floor?.[d] != null ? String(C.default_floor[d]) : 'auto'; }
     // the floors to choose from: the ones the house has (Home Assistant floors, or the rooms' own levels)
     let floors = []; try { floors = buildModel(this._config, this._hass).levels || []; } catch (e) { /* not ready */ }
     body.innerHTML = '';
@@ -2767,6 +2769,8 @@ class SweetHomeCardEditor extends HTMLElement {
         const o = {}; for (const d of ['phone', 'tablet', 'pc']) { const x = v[pre + d]; if (x != null && x !== '' && x !== 'auto') o[d] = num ? Number(x) : x; }
         if (Object.keys(o).length) C[key] = o; else delete C[key];
       }
+      // a saved 3D angle (saved from the card: long press on its 3D button) can only be cleared here
+      if (C.default_angle) { for (const d of ['phone', 'tablet', 'pc']) if (v['angle_' + d] === 'auto') delete C.default_angle[d]; if (!Object.keys(C.default_angle).length) delete C.default_angle; }
       if (!Object.keys(H).length) delete C.house;
       this._emit(typing);
       if (was !== H.type) this._render();
@@ -2919,9 +2923,12 @@ class SweetHomeCardEditor extends HTMLElement {
       + DEV.map(([d, n, ic]) => `<div class="r"><span class="d"><ha-icon icon="${ic}"></ha-icon>${esc(t(n))}</span>`
         + `<div class="sh-seg" role="radiogroup" data-seg="view_${d}" aria-label="${esc(t('Start view on ' + { phone: 'phones', tablet: 'tablets', pc: 'computers' }[d]))}">`
         + V.map(([v, l]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${data['view_' + d] === v}" class="${data['view_' + d] === v ? 'on' : ''}">${esc(t(l))}</button>`).join('') + '</div>'
-        + (many ? `<select data-floor="${d}" aria-label="${esc(t('Start floor'))}">${fl.map(([v, l]) => `<option value="${esc(v)}" ${String(data['floor_' + d]) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : '') + '</div>').join('');
+        + (many ? `<select data-floor="${d}" aria-label="${esc(t('Start floor'))}">${fl.map(([v, l]) => `<option value="${esc(v)}" ${String(data['floor_' + d]) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : '')
+        + (data['angle_' + d] === 'saved' ? `<button type="button" class="ang" data-angclear="${d}" title="${esc(t('Forget the saved 3D angle'))}"><ha-icon icon="mdi:camera-outline"></ha-icon>${esc(t('Saved 3D angle'))}<ha-icon icon="mdi:close"></ha-icon></button>` : '') + '</div>').join('')
+      + `<small class="tip">${esc(t('3D angle: turn the 3D view the way you like, then long press its 3D button to save that angle for this kind of device.'))}</small>`;
     box.querySelectorAll('[data-seg] button').forEach(b => b.addEventListener('click', e => { e.preventDefault(); const k = b.parentNode.dataset.seg; if (data[k] !== b.dataset.v) set(k, b.dataset.v); }));
     box.querySelectorAll('select[data-floor]').forEach(s => s.addEventListener('change', () => set('floor_' + s.dataset.floor, s.value)));
+    box.querySelectorAll('[data-angclear]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); set('angle_' + b.dataset.angclear, 'auto'); }));
     return box;
   }
   // a search box at the top of a step: `run(q)` gets the lower-case text typed ('' when cleared); it is kept across redraws
