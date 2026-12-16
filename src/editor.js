@@ -246,6 +246,9 @@ class SweetHomeCardEditor extends HTMLElement {
     const j = JSON.stringify(config || {});
     if (j === this._last) return; // our own change coming back from Home Assistant: nothing to redraw (keeps the focus while typing)
     this._config = cleanConfig(clone(config)); this._last = j; this._render(); // empty or broken list items are left out
+    // View only's older "They can still control" (view_allow) is removed when the editor opens: only the locks count now
+    // (saved with the dashboard's Save, like any change here)
+    if (this._config.view_allow !== undefined) { delete this._config.view_allow; setTimeout(() => { this._emit(); this._render(); }, 0); }
   }
   set hass(h) { const first = !this._hass; this._hass = h; setLang(this._config?.language || h?.locale?.language || h?.language); this._R = null; if (first) this._render(); else this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); }
   get _reg() { return (this._R ||= registry(this._hass)); }
@@ -2640,7 +2643,7 @@ class SweetHomeCardEditor extends HTMLElement {
       this._hass.callWS({ type: 'config/auth/list' }).then(l => { this._users = (l || []).filter(u => !u.system_generated && u.is_active !== false).map(u => ({ value: u.id, label: u.name || u.id })); }, () => { this._users = []; })
         .finally(() => { this._usersBusy = false; if (this._step === 'look') this._render(); });
     }
-    const data = { view_only: voMode, view_users: voMode === 'users' ? arr(C.view_only) : [], view_allow: arr(C.view_allow), view_lock_tabs: arr(C.view_lock_tabs), view_lock_cards: arr(C.view_lock_cards), view_lock_entities: arr(C.view_lock_entities), view_allow_entities: arr(C.view_allow_entities), view_pin: C.view_pin != null ? String(C.view_pin) : '', view_pin_seconds: Number(C.view_pin_seconds) || 30, view_pin_close_seconds: Number(C.view_pin_close_seconds) || 15,
+    const data = { view_only: voMode, view_users: voMode === 'users' ? arr(C.view_only) : [], view_lock_tabs: arr(C.view_lock_tabs), view_lock_cards: arr(C.view_lock_cards), view_lock_entities: arr(C.view_lock_entities), view_allow_entities: arr(C.view_allow_entities), view_pin: C.view_pin != null ? String(C.view_pin) : '', view_pin_seconds: Number(C.view_pin_seconds) || 30, view_pin_close_seconds: Number(C.view_pin_close_seconds) || 15,
       kiosk: kOn ? 'on' : '', kiosk_admins: K.admins, kiosk_others: K.others, kiosk_people: Object.keys(K.users), kiosk_people_hide: Object.values(K.users)[0] || 'both', kiosk_devices: K.devices.length ? K.devices : KIOSK_DEVICES, kiosk_entity: K.entity, kiosk_tile: K.tile, view_modes: arr(C.view_modes ?? VIEW_MODES), header_chips: arr(C.header_chips ?? HEADER_CHIPS), phone_badges: arr(C.phone_badges ?? PHONE_BADGES_DEFAULT), title: C.title || '', weather: C.weather || '', language: C.language || '', start_tab: C.start_tab || 'home', tab_labels: tabLabels(C.tab_labels), tab_badge: tabBadge(C.tab_badge), type: H.type === 'gltf' ? 'gltf' : 'floorplan', url: H.url || '', wall_height: H.wall_height ?? 1.35, auto_furniture: !!H.auto_furniture, hide_hint: C.hint === false, room_backdrop: C.room_backdrop !== false, smart_icons: C.smart_icons !== false, height: Number(C.height) || 0, room: C.room || '', appearance: C.appearance || 'dark', theme: ['terracotta', 'winter', 'frieren'].includes(C.theme) ? C.theme : 'classic', christmas: xmasMode(C.christmas) || 'off' };
     for (const d of ['phone', 'tablet', 'pc']) { data['view_' + d] = C.default_view?.[d] || 'auto'; data['floor_' + d] = C.default_floor?.[d] != null ? String(C.default_floor[d]) : 'auto'; }
     // the floors to choose from: the ones the house has (Home Assistant floors, or the rooms' own levels)
@@ -2672,8 +2675,6 @@ class SweetHomeCardEditor extends HTMLElement {
       // View only: who can look but not control, what they may still control, and the PIN that unlocks the rest
       { name: 'view_only', seg: [['', 'Off'], ['non_admins', 'Everyone but admins'], ['users', 'Picked people']], help: 'Off: everyone can control.' },
       ...(voMode === 'users' ? [{ name: 'view_users', selector: { select: { multiple: true, mode: 'list', options: [...(this._users || []), ...arr(C.view_only).filter(x => !(this._users || []).some(u => u.value === x)).map(x => ({ value: x, label: x }))] } } }] : []),
-      // the kinds still allowed: an older setting, shown only while the YAML has it (unticking them all removes it)
-      ...(voMode && C.view_allow != null ? [{ name: 'view_allow', help: 'An older setting: only these kinds can be controlled, the rest needs the PIN. Untick them all to remove it, so only the locks below count.', chips: [['lights', 'Lights'], ['switches', 'Switches and helpers'], ['climate', 'Climate (AC, fans)'], ['media', 'Media (TV, speakers)'], ['covers', 'Blinds, covers and valves'], ['locks', 'Locks'], ['alarm', 'Alarm'], ['scenes', 'Scenes and scripts'], ['buttons', 'Buttons'], ['gates', 'Gates and garage doors'], ['car', 'Car (lock, climate, charging…)'], ['water', 'Water (pumps, irrigation)'], ['vacuums', 'Vacuums and mowers'], ['calendar', 'Calendar and to-do'], ['selectors', 'Selectors and numbers'], ['other', 'Everything else'], ['system', 'System (restart, updates, reboots, Zigbee scan)']] }] : []),
       ...(voMode ? [{ name: 'view_lock_tabs', help: 'The tab still opens and shows everything, but nothing on it can be controlled without the PIN.', chips: TAB_KEYS.map(([k, l]) => [k, l]) },
         { name: 'view_lock_cards', help: 'Every control in these cards, whatever device it is.', chips: LOCK_CARDS() },
         { name: 'view_lock_entities', selector: { entity: { multiple: true } } }, { name: 'view_allow_entities', selector: { entity: { multiple: true } } },
@@ -2711,9 +2712,6 @@ class SweetHomeCardEditor extends HTMLElement {
         else if (mode === 'users') { const u = (Array.isArray(v.view_users) ? v.view_users : String(v.view_users || '').split(',').map(x => x.trim())).filter(Boolean); C.view_only = u.length ? u : []; }
         else delete C.view_only;
         if (mode) {
-          if (C.view_allow != null) { // the older setting: kept while some kind is ticked, removed with the last one
-            const al = (Array.isArray(v.view_allow) ? v.view_allow : String(v.view_allow || '').split(',').map(x => x.trim())).filter(Boolean); if (al.length) C.view_allow = al; else { delete C.view_allow; this._emit(); this._render(); return; }
-          }
           // whole tabs, whole cards, single devices (empty: not stored)
           const nLocked = arr(C.view_lock_entities).length;
           for (const k of ['view_lock_tabs', 'view_lock_cards', 'view_lock_entities', 'view_allow_entities']) { const l = [...new Set((Array.isArray(v[k]) ? v[k] : String(v[k] || '').split(',')).map(x => String(x).trim()).filter(Boolean))]; if (l.length) C[k] = l; else delete C[k]; }
@@ -2806,7 +2804,7 @@ class SweetHomeCardEditor extends HTMLElement {
         parts.access.appendChild(h);
       }
     }
-    if (C.view_only != null) { const h = document.createElement('div'); h.className = 'sh-hint'; const nothing = !['view_lock_tabs', 'view_lock_cards', 'view_lock_entities'].some(k => arr(C[k]).length) && C.view_allow == null;
+    if (C.view_only != null) { const h = document.createElement('div'); h.className = 'sh-hint'; const nothing = !['view_lock_tabs', 'view_lock_cards', 'view_lock_entities'].some(k => arr(C[k]).length);
       h.textContent = (nothing ? t('Nothing is locked yet: they can control everything. Pick tabs, cards or devices to lock.') + ' ' : '') + t('Anything not locked can be controlled. Which rule wins: always allowed devices, then always locked devices, then locked cards, then locked tabs. The PIN unlocks the locked controls for a while.'); parts.access.appendChild(h); }
     if (C.view_only != null) { const h = document.createElement('div'); h.className = 'sh-hint'; h.textContent = t('View only locks the controls of this card only: those people can still control their devices from the Home Assistant app or another dashboard. The PIN is kept in the dashboard’s settings, which any signed-in user can read, so use it to keep little hands off, not as a password.'); parts.access.appendChild(h); }
     this._mNames(parts.names);

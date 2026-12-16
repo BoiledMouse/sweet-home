@@ -2598,7 +2598,7 @@ try {
       return Object.values(out).every(Boolean) || JSON.stringify(out);
     }); check('editor: panels grouped by tab (move a tab, badges, search); Look in sections (changes in two keep both, search, no match)', r === true, r); }
   { const r = await p.evaluate(async () => {
-      // Look → View only: who, the locks (the older allowed kinds only from YAML), the PIN (digits only) and its times; defaults not stored
+      // Look → View only: who, the locks (the older allowed kinds removed on opening), the PIN (digits only) and its times; defaults not stored
       const f = n => editor.querySelector(`ha-form [name=${n}], [data-seg=${n}], [data-chips=${n}]`), put = (n, v) => { // a field, a row of buttons or of chips
         const s = f(n); if (s.dataset.seg) return s.querySelector(`[data-v="${v}"]`).click();
         if (s.dataset.chips) { const want = String(v).split(',').filter(Boolean); for (const x of [...s.querySelectorAll('[data-v]')].map(b => b.dataset.v)) { const b = f(n)?.querySelector(`[data-v="${x}"]`); if (b && b.classList.contains('on') !== want.includes(x)) b.click(); } return; }
@@ -2606,11 +2606,14 @@ try {
       editor._step = 'look'; editor._render(); await new Promise(r => setTimeout(r, 50));
       out.off = !f('view_allow') && !f('view_pin');
       put('view_only', 'non_admins'); await new Promise(r => setTimeout(r, 50));
-      // "They can still control" is gone: only an older YAML that has view_allow shows it (unticking all removes it)
+      // "They can still control" is gone
       out.on = editor._config.view_only === 'non_admins' && !f('view_allow') && !!f('view_pin') && !!f('view_pin_close_seconds') && !f('view_users') && !!f('view_lock_tabs');
-      editor._config.view_allow = ['lights', 'locks']; editor._render(); await new Promise(r => setTimeout(r, 50)); out.legacyShown = !!f('view_allow');
-      put('view_allow', 'lights'); put('view_pin', '12a34'); put('view_pin_seconds', '60'); put('view_pin_close_seconds', '15');
-      const C = editor._config; out.saved = JSON.stringify([C.view_allow, C.view_pin, C.view_pin_seconds, C.view_pin_close_seconds]) === '[["lights"],"1234",60,null]';
+      { // an older config with view_allow: removed as the editor opens it, and Home Assistant told (config-changed)
+        let sent = null; const h = e => { sent = e.detail.config; }; editor.addEventListener('config-changed', h);
+        editor.setConfig({ ...editor._config, view_allow: ['lights', 'locks'] }); await new Promise(r => setTimeout(r, 50)); editor.removeEventListener('config-changed', h);
+        out.legacyRemoved = !('view_allow' in editor._config) && !!sent && !('view_allow' in sent) && sent.view_only === 'non_admins' && !f('view_allow'); }
+      put('view_pin', '12a34'); put('view_pin_seconds', '60'); put('view_pin_close_seconds', '15');
+      const C = editor._config; out.saved = JSON.stringify([C.view_allow, C.view_pin, C.view_pin_seconds, C.view_pin_close_seconds]) === '[null,"1234",60,null]';
       // whole tabs, whole cards (the 3D house among them), single devices locked or allowed; emptied: not stored
       out.lockFields = !!f('view_lock_tabs') && !!f('view_lock_cards')?.querySelector('[data-v=stage]') && !!f('view_lock_entities') && !!f('view_allow_entities');
       put('view_lock_tabs', 'security'); put('view_lock_cards', 'stage,irrigation'); put('view_lock_entities', 'lock.front_door'); put('view_allow_entities', 'light.kids, light.porch');
@@ -2618,11 +2621,11 @@ try {
         ; const sum = editor.querySelector('details.sh-sec[data-sec=access] summary')?.textContent || ''; out.summary = /1 tabs locked · 2 cards locked · 1 devices locked/.test(sum) || ('no: ' + sum).length < 0; window.__voSum = sum; }
       put('view_lock_tabs', ''); put('view_lock_cards', ''); put('view_lock_entities', ''); put('view_allow_entities', '');
       out.locksCleared = !['view_lock_tabs', 'view_lock_cards', 'view_lock_entities', 'view_allow_entities'].some(k => k in editor._config);
-      put('view_allow', ''); await new Promise(r => setTimeout(r, 50)); out.legacyRemoved = !('view_allow' in editor._config) && !f('view_allow');
+
       put('view_only', 'users'); await new Promise(r => setTimeout(r, 50)); out.users = Array.isArray(editor._config.view_only) && !!f('view_users');
       put('view_only', ''); await new Promise(r => setTimeout(r, 50)); out.cleared = !('view_only' in editor._config) && !f('view_pin');
       return Object.values(out).every(Boolean) || JSON.stringify(out);
-    }); check('card editor: Look → View only (who, locked tabs / cards / devices, the older allowed kinds only from YAML, PIN digits only, its times)', r === true, r === true ? r : r + ' ' + await p.evaluate(() => window.__voSum)); }
+    }); check('card editor: Look → View only (who, locked tabs / cards / devices, the older allowed kinds removed on opening, PIN digits only, its times)', r === true, r === true ? r : r + ' ' + await p.evaluate(() => window.__voSum)); }
   { const r = await p.evaluate(async () => {
       // Look → Kiosk mode: on (everyone but admins), per admins / others, devices, entity; YAML with several per-person values is kept
       const f = n => editor.querySelector(`ha-form [name=${n}], [data-seg=${n}], [data-chips=${n}]`), put = (n, v) => { // a field, a row of buttons or of chips
