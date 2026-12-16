@@ -42,7 +42,7 @@ export class StartViewPanels {
   // what the 3D view shows now, as a saved view
   _viewNow() {
     const T = this._three; if (!T) return null;
-    const top = T.vmode === 'top';
+    const top = T.planNow ? T.planNow() : T.vmode === 'top'; // a plan tilted by a drag is saved as the 3D view it shows
     return myViewOk({ view: top ? 'top' : '3d', floor: (MODEL?.levels?.length || 0) > 1 ? this._level : undefined, angle: top ? null : T.angleNow?.() });
   }
   // a saved view in words: "3D · Ground floor · your angle and zoom"

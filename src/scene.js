@@ -1665,9 +1665,12 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
   // zoom against the fitted framing at that angle, so it suits any window size and each floor
   _startA() { return this.card?._startAngle?.() || null; }
   _homeA(A) { const f = this._fit(A.theta, A.phi); return { radius: clamp((f ? f.radius : 27) * A.zoom, 3, SPAN * 4), target: new this.T.Vector3(A.x, 0, A.z) }; }
+  // the floor plan, seen from above: the plan mode, unless the camera was tilted from it (a drag turns the plan into an angled
+  // view while the mode stays 'top')
+  planNow() { return this.vmode === 'top' && (this.goal?.phi ?? 0.08) < 0.2; }
   // the current 3D camera as a start angle to save (null from above)
   angleNow() {
-    if (this.vmode === 'top') return null;
+    if (this.planNow()) return null;
     const g = this.goal, th = Math.atan2(Math.sin(g.theta), Math.cos(g.theta)), f = this._fit(th, g.phi), r3 = x => Math.round(x * 1000) / 1000;
     return { theta: r3(th), phi: r3(g.phi), zoom: r3(g.radius / (f ? f.radius : 27)), x: r3(g.target.x), z: r3(g.target.z) };
   }
