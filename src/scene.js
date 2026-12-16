@@ -456,10 +456,17 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const T = this.T; const r = R.r; const types = Object.values(r.lightFx);
     R.stripCol = new T.Color(0xffb86b); R.tvCol = new T.Color(0x7dd3fc);
     R.stripL = 0; R.tvL = 0; R.stripT = 0; R.tvT = 0; R.spotT = 0; R.spotL = 0;
-    if (r.places?.strip) R.strips = r.places.strip.map(({ id, zone }) => { // one strip per light, each on its own walls
-      const col = new T.Color(0xffb86b), wl = zoneWalls(zone);
-      return { id, col, L: 0, T: 0, ...this._stripSet(R, col, () => wl, wl, this.w(...zonePoint(r.rects, r.poly, zone))) };
-    });
+    const runs = r.stripRuns || {}, runIds = (r.lights || []).filter(l => r.lightFx[l] === 'strip' && runs[l]);
+    if (r.places?.strip || runIds.length) { // one strip per light, each on its own walls, or along its own exact run (strip_runs)
+      const list = r.places?.strip || (r.lights || []).filter(l => r.lightFx[l] === 'strip').map(id => ({ id, zone: null }));
+      R.strips = list.map(({ id, zone }) => {
+        const col = new T.Color(0xffb86b);
+        if (runs[id]) return { id, col, L: 0, T: 0, ...this._stripRun(R, col, runs[id]) };
+        if (!zone) return { id, col, L: 0, T: 0, ...this._stripSet(R, col, i => Array.isArray(r.stripSides) ? (r.stripSides[i] || '') : (r.stripSides || 'nesw'), null, [R.cx, R.cz]) };
+        const wl = zoneWalls(zone);
+        return { id, col, L: 0, T: 0, ...this._stripSet(R, col, () => wl, wl, this.w(...zonePoint(r.rects, r.poly, zone))) };
+      });
+    }
     else if (types.includes('strip')) R.strip = this._stripSet(R, R.stripCol, i => Array.isArray(r.stripSides) ? (r.stripSides[i] || '') : (r.stripSides || 'nesw'), null, [R.cx, R.cz]);
     if (r.places?.spots) R.spotSets = r.places.spots.map(({ id, pts }) => { // one set per light, each where its place puts it
       const mx = pts.reduce((a, p) => a + p[0], 0) / (pts.length || 1), mz = pts.reduce((a, p) => a + p[1], 0) / (pts.length || 1);
@@ -494,6 +501,20 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     }
   }
 
+  // an LED strip along an exact run (behind a sofa, under a bench, along a shelf): the glowing line itself
+  // `height` m up, a soft glow round it on whatever is behind, a glow on the ground along it, and a little light
+  _stripRun(R, col, { from, to, height }) {
+    const T = this.T, [x1, z1] = from, [x2, z2] = to, len = Math.hypot(x2 - x1, z2 - z1) || 0.1, ang = Math.atan2(z2 - z1, x2 - x1), y = Math.max(0.03, height);
+    const [mx, mz] = this.w((x1 + x2) / 2, (z1 + z2) / 2);
+    const lineMat = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, toneMapped: false });
+    const bar = new T.Mesh(new T.BoxGeometry(len, 0.025, 0.025), lineMat); bar.position.set(mx, y, mz); bar.rotation.y = -ang; this._at().add(bar);
+    const soft = (w, h, tex) => new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: this._grad(tex), color: col.clone(), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false }));
+    const wash = soft(len + 0.2, Math.min(0.7, y + 0.2), 'h'); wash.position.set(mx, y, mz); wash.rotation.y = -ang; this._at().add(wash); // upright: lights what is behind it
+    const floor = soft(len + 0.4, 0.9, 'h'); floor.rotation.order = 'YXZ'; floor.rotation.y = -ang; floor.rotation.x = -Math.PI / 2; floor.position.set(mx, 0.03, mz); this._at().add(floor);
+    const ribbon = soft(len + 0.2, 0.3, 'h'); ribbon.rotation.order = 'YXZ'; ribbon.rotation.y = -ang; ribbon.rotation.x = -Math.PI / 2; ribbon.position.set(mx, y + 0.01, mz); this._at().add(ribbon);
+    const pl = this._rl(R.r.id, col, Math.max(2.5, len + 1.5), 1.4); pl.position.set(mx, y + 0.15, mz); this._at().add(pl);
+    return { planes: [floor], washes: [wash], ribbons: [ribbon], lineMat, pl };
+  }
   // one LED strip: its glow on the floor, the wash down the walls and the halo at their tops, along the sides `sidesOf(i)`
   // gives for rectangle i (an outline: along its edges, only those facing `walls` when given), in colour `col`
   _stripSet(R, col, sidesOf, walls, at) {

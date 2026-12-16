@@ -25,6 +25,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 - Room pop-ups: a room with two or more lights has an All on / All off switch next to its Lights heading. With any light on it turns them all off, otherwise all on, in one call. `lights_switch: false` on a room hides it (card editor: the room's "All-lights switch").
 - Windows: each window can have its own sill, the height where the glass starts, as a 6th item of its `windows` entry (`[x1, z1, x2, z2, level, sill]`, default 0.75 m; 0 makes a floor-length window). In the card editor: Doors & windows → tap a window → "Bottom of the glass".
 - Glass doors: a door's `style` can be `glass` (a framed glass door that swings open) or `sliding` (a sliding glass door: two framed panes on two tracks, the one at `to` slides in front of the other while its sensor says open). A lit room's glow shows through them even while they are shut. In the card editor: Doors & windows → tap a door → Type; glass doors are drawn light blue on the plan, and a sliding one has no swing arc.
+- LED strips can run along one stretch instead of the room's walls: `strip_runs: {light.x: {from: [x, z], to: [x, z], height}}` on a room draws that strip as a glowing line `height` m up (default 0.9) with its glow on what is behind it and on the floor, for a strip behind a sofa, under a bench or along a shelf. In the card editor: Devices → the strip → Runs along → One stretch drawn on the plan, then drag on the plan (drag an end to change its length, the middle to move it).
 
 ## v0.6.83-beta.4 — 2026-12-16
 

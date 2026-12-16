@@ -596,7 +596,7 @@ class SweetHomeCardEditor extends HTMLElement {
         : this._stool === 'draw' ? t('Drawing the walls of {0}: tap each corner on the plan (one square = {1} m).', rn, this._grid)
         : r.points ? t('Drag the corners of {0} to reshape it, drag inside it to move it. Pick a ready-made shape below to start over.', rn)
         : t('Drag on an empty part of the grid to draw {0} (one square = {1} m). Drag again to add another rectangle (L-shapes). Drag a rectangle to move it, its corner dots to resize it. Tap another room to switch.', rn, this._grid),
-      entities: this._lpick ? t(this._lkind(r, this._lpick) === 'spots' ? 'Tap the plan to add a spot of {0}, drag a spot to move it, tap it again to remove it.' : 'Tap the plan where {0} hangs, or drag it.', this._lname(r, this._lpick))
+      entities: this._lpick ? t(this._lkind(r, this._lpick) === 'strip' ? 'Drag on the plan along where {0} runs. Drag an end to make it longer or shorter, or the middle to move it.' : this._lkind(r, this._lpick) === 'spots' ? 'Tap the plan to add a spot of {0}, drag a spot to move it, tap it again to remove it.' : 'Tap the plan where {0} hangs, or drag it.', this._lname(r, this._lpick))
         : t("What {0} shows in its popup. Devices in its Home Assistant area are found on their own; remove what you don't want or add anything else.", rn),
       furniture: this._place ? t('Tap the plan where it goes: {0}.', t(FURN_TYPES[this._place][0])) : t('Pick a piece below, then tap the plan to place it. Drag a piece to move it and its corner dot to resize it. Link it to an entity so it can be tapped in the 3D view.'),
       doors: t({ door: 'Drag along a wall to add a door. Pick its contact sensor to make it swing open in 3D.', gate: 'Drag along a fence or an outer wall to add a gate. Pick its sensor to make it swing open in 3D.', garage: 'Drag along a wall of the garage to add its garage door. Pick its sensor or cover to make it roll up in 3D.', window: 'Drag along an outer wall to add a window.', opening: 'Drag along a wall between two rooms to open it (no wall, no doorway).', badge: 'Tap where a small lock badge should float.' }[this._dtool]),
@@ -1497,6 +1497,15 @@ class SweetHomeCardEditor extends HTMLElement {
       const v = [...box.querySelectorAll('[data-sside]')].filter(x => x.checked).map(x => x.dataset.sside).join('');
       if (v === 'nesw') delete r.strip_sides; else r.strip_sides = v; this._emit();
     }));
+    box.querySelectorAll('[data-srmode]').forEach(sel => sel.addEventListener('change', () => { // strip along walls / along one stretch
+      const id = sel.dataset.srmode;
+      if (sel.value === 'run') {
+        const sh = this._shape(r), bb = lightBox(sh.rects, sh.poly), z = r2(bb[1] + 0.3), x0 = r2(bb[0] + 0.3);
+        (r.strip_runs ||= {})[id] = { from: [x0, z], to: [r2(Math.min(bb[2] - 0.3, x0 + 1.5)), z], height: 0.9 };
+        this._lpick = id; this._lmsg = ''; this._emit(); this._render(); this.querySelector('.sh-plan')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      } else { if (r.strip_runs) { delete r.strip_runs[id]; if (!Object.keys(r.strip_runs).length) delete r.strip_runs; } if (this._lpick === id) this._lpick = null; this._emit(); this._render(); }
+    }));
+    box.querySelectorAll('[data-srh]').forEach(inp => inp.addEventListener('change', () => { const run = r.strip_runs?.[inp.dataset.srh]; if (!run) return; const v = Number(inp.value); if (inp.value === '' || isNaN(v)) delete run.height; else run.height = Math.max(0, Math.min(3, v)); this._emit(); }));
     box.querySelectorAll('[data-smode]').forEach(m => m.addEventListener('change', e => { if (e.target.value === 'walls') r.strip_mode = 'walls'; else delete r.strip_mode; box.querySelectorAll('[data-smode]').forEach(o => { o.value = e.target.value; }); this._emit(); }));
     box.querySelectorAll('[data-lcol]').forEach(c => c.addEventListener('change', () => { this._lightOpt(r, c.dataset.lcol, { color: c.checked }); this._emit(); }));
     box.querySelectorAll('[data-lsim]').forEach(c => c.addEventListener('change', () => { this._lightOpt(r, c.dataset.lsim, { simple: c.checked }); this._emit(); }));
@@ -1513,13 +1522,21 @@ class SweetHomeCardEditor extends HTMLElement {
   }
   // the LED strip's own settings, shown inside its light's card: which walls it runs along (one strip; with two or more,
   // the place picker above chooses each one's walls), and what it does where a wall is missing (an opening, a door)
-  _stripHtml(r) {
+  _stripHtml(r, id) {
+    // a strip can run along one stretch drawn on the plan (behind a sofa, under a bench) instead of the room's walls
+    const run = id ? r.strip_runs?.[id] : null;
+    const how = id ? `<div class="sh-subrow"><span>${t('Runs along')}</span><select data-srmode="${id}"><option value="walls" ${run ? '' : 'selected'}>${t("The room's walls")}</option><option value="run" ${run ? 'selected' : ''}>${t('One stretch drawn on the plan')}</option></select></div>` : '';
+    if (run) {
+      const L = r2(Math.hypot(run.to[0] - run.from[0], run.to[1] - run.from[1]));
+      return `${how}<div class="sh-subrow"><span>${t('Height above the ground (m)')}</span><input type="number" data-srh="${id}" min="0" max="3" step="0.05" value="${run.height ?? 0.9}" style="width:80px"></div>
+        <div class="sh-subrow"><span>${t('Length')}: ${L} m</span><button class="sh-chip ${this._lpick === id ? 'on' : ''}" data-lpedit="${id}"><ha-icon icon="mdi:vector-line"></ha-icon>${t(this._lpick === id ? 'Editing on the plan' : 'Draw or move it on the plan')}</button></div>`;
+    }
     const mode = r.strip_mode === 'walls' ? 'walls' : 'full';
     const gap = `<div class="sh-subrow"><span>${t('Where there is no wall')}</span><select data-smode><option value="full" ${mode === 'full' ? 'selected' : ''}>${t('Keep going')}</option><option value="walls" ${mode === 'walls' ? 'selected' : ''}>${t('Stop at the gap')}</option></select></div>`;
-    if (this._places?.strip) return gap;
-    if (Array.isArray(r.strip_sides)) return `<div class="sh-hint">${t('Strip on more than one rectangle: set its sides in YAML (strip_sides)')}</div>${gap}`;
+    if (this._places?.strip) return how + gap;
+    if (Array.isArray(r.strip_sides)) return `${how}<div class="sh-hint">${t('Strip on more than one rectangle: set its sides in YAML (strip_sides)')}</div>${gap}`;
     const sides = r.strip_sides ?? 'nesw';
-    return `<div class="sh-subrow"><span>${t('LED strip on')}</span><span class="sh-checks">${[['n', 'North'], ['e', 'East'], ['s', 'South'], ['w', 'West']].map(([k, n]) => `<label><input type="checkbox" data-sside="${k}" ${sides.includes(k) ? 'checked' : ''}>${t(n)}</label>`).join('')}</span></div>${gap}`;
+    return `${how}<div class="sh-subrow"><span>${t('LED strip on')}</span><span class="sh-checks">${[['n', 'North'], ['e', 'East'], ['s', 'South'], ['w', 'West']].map(([k, n]) => `<label><input type="checkbox" data-sside="${k}" ${sides.includes(k) ? 'checked' : ''}>${t(n)}</label>`).join('')}</span></div>${gap}`;
   }
   // where this light is: a zone of the room (for a strip, its walls) or, for a ceiling light or a spot group, exact
   // points set on the plan. A place another light of that kind has chosen is greyed out, so two lights never end up on
@@ -1549,6 +1566,11 @@ class SweetHomeCardEditor extends HTMLElement {
   _lightMarks(X, Z) {
     const r = this._rooms[this._sel]; if (!r) return '';
     const P = this._roomPlaces(r); let h = '';
+    for (const [lid, run] of Object.entries(r.strip_runs || {})) { // strips along a stretch
+      if (!run?.from || !run?.to) continue; const on = lid === this._lpick, col = on ? 'var(--primary-color)' : '#fbbf24';
+      h += `<line x1="${X(run.from[0])}" y1="${Z(run.from[1])}" x2="${X(run.to[0])}" y2="${Z(run.to[1])}" stroke="${col}" stroke-width="${on ? 7 : 5}" stroke-opacity="${on ? 1 : 0.6}" stroke-linecap="round"/>`;
+      if (on) for (const q of [run.from, run.to]) h += `<circle cx="${X(q[0])}" cy="${Z(q[1])}" r="8" fill="var(--card-background-color)" stroke="${col}" stroke-width="3"/>`;
+    }
     for (const kind of ['center', 'pendant', 'spots']) for (const q of P[kind] || []) {
       const on = q.id === this._lpick, col = on ? 'var(--primary-color)' : '#fbbf24';
       for (const [x, z] of q.pts || []) h += kind === 'pendant' // a hanging light: a shade seen from above (a dome with its bulb)
@@ -1563,6 +1585,14 @@ class SweetHomeCardEditor extends HTMLElement {
   // tap, a spot moves when dragged and goes when tapped again. Not outside the room, nor on another light of its kind.
   _lightOp(r, p, tol) {
     const id = this._lpick; if (!r || !id) return null;
+    if (r.strip_runs?.[id]) { // a strip's stretch: drag to draw it, drag an end to change it, drag the middle to move it
+      const run = r.strip_runs[id], sn = v => Math.round(v * 20) / 20, f0 = [...run.from], t0 = [...run.to];
+      const endAt = ['from', 'to'].find(k => Math.hypot(p[0] - run[k][0], p[1] - run[k][1]) <= tol);
+      if (endAt) return { move: m => { run[endAt] = [sn(m[0]), sn(m[1])]; }, end: moved => moved };
+      if (segDist(p, [...run.from, ...run.to]) <= tol * 0.7) return { move: m => { const dx = sn(m[0] - p[0]), dz = sn(m[1] - p[1]); run.from = [r2(f0[0] + dx), r2(f0[1] + dz)]; run.to = [r2(t0[0] + dx), r2(t0[1] + dz)]; }, end: moved => moved };
+      const a = [sn(p[0]), sn(p[1])];
+      return { move: m => { run.from = a; run.to = [sn(m[0]), sn(m[1])]; }, end: moved => { if (!moved || Math.hypot(run.to[0] - run.from[0], run.to[1] - run.from[1]) < 0.1) { run.from = f0; run.to = t0; return false; } return true; } };
+    }
     const kind = this._lkind(r, id), sh = this._shape(r), bb = lightBox(sh.rects, sh.poly), snap = v => Math.round(v * 20) / 20;
     const inside = ([x, z]) => sh.poly ? inPoly(x, z, sh.poly) : sh.rects.some(([a, b, c, d]) => x > a + 0.05 && x < c - 0.05 && z > b + 0.05 && z < d - 0.05);
     const PL = this._roomPlaces(r), others = (POINT_KINDS.includes(kind) ? POINT_KINDS.flatMap(k => PL[k] || []) : PL[kind] || []).filter(q => q.id !== id && !q.auto);
@@ -1595,7 +1625,7 @@ class SweetHomeCardEditor extends HTMLElement {
     if (key === 'lights') {
       const fx = (r.light_fx || {})[id] || '';
       // settings that belong to this kind of light sit in its own card, under its options
-      if (fx === 'strip') sub = this._stripHtml(r);
+      if (fx === 'strip') sub = this._stripHtml(r, id);
       else if (fx === 'tv' && !r.tv_glow && !arr(r.furniture).some(f => f?.type === 'tv')) sub = `<div class="sh-hint">${t('No TV in this room yet: add one in Furniture and this light glows around it.')}</div>`;
       const col = arr(r.color_lights).includes(id), simple = arr(r.simple_lights).includes(id);
       opts = `<select data-lfx="${id}" title="How it is drawn in 3D">${LIGHT_FX.map(([v, n]) => `<option value="${v}" ${v === fx ? 'selected' : ''}>${t(n)}</option>`).join('')}</select>${this._placeHtml(r, id, GARDEN_FX.includes(fx) ? 'center' : fx || 'center')}

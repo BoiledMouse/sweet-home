@@ -365,6 +365,10 @@ shifted so that it starts at 0.
   simple_lights: [light.tv_backlight]    # on/off only
   strip_sides: nes                       # walls that have the LED strip (an outline room: all of its walls)
   strip_mode: walls                      # stop the strip where a wall is missing (doors, openings); default: full side
+  strip_runs: {light.bench_led: {from: [1, 4.6], to: [4, 4.6], height: 0.5}}
+                                         # a strip along one stretch instead of the walls (behind a sofa, under a bench,
+                                         # along a shelf), `height` m up (default 0.9). Card editor: Devices → the strip
+                                         # → Runs along → One stretch drawn on the plan, then drag on the plan
   light_place: {light.spots_a: w, light.ceiling: [2, 3], light.spots_b: [[4, 1], [5, 1]]}
                                          # where a light goes: c (middle / whole room / all walls), n, s, e, w (a half;
                                          # a strip: that wall), nw, ne, sw, se (a quarter; a strip: those two walls), or

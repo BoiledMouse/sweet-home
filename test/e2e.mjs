@@ -135,6 +135,17 @@ try {
     return inside && !card.hasAttribute('editing');
   }));
   check('LED strip stops where a wall is missing (doors on two sides)', await p.evaluate(() => card._three.rooms.living_room.strip.washes.length === 6));
+  { // strip_runs: the strip glows along its own stretch only (one wash, one floor glow), not round the walls
+    const r = await p.evaluate(async () => {
+      const c = JSON.parse(JSON.stringify(card._config)), keep = JSON.stringify(card._config), rc = c.house.rooms.find(x => x.area === 'living_room');
+      rc.strip_runs = { 'light.living_room': { from: [1, 4.6], to: [4, 4.6], height: 0.5 } }; card.setConfig(c); await new Promise(res => setTimeout(res, 2000));
+      const R = card._three.rooms.living_room, S = R.strips?.[0];
+      const out = { strips: R.strips?.length, old: !!R.strip, washes: S?.washes.length, planes: S?.planes.length, on: card.v('light.living_room'), line: S?.lineMat.opacity, y: S?.washes[0]?.position.y };
+      card.setConfig(JSON.parse(keep)); await new Promise(res => setTimeout(res, 800));
+      return out;
+    });
+    check('strip_runs: the strip is drawn along its stretch only, at its height, and lights with its light', r.strips === 1 && !r.old && r.washes === 1 && r.planes === 1 && Math.abs(r.y - 0.5) < 0.01 && (r.on === 'on' ? r.line > 0.3 : r.line < 0.05), JSON.stringify(r));
+  }
   await p.evaluate(() => card._setTab('water')); await p.waitForTimeout(200);
   check('water card: pumps with their power sensor, and other entities', await p.evaluate(() => {
     const w = card.shadowRoot.getElementById('water'); return !!w.querySelector('[data-id="switch.well_pump"][data-id2="sensor.well_pump_power"]') && !!w.querySelector('[data-id="sensor.water_flow"]') && !!w.querySelector('[data-id="valve.garden"]');
@@ -1361,6 +1372,23 @@ try {
     check('tapping it again removes it', (await spots()).length === n0);
     await tapAt(6.4, 2.5);
     check('a spot outside the room is refused, with a reason', (await spots()).length === n0 && await p.evaluate(() => /Outside/.test(editor._lmsg)));
+    await p.evaluate(k => { editor._lpick = null; editor._config.house.rooms[0] = JSON.parse(k); editor._emit(); editor._render(); }, keep);
+  }
+  { // an LED strip along one stretch: Runs along → One stretch drawn on the plan, then drag on the plan; back to The room's walls removes it
+    const keep = await p.evaluate(() => { const r = editor._config.house.rooms[0], k = JSON.stringify(r); r.light_fx = { 'light.living_room': 'strip' }; editor._render(); return k; });
+    const run = () => p.evaluate(() => editor._config.house.rooms[0].strip_runs?.['light.living_room']);
+    await p.evaluate(() => { const s = editor.querySelector('[data-srmode="light.living_room"]'); s.value = 'run'; s.dispatchEvent(new Event('change')); });
+    const seeded = await run();
+    check('strip runs: One stretch seeds a stretch in the room and opens the plan to draw it', !!seeded?.from && !!seeded?.to && seeded.height === 0.9 && await p.evaluate(() => editor._lpick === 'light.living_room' && !!editor.querySelector('.sh-plan')));
+    await drag([1, 4], [4, 4]);
+    const drawn = await run();
+    check('…a drag on the plan draws it there', JSON.stringify([drawn?.from, drawn?.to]) === '[[1,4],[4,4]]', JSON.stringify(drawn));
+    await drag([4, 4], [5, 4]);
+    check('…dragging an end makes it longer', JSON.stringify((await run())?.to) === '[5,4]', JSON.stringify(await run()));
+    await p.evaluate(() => { const i = editor.querySelector('[data-srh="light.living_room"]'); i.value = '0.5'; i.dispatchEvent(new Event('change')); });
+    check('…its height above the ground', (await run())?.height === 0.5);
+    await p.evaluate(() => { const s = editor.querySelector('[data-srmode="light.living_room"]'); s.value = 'walls'; s.dispatchEvent(new Event('change')); });
+    check('…and The room\'s walls removes it', await p.evaluate(() => !('strip_runs' in editor._config.house.rooms[0])));
     await p.evaluate(k => { editor._lpick = null; editor._config.house.rooms[0] = JSON.parse(k); editor._emit(); editor._render(); }, keep);
   }
   await p.evaluate(() => { const i = editor.querySelector('[data-rename="light.living_room"]'); i.value = 'Ceiling strip'; i.dispatchEvent(new Event('change')); });

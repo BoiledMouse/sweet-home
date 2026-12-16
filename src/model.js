@@ -786,7 +786,7 @@ export function buildModel(cfg = {}, hass) {
       // the card's `room_order: { <room id>: [...] }`; rows not listed keep their place after the listed ones
       order: arr(rc.order ?? (isObj(cfg.room_order) ? cfg.room_order[roomIdOf(rc, i, R)] : null)).filter(x => typeof x === 'string'),
       lightFx: lightFx || undefined, lightStyle, lightNames: { ...(rc.light_names || rc.lightNames || {}), ...(rc.names || {}) },
-      motionNames: { ...(rc.names || {}), ...(rc.motion_names || rc.motionNames || {}) }, stripSides: rc.strip_sides ?? rc.stripSides, stripMode: rc.strip_mode || rc.stripMode || 'full',
+      motionNames: { ...(rc.names || {}), ...(rc.motion_names || rc.motionNames || {}) }, stripSides: rc.strip_sides ?? rc.stripSides, stripMode: rc.strip_mode || rc.stripMode || 'full', stripRuns: isObj(rc.strip_runs) ? rc.strip_runs : undefined, // a strip along its own exact run
       lightPlace: rc.light_place || undefined,
       tvGlow: rc.tv_glow || rc.tvGlow || undefined, colorLights: arr(rc.color_lights || rc.colorLights),
       simpleLights: arr(rc.simple_lights || rc.simpleLights), labelY: rc.label_height, noLabel: rc.label === false, zoom: rc.zoom, allLights: rc.lights_switch !== false, // lights_switch: false hides the room's all-lights switch
@@ -819,6 +819,8 @@ export function buildModel(cfg = {}, hass) {
     if (r.floorRects) r.floorRects = r.floorRects.map(shiftRect);
     if (r.anchor) r.anchor = [sx(r.anchor[0]), sz(r.anchor[1])];
     if (r.tvGlow) r.tvGlow = { ...r.tvGlow, x: sx(r.tvGlow.x), z: sz(r.tvGlow.z) };
+    // `strip_runs: {light.x: {from: [x, z], to: [x, z], height}}`: an LED strip along that line only, `height` m up (default 0.9)
+    if (r.stripRuns) r.stripRuns = Object.fromEntries(Object.entries(r.stripRuns).filter(([, v]) => Array.isArray(v?.from) && Array.isArray(v?.to) && [...v.from, ...v.to].every(n => !isNaN(Number(n)))).map(([k, v]) => [k, { from: [sx(v.from[0]), sz(v.from[1])], to: [sx(v.to[0]), sz(v.to[1])], height: num(v.height, 0.9) }]));
     if (r.ac && typeof r.ac === 'object') r.ac = { ...r.ac, x: sx(r.ac.x), z: sz(r.ac.z) };
   }
   const W = maxx - minx, D = maxz - minz;

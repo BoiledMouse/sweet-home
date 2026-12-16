@@ -492,6 +492,13 @@ const AR = {
   // glass and sliding glass doors
   'Glass door': 'باب زجاجي',
   'Sliding glass door': 'باب زجاجي منزلق',
+  // an LED strip along one stretch
+  'Drag on the plan along where {0} runs. Drag an end to make it longer or shorter, or the middle to move it.': 'اسحب على المخطط على طول مسار {0}. اسحب أحد الطرفين لإطالته أو تقصيره، أو الوسط لتحريكه.',
+  'Draw or move it on the plan': 'ارسمه أو حرّكه على المخطط',
+  'Height above the ground (m)': 'الارتفاع فوق الأرض (م)',
+  'One stretch drawn on the plan': 'امتداد واحد مرسوم على المخطط',
+  'Runs along': 'يمتد على طول',
+  'The room\'s walls': 'جدران الغرفة',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -983,6 +990,13 @@ const FR = {
   // glass and sliding glass doors
   'Glass door': 'Porte vitrée',
   'Sliding glass door': 'Baie vitrée coulissante',
+  // an LED strip along one stretch
+  'Drag on the plan along where {0} runs. Drag an end to make it longer or shorter, or the middle to move it.': 'Faites glisser sur le plan le long de l’endroit où passe {0}. Faites glisser une extrémité pour l’allonger ou la raccourcir, ou le milieu pour la déplacer.',
+  'Draw or move it on the plan': 'La tracer ou la déplacer sur le plan',
+  'Height above the ground (m)': 'Hauteur au-dessus du sol (m)',
+  'One stretch drawn on the plan': 'Un tronçon tracé sur le plan',
+  'Runs along': 'Passe le long de',
+  'The room\'s walls': 'Les murs de la pièce',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';
