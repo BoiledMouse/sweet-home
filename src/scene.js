@@ -689,17 +689,21 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       const len = Math.hypot(x2 - x1, z2 - z1);
       const m = new T.Mesh(new T.BoxGeometry(len + over, h, thick), mat);
       const [cx, cz] = this.w((x1 + x2) / 2, (z1 + z2) / 2);
-      m.position.set(cx, y0 + h / 2, cz); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); m.castShadow = cast; m.receiveShadow = true; this._at().add(m); return m;
+      m.position.set(cx, y0 + h / 2, cz); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); m.castShadow = cast; m.receiveShadow = true; this._at().add(m); cur?.push(m); return m;
     };
+    // `wall_fade`: the outer walls whose outside faces the camera turn see-through (a cut-away view that follows the camera)
+    const fade = this.card?._config?.wall_fade === true; let cur = null; this.fadeWalls = [];
     // an outer wall has no room on one of its sides: it is drawn thicker
     const inside = (x, z, l) => ROOMS.some(r => r.level === l && (r.poly ? inPoly(x, z, r.poly) : r.rects.some(([a, b, c, d]) => x > a && x < c && z > b && z < d)));
     const fenceMat = new T.MeshStandardMaterial({ color: 0x6b4f35, roughness: 0.85 }), boardMat = new T.MeshStandardMaterial({ color: 0x9a7552, roughness: 0.9 });
     const glassWall = new T.MeshPhysicalMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.1, emissive: 0x1d4ed8, emissiveIntensity: 0.08, depthWrite: false });
-    for (const [x1, z1, x2, z2, type, lvl, o] of WALLS) {
+    for (const [x1, z1, x2, z2, type, lvl, opt] of WALLS) {
+      const o = type === 'win' ? null : opt, win = type === 'win' ? opt : null; // a window's options are its size, not a separate wall's
       this._cl = lvl ?? 0;
       const len = Math.hypot(x2 - x1, z2 - z1) || 1, nx = -(z2 - z1) / len * 0.3, nz = (x2 - x1) / len * 0.3, mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
       const outer = !o && (!inside(mx + nx, mz + nz, lvl ?? 0) || !inside(mx - nx, mz - nz, lvl ?? 0));
       const t = o ? 0.1 : outer ? 0.22 : 0.12, over = o?.bent ? t * 0.6 : t;
+      cur = fade && outer ? [] : null;
       if (type === 'half') { // a low wall (kitchen bar, stair rail): `height`, else about two thirds of the wall
         const h = Math.min(WALL_H, o?.h ?? Math.max(0.5, WALL_H * 0.62));
         add(wallMat, x1, z1, x2, z2, 0, h, t, true, over); add(capMat, x1, z1, x2, z2, h, 0.04, t + 0.01, false, over);
@@ -727,17 +731,44 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
         add(glassMat, x1, z1, x2, z2, 0.18, 0.72, 0.03, false);
         add(frameMat, x1, z1, x2, z2, 0.9, 0.05, 0.07, false);
       } else if (type === 'win') {
-        const sill = Math.min(WALL_H - 0.15, o?.sill ?? 0.75); // each window's own sill (0: down to the floor)
+        const sill = Math.min(WALL_H - 0.15, win?.sill ?? 0.75); // each window's own sill (0: down to the floor)
+        const top = win?.top != null ? Math.min(WALL_H, Math.max(sill + 0.1, win.top)) : WALL_H; // and its top (a lintel above it)
         if (sill > 0.02) add(wallMat, x1, z1, x2, z2, 0, sill, t);
-        add(frameMat, x1, z1, x2, z2, sill, 0.04, t + 0.02);
-        add(glassMat, x1, z1, x2, z2, sill + 0.04, WALL_H - sill - 0.04, 0.04, false);
+        add(frameMat, x1, z1, x2, z2, sill, 0.04, t + 0.02, true, 0); // as long as the glass (a longer one showed past it on the wall)
+        add(glassMat, x1, z1, x2, z2, sill + 0.04, top - sill - 0.04, 0.04, false);
+        if (top < WALL_H - 0.02) { add(frameMat, x1, z1, x2, z2, top - 0.04, 0.04, t + 0.02, true, 0); add(wallMat, x1, z1, x2, z2, top, WALL_H - top, t); }
         add(capMat, x1, z1, x2, z2, WALL_H, 0.04, t);
       } else {
         const h = o?.h ? Math.min(WALL_H, o.h) : WALL_H;
         add(wallMat, x1, z1, x2, z2, 0, h, t, true, over);
         add(capMat, x1, z1, x2, z2, h, 0.04, t + 0.005, false, over);
       }
+      if (cur?.length) { // its own materials, so it can fade alone; `out`: the side away from the rooms
+        const inN = inside(mx + nx, mz + nz, lvl ?? 0), out = [inN ? -nx / 0.3 : nx / 0.3, inN ? -nz / 0.3 : nz / 0.3];
+        for (const m of cur) { m.material = m.material.clone(); m.userData.op0 = m.material.opacity; m.userData.cast0 = m.castShadow; }
+        this.fadeWalls.push({ meshes: cur, out, op: 1 });
+      }
     }
+    cur = null;
+  }
+
+  // see-through walls (`wall_fade`): an outer wall fades while its outside faces the camera, and comes back as the view
+  // turns away; seen from above (the floor plan) nothing fades. Returns how much is still changing.
+  _fadeWalls(k) {
+    if (!this.fadeWalls?.length) return 0;
+    const o = this.orbit, sp = Math.sin(o.phi), vx = sp * Math.sin(o.theta), vz = sp * Math.cos(o.theta); // towards the camera, flat
+    const flat = Math.hypot(vx, vz); let mv = 0;
+    for (const W of this.fadeWalls) {
+      const face = flat < 0.25 ? -1 : (W.out[0] * vx + W.out[1] * vz) / flat; // 1: the wall's outside looks straight at the camera
+      const goal = face > 0.2 ? 0.16 : face > 0 ? 1 - 0.84 * (face / 0.2) : 1;
+      const d = goal - W.op; if (Math.abs(d) < 0.003) continue;
+      W.op += d * k; mv += Math.abs(d);
+      for (const m of W.meshes) {
+        const mat = m.material, op = (m.userData.op0 ?? 1) * W.op;
+        mat.opacity = op; mat.transparent = op < 0.999 || (m.userData.op0 ?? 1) < 1; mat.depthWrite = W.op > 0.6; m.castShadow = !!m.userData.cast0 && W.op > 0.6; mat.needsUpdate = true;
+      }
+    }
+    return mv;
   }
 
   _buildFurniture() {
@@ -1634,9 +1665,12 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
   // zoom against the fitted framing at that angle, so it suits any window size and each floor
   _startA() { return this.card?._startAngle?.() || null; }
   _homeA(A) { const f = this._fit(A.theta, A.phi); return { radius: clamp((f ? f.radius : 27) * A.zoom, 3, SPAN * 4), target: new this.T.Vector3(A.x, 0, A.z) }; }
+  // the floor plan, seen from above: the plan mode, unless the camera was tilted from it (a drag turns the plan into an angled
+  // view while the mode stays 'top')
+  planNow() { return this.vmode === 'top' && (this.goal?.phi ?? 0.08) < 0.2; }
   // the current 3D camera as a start angle to save (null from above)
   angleNow() {
-    if (this.vmode === 'top') return null;
+    if (this.planNow()) return null;
     const g = this.goal, th = Math.atan2(Math.sin(g.theta), Math.cos(g.theta)), f = this._fit(th, g.phi), r3 = x => Math.round(x * 1000) / 1000;
     return { theta: r3(th), phi: r3(g.phi), zoom: r3(g.radius / (f ? f.radius : 27)), x: r3(g.target.x), z: r3(g.target.z) };
   }
@@ -1884,6 +1918,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const sp = Math.sin(o.phi);
     this.cam.position.set(o.target.x + o.radius * sp * Math.sin(o.theta), o.target.y + o.radius * Math.cos(o.phi), o.target.z + o.radius * sp * Math.cos(o.theta));
     this.cam.lookAt(o.target);
+    mv += this._fadeWalls(k);
 
     const day = this.day ?? 0.6;
     this.hemi.intensity = 1.05 + 0.5 * day;

@@ -607,7 +607,7 @@ export function wallsFromRooms(rooms, house = {}) {
     for (const s of list) {
       if (!sameLine(s.l, g) || s.b <= g.a + E || s.a >= g.b - E) { out.push(s); continue; }
       if (s.a < g.a - E) out.push({ ...s, b: g.a });
-      if (type) out.push({ ...s, a: Math.max(g.a, s.a), b: Math.min(g.b, s.b), type, sill: undefined, ...(extra || {}) });
+      if (type) out.push({ ...s, a: Math.max(g.a, s.a), b: Math.min(g.b, s.b), type, sill: undefined, top: undefined, ...(extra || {}) });
       if (s.b > g.b + E) out.push({ ...s, a: g.b });
     }
     return out;
@@ -629,13 +629,21 @@ export function wallsFromRooms(rooms, house = {}) {
   }
   for (const g of explicitOpen) res = cut(res, g, null);
   // windows: given ones (a list, empty = none), or one in the middle of each long outer wall
-  if (Array.isArray(house.windows) || house.windows === 'none') { for (const w of arr(Array.isArray(house.windows) ? house.windows : [])) { const g = segLine(w); if (g) res = cut(res, g, 'win', isNum(w[5]) ? { sill: Math.max(0, Number(w[5])) } : null); } } // w[5] = the glass's bottom (sill) height
+  if (Array.isArray(house.windows) || house.windows === 'none') { for (const w of arr(Array.isArray(house.windows) ? house.windows : [])) { const g = segLine(w); if (g) res = cut(res, g, 'win', windowSize(w)); } } // w[5] = the glass's bottom (sill) height, w[6] = its top
   else for (const s of [...res]) {
     if (s.type !== 'w' || s.rooms.length !== 1 || s.b - s.a < 2.6) continue;
     const m = (s.a + s.b) / 2, half = Math.min(1.0, (s.b - s.a) * 0.22);
     res = cut(res, { ...s.l, a: m - half, b: m + half }, 'win');
   }
-  return res.filter(s => s.b - s.a > E).map(s => [...onLine(s.l, s.a), ...onLine(s.l, s.b), s.type, ...(s.type === 'win' && s.sill != null ? [{ sill: s.sill }] : [])]);
+  return res.filter(s => s.b - s.a > E).map(s => [...onLine(s.l, s.a), ...onLine(s.l, s.b), s.type, ...(s.type === 'win' && (s.sill != null || s.top != null) ? [{ ...(s.sill != null ? { sill: s.sill } : {}), ...(s.top != null ? { top: s.top } : {}) }] : [])]);
+}
+
+// a window's own size from its `windows` entry [x1, z1, x2, z2, level, sill, top]: where the glass starts (sill, 0 = down to
+// the floor) and where it ends (top; none: up to the top of the wall), in metres above the floor; null when neither is set
+export function windowSize(w) {
+  const sill = isNum(w?.[5]) ? Math.max(0, Number(w[5])) : null, top = isNum(w?.[6]) ? Number(w[6]) : null;
+  if (sill == null && top == null) return null;
+  return { ...(sill != null ? { sill } : {}), ...(top != null ? { top: Math.max((sill ?? 0.75) + 0.1, top) } : {}) };
 }
 
 // cuts gaps into wall segments [x1, z1, x2, z2, type, level, …] where the gap segments [x1, z1, x2, z2, level] lie on them
@@ -901,7 +909,7 @@ export function buildModel(cfg = {}, hass) {
     walls = [];
     for (const l of levelIds) {
       const rs = rooms.filter(r => r.level === l); if (!rs.length) continue;
-      const wins = Array.isArray(house.windows) ? house.windows.filter(q => segLv(q) === l).map(q => [...shiftQ(q), q[4] ?? null, q[5]]) : null; // keeps the sill (q[5])
+      const wins = Array.isArray(house.windows) ? house.windows.filter(q => segLv(q) === l).map(q => [...shiftQ(q), q[4] ?? null, q[5], q[6]]) : null; // keeps the sill (q[5]) and the top (q[6])
       walls.push(...wallsFromRooms(rs, {
         ...house,
         // between two rooms there is a wall until you add a door or an opening (automatic doorways only for the automatic house)

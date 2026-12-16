@@ -11,6 +11,17 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+## v0.6.83-beta.7 — 2026-12-16
+
+### Fixed
+- My view: a floor plan turned into an angled view by dragging is saved as that 3D view and angle. It was saved as the floor plan, so after Save what I see the card went back to the plan.
+- 3D view: a window with its own sill is drawn as part of the outer wall again. It was taken for a separate wall, so its wall pieces came out thinner than the wall around it.
+- 3D view: a window's frame bar (under the glass, and above it with a top) is as long as the window; it stuck out past it onto the wall.
+
+### Added
+- Windows: each window can also have its own top, where the glass ends, as a 7th item of its `windows` entry (`[x1, z1, x2, z2, level, sill, top]`, metres above the floor; default: up to the top of the wall). A window that ends lower gets a lintel above it, for small windows in a dormer or under a sloped ceiling. In the card editor: Doors & windows → tap a window → "Top of the glass".
+- 3D view: see-through walls (`wall_fade: true`, card editor → Look → 3D house). The outer walls whose outside faces the camera fade, so you look into the rooms from any side, and they come back as you turn the view; seen from above nothing fades. Off by default.
+
 ## v0.6.83-beta.6 — 2026-12-16
 
 ### Fixed

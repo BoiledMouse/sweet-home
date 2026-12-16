@@ -339,6 +339,11 @@ try {
       // the floor plan saved: the card opens on it
       t().view('top'); await wait(50); btn().click(); await wait(50); card.shadowRoot.querySelector('#sheet [data-do="save"]').click(); await wait(300);
       out.top = card._defView() === 'top' && !card._myView().angle;
+      // the floor plan tilted by a drag (the mode stays 'top'): saved as the angled view it shows, with its angle
+      t().view('top'); await wait(50); Object.assign(t().goal, { theta: 0.7, phi: 0.65 }); btn().click(); await wait(50);
+      out.tiltWords = !/Floor plan/.test(card.shadowRoot.querySelector('#sheet .svshot span')?.textContent || '');
+      card.shadowRoot.querySelector('#sheet [data-do="save"]').click(); await wait(300);
+      out.tilt = card._defView() === '3d' && near(card._myView()?.angle?.phi, 0.65) && near(card._myView()?.angle?.theta, 0.7) && t().vmode === '3d';
       btn().click(); await wait(50); card.shadowRoot.querySelector('#sheet [data-do="auto"]').click(); await wait(300);
       out.auto = !card._myView() && card._defView() === '3d';
       // the config's My view for all computers

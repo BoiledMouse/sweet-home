@@ -103,6 +103,7 @@ try {
   // the camera may still be gliding to the plan on a slow machine (CI): put it there, so the spots measured stay put
   await p.evaluate(async () => { const t = card._three, g = t.goal; Object.assign(t.orbit, { theta: g.theta, phi: g.phi, radius: g.radius }); t.orbit.target.copy(g.target); t._dirty = true; await new Promise(r => setTimeout(r, 600)); });
   // soft light pools: seen from above, a lit room's pool adds light under the bulb, fading out toward the walls
+  // (the room's motion pulse is stilled while measuring: it makes the floor's pixels change between the two measures)
   { const spots = await p.evaluate(() => {
       const t = card._three, R = Object.values(t.rooms).find(R => !R.cl && R.pool?.visible && R.lit > 0.9 && (R.r.level ?? 0) === t.level && !R.r.outdoor && Math.min(R.box[2] - R.box[0], R.box[3] - R.box[1]) > 2.5); if (!R) return null;
       const vpr = card.shadowRoot.querySelector('#viewport').getBoundingClientRect(), v = new t.T.Vector3();
@@ -111,6 +112,8 @@ try {
       return { id: R.r.id, centre: at(cx, cz + (z1 - cz) * 0.3), edge: at(cx + (x1 - cx) * 0.9, cz + (z1 - cz) * 0.9) }; // just below the middle: the label sits on the middle
     });
     if (spots) {
+      const still = on => p.evaluate(async ([id, on]) => { const t = card._three, R = t.rooms[id]; if (on) { R._mo = R.motion; R.motion = 0; } else if (R._mo != null) { R.motion = R._mo; delete R._mo; } t._dirty = true; await new Promise(res => setTimeout(res, 1500)); }, [spots.id, on]);
+      await still(true);
       // wait until the view has drawn a few frames with the change (an idle view draws slowly, and a CI machine is slower)
       const pool = on => p.evaluate(async ([id, on]) => {
         const T3 = card._three, of = T3._frame; let n = 0; T3._frame = function (dt) { n++; return of.call(this, dt); };
@@ -120,6 +123,7 @@ try {
       }, [spots.id, on]);
       await pool(false); const c0 = await pixels(p, spots.centre), e0 = await pixels(p, spots.edge);
       await pool(true); const c1 = await pixels(p, spots.centre), e1 = await pixels(p, spots.edge);
+      await still(false);
       check('a lit room\'s light pool brightens the floor under the bulb, fading out toward the walls', c1.lum - c0.lum > 6 && c1.lum - c0.lum > (e1.lum - e0.lum) * 2, JSON.stringify({ room: spots.id, centre: [c0.lum, c1.lum], edge: [e0.lum, e1.lum] }));
     } else check('a lit room with its own pool, for the light pool check', false);
   }
