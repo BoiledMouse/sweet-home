@@ -17,6 +17,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+- Garden light kinds for `light_fx`: `pedestal` (a short post with a glowing head), `wall` (a wall lantern) and `uplight` (a light set in the ground with a soft beam going up). They are placed like ceiling lights (`light_place`, or a free place of their own, even a single one), and are in the card editor's light type list. A lawn or paving lit by coloured lights keeps its own colour; the lights' pools colour it.
 - 3D view: ceiling lights glow in their real colour. A ceiling light that reports a colour (`rgb_color`) tints its lamp and glow in it, the room's floor takes the colour of its ceiling and hanging lights (mixed by brightness), and each placed ceiling light casts a soft pool of its colour on the floor. Lights with no colour keep the usual warm glow.
 
 ## v0.6.82 — 2026-12-15

@@ -345,7 +345,9 @@ shifted so that it starts at 0.
                                          # (a cover that can be set to a position gets a slider and a stop button)
                                          # (default: blinds, plain switches, valves… found in the area)
   light_fx: {light.bedroom_led: strip}   # center, pendant (hanging light: over the room's table unless placed),
-                                         # spots, strip or tv (tv: glows around the room's TV piece)
+                                         # spots, strip or tv (tv: glows around the room's TV piece); garden lights:
+                                         # pedestal (a short post), wall (a wall lantern) or uplight (set in the ground,
+                                         # a beam going up), placed like ceiling lights with light_place
                                          # (a ceiling light that reports a colour, rgb_color, glows in it, and the
                                          # floor takes the colour of the ceiling and hanging lights; others keep
                                          # the warm glow)

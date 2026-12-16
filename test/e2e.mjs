@@ -178,6 +178,20 @@ try {
   await p.evaluate(() => card._selectFurn(card._model.furniture.find(f => f.type === 'car').idx));
   check('the car in the popup: Away', await p.evaluate(() => card.shadowRoot.querySelector('.fgrp.focus')?.textContent.includes('Away')));
   await p.evaluate(() => card._select(null));
+  { // garden lights: a pedestal, a wall lantern and an uplight are drawn at their places, the uplight with a beam that lights up
+    const r = await p.evaluate(async () => {
+      const c = JSON.parse(JSON.stringify(card._config)), rc = c.house.rooms.find(x => x.area && card._model.rooms.find(m => m.area === x.area)?.lights?.length);
+      const id = card._model.rooms.find(m => m.area === rc.area).id, lights = card._model.rooms.find(m => m.area === rc.area).lights, keep = JSON.stringify(c);
+      rc.lights = [lights[0], 'light.garden_up']; rc.light_fx = { [lights[0]]: 'pedestal', 'light.garden_up': 'uplight' };
+      const h = window.hassObj; h.states['light.garden_up'] = { entity_id: 'light.garden_up', state: 'on', attributes: { friendly_name: 'Uplight', brightness: 255, rgb_color: [80, 160, 255] } };
+      card.hass = { ...h, states: { ...h.states } }; card.setConfig(c); await new Promise(res => setTimeout(res, 2500));
+      const R = card._three.rooms[id], cl = R?.cl || [], ped = cl.find(L => L.id === lights[0]), up = cl.find(L => L.id === 'light.garden_up');
+      const out = { n: cl.length, pedY: ped?.lamp.position.y, upY: up?.lamp.position.y, beam: !!up?.beam, beamOn: up?.beam?.material.opacity, ownLamp: R?.lamp.visible };
+      card.setConfig(JSON.parse(keep)); await new Promise(res => setTimeout(res, 1500));
+      return out;
+    });
+    check('garden lights: a pedestal and an uplight at their places (low, not at the ceiling), the uplight\'s beam lit while it is on', r.n === 2 && r.pedY > 0.5 && r.pedY < 0.8 && r.upY < 0.2 && r.beam && r.beamOn > 0.2 && r.ownLamp === false, JSON.stringify(r));
+  }
   check('stairs going up and down, with a stairwell', await p.evaluate(() => card._model.furniture.find(f => f.room === 'stairs' && f.type === 'stairs')?.mode === 'split' && !!card._model.rooms.find(r => r.id === 'stairs').floorRects));
   check('a name given in the card replaces the entity name everywhere on the dashboard', await p.evaluate(() => card._hass.states['sensor.living_room_temperature'].attributes.friendly_name === 'Lounge Temp' && window.hassObj.states['sensor.living_room_temperature'].attributes.friendly_name !== 'Lounge Temp'));
   await p.evaluate(() => card._setTab('energy')); await p.waitForTimeout(300);

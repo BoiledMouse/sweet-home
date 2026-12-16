@@ -463,6 +463,16 @@ test('light places: exact points for a ceiling light and for each spot of a spot
   assert.deepEqual(m.places.center[0].pts, [[2, 2]], 'points move with the plan like everything else');
 });
 
+test('garden lights (pedestal, wall lantern, uplight): placed like ceiling lights, even one on its own; drawn their own way', () => {
+  const one = lightPlaces(['light.post'], { 'light.post': 'pedestal' }, {}, [[0, 0, 6, 4]]);
+  assert.deepEqual(one.center.map(p => [p.id, p.zone]), [['light.post', 'c']], 'a single garden light gets a place');
+  assert.equal(lightPlaces(['light.ceiling'], {}, {}, [[0, 0, 6, 4]]).center, undefined, 'a single ceiling light is still the room\'s own lamp');
+  const m = buildModel({ house: { rooms: [{ name: 'Garden', outdoor: true, rects: [[0, 0, 6, 4]], lights: ['light.a', 'light.b', 'light.c'], light_fx: { 'light.a': 'pedestal', 'light.b': 'wall', 'light.c': 'uplight' } }] } }, hass);
+  const r = m.rooms[0];
+  assert.deepEqual(r.lightFx, { 'light.a': 'center', 'light.b': 'center', 'light.c': 'center' });
+  assert.deepEqual(r.lightStyle, { 'light.a': 'pedestal', 'light.b': 'wall', 'light.c': 'uplight' });
+  assert.equal(r.places.center.length, 3);
+});
 test('hanging lights: over the room\'s table, else a free place; clear of ceiling lights', () => {
   const R = [[0, 0, 6, 4]];
   assert.deepEqual(lightPlaces(['p'], { p: 'pendant' }, {}, R, null, [[2, 2]]).pendant, [{ id: 'p', zone: 'pt', auto: true, pts: [[2, 2]] }], 'one hanging light: over the table');
