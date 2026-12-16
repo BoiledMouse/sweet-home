@@ -413,6 +413,22 @@ try {
     return (!fired && nodes.length === 3 && nodes.every(n => !n.dataset.act ? !n.dataset.id : n.dataset.act === 'more' && !!card._hass.states[n.dataset.id])
       && !tpl.content.querySelector('.n-home').dataset.act && !/Home ·/.test(tpl.content.querySelector('.n-home').textContent)) || JSON.stringify({ fired, n: nodes.map(n => [n.className, n.dataset.act, n.dataset.id, n.dataset.kind]) });
   }); check('energy flow: Home / Solar / Grid open their own sensor, or do nothing without one (never a "null" dialog)', r === true, r); }
+  { const r = await p.evaluate(async () => {
+    // Media, screen time: the Block / Force Unblock buttons show only for a switch that is set (and exists)
+    const h = window.hassObj, cfg0 = JSON.parse(JSON.stringify(card._config));
+    h.states['sensor.yt_watched'] = { entity_id: 'sensor.yt_watched', state: '1:01:00', attributes: {} };
+    h.states['switch.yt_block'] = { entity_id: 'switch.yt_block', state: 'off', attributes: {} };
+    const tiles = async media => {
+      card.setConfig({ ...cfg0, panels: { ...(cfg0.panels || {}), media: { ...(cfg0.panels?.media || {}), ...media } } }); card.hass = { ...h, states: { ...h.states } };
+      await new Promise(r => setTimeout(r, 900));
+      const t = document.createElement('template'); t.innerHTML = card._rMedia(); const yt = t.content.querySelector('.yt');
+      return yt ? [...yt.querySelectorAll('[data-act=toggle]')].map(b => b.dataset.id).join(',') : 'no screen time';
+    };
+    const out = { none: await tiles({ watch_timer: 'sensor.yt_watched' }), block: await tiles({ watch_timer: 'sensor.yt_watched', block_switch: 'switch.yt_block' }),
+      gone: await tiles({ watch_timer: 'sensor.yt_watched', block_switch: 'switch.not_there' }) };
+    card.setConfig(cfg0); delete h.states['sensor.yt_watched']; delete h.states['switch.yt_block']; card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
+    return (out.none === '' && out.block === 'switch.yt_block' && out.gone === '') || JSON.stringify(out);
+  }); check('media, screen time: no Block button without a block switch (or with one that does not exist)', r === true, r); }
   // ---- Jellyfin + JellyHA: Now Watching, clients and library from JellyHA; playing on the TV through the official integration
   // a shared setup: JellyHA's players and sensor, the official integration's phone app, a Shield (Android TV over ADB)
   const jfSetup = `(() => {
@@ -1571,6 +1587,29 @@ try {
     const i = () => editor.querySelector('ha-form input[name=door_flash]'); if (!i()) return 'no field'; const def = i().checked;
     i().checked = false; i().dispatchEvent(new Event('change')); const off = editor._config.door_flash;
     i().checked = true; i().dispatchEvent(new Event('change')); return (def === true && off === false && !('door_flash' in editor._config)) || JSON.stringify({ def, off });
+  }) === true);
+  check('Look: Walls is Off / See-through / Cutaway (true / cutaway saved, Off removes it); changing it redraws the 3D house', await p.evaluate(async () => {
+    const s = () => editor.querySelector('ha-form select[name=wall_fade]'); if (!s()) return 'no field'; const sc0 = card._three;
+    const opts = [...s().options].map(o => o.value).join(','), def = s().value, set = v => { s().value = v; s().dispatchEvent(new Event('change')); return editor._config.wall_fade; };
+    const cut = set('cutaway'), fade = set('fade'), off = set('off');
+    const c2 = new (customElements.get('t-card'))(); c2.setConfig({ ...card._config, wall_fade: undefined }); const k0 = c2._houseJSON; // a card off the page: the live one is not rebuilt
+    c2.setConfig({ ...card._config, wall_fade: 'cutaway' }); const redraw = c2._houseJSON !== k0;
+    // the live card redraws its house for the walls picked above: wait for that, so the next tests start on a settled card
+    for (let i = 0; i < 100 && !(card._three && card._three !== sc0); i++) await new Promise(r => setTimeout(r, 150));
+    await card._three?.ready; await new Promise(r => setTimeout(r, 600));
+    return (opts === 'off,fade,cutaway' && def === 'off' && cut === 'cutaway' && fade === true && off === undefined && !('wall_fade' in editor._config) && redraw) || JSON.stringify({ opts, def, cut, fade, off, redraw });
+  }) === true);
+  check('Look → Start on: My view saved for this computer only shows as My view (Only this computer); another choice forgets it', await p.evaluate(async () => {
+    const key = `sweet-home:${location.pathname.split('/')[1] || 'lovelace'}:myview`, wait = ms => new Promise(r => setTimeout(r, ms));
+    const cfg0 = JSON.parse(JSON.stringify(editor._config));
+    localStorage.setItem(key, JSON.stringify({ view: '3d', angle: { theta: 1, phi: 0.8, zoom: 1, x: 0, z: 0 } })); editor._render(); await wait(50);
+    const row = () => editor.querySelector('.sh-startm [data-seg=view_pc]')?.parentNode;
+    const on = row()?.querySelector('[data-v=mine]')?.classList.contains('on'), txt = row()?.querySelector('.mv')?.textContent || '';
+    const cfgKept = !editor._config.my_view?.pc;
+    row().querySelector('[data-v=auto]').click(); await wait(50);
+    const gone = localStorage.getItem(key) === null, auto = row()?.querySelector('[data-v=auto]')?.classList.contains('on');
+    localStorage.removeItem(key); editor.setConfig(cfg0); editor._render(); await wait(50);
+    return (on && /Only this computer/.test(txt) && cfgKept && gone && auto) || JSON.stringify({ on, txt, cfgKept, gone, auto });
   }) === true);
   check('Look: the tip switch is "Hide the tip", off by default', await p.evaluate(() => { const i = editor.querySelector('ha-form input[name=hide_hint]'); return !!i && !i.checked && !editor.querySelector('ha-form input[name=hint]'); }));
   await p.evaluate(() => { const i = editor.querySelector('ha-form input[name=hide_hint]'); i.checked = true; i.dispatchEvent(new Event('change')); });

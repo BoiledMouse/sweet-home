@@ -6,10 +6,14 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ## Unreleased
 
 ### Fixed
+- Changing the walls setting in the card editor now redraws the 3D house straight away (no reload needed).
+- Media: the screen time Block button and the downloads Speed limit button only show when their switch is set (they showed with nothing set).
+- Card editor, Look → Start on: a My view saved for this computer only (📷 → Only this computer) now shows there as My view instead of Automatic; picking another choice forgets it.
 
 ### Changed
 
 ### Added
+- Cutaway walls: a new Walls choice in the card editor (Off / See-through / Cutaway). Cutaway drops the walls in front of the rooms low and keeps the back walls up, so you see into every room from any side.
 
 ## v0.6.83-beta.8 — 2026-12-16
 

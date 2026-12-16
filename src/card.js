@@ -64,9 +64,9 @@ export class SweetHomeCard extends HTMLElement {
   setConfig(config) {
     const prev = this._cfgJSON, prevHouse = this._houseJSON;
     this._config = cleanConfig(config); this._cfgJSON = JSON.stringify(this._config); // what can't be used is left out
-    // what the 3D view is built from: the house without the entity names given per room (names don't change the 3D view)
+    // what the 3D view is built from (the walls' look, `wall_fade`, too: changing it redraws the house): the house without the entity names given per room (names don't change the 3D view)
     const NAMES = ['names', 'light_names', 'lightNames', 'motion_names', 'motionNames'];
-    this._houseJSON = JSON.stringify([this._config.house ?? null, this._config.language ?? null], (k, v) => (NAMES.includes(k) ? undefined : v));
+    this._houseJSON = JSON.stringify([this._config.house ?? null, this._config.language ?? null, this._config.wall_fade ?? null], (k, v) => (NAMES.includes(k) ? undefined : v));
     setSmart(this._config.smart_icons !== false);
     this._applyLook();
     this._kiosk(); // kiosk mode: Home Assistant's bars hidden or shown for the new settings

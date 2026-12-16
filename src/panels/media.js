@@ -461,6 +461,7 @@ export class MediaPanels {
     const a = tv?.attributes || {};
     const pic = a.entity_picture;
     const toSec = s => { const m = /^(\d+):(\d+):(\d+)$/.exec(s || ''); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : null; };
+    const has = id => !!id && !!this.s(id); // a button only for an entity that is set and exists
     const used = toSec(this.v(M.ytTimer)), lim = toSec(this.v(M.ytLimit));
     const pct = used != null && lim ? clamp(used / lim * 100, 0, 100) : 0;
     const q = M.qbt;
@@ -483,10 +484,10 @@ export class MediaPanels {
         <div class="ytl" data-act="more" data-id="${M.ytTimer}" data-id2="${M.ytLimit}">${ic('mdi:youtube')}<span>${tr("Watched today")}</span><b>${esc(this.v(M.ytTimer) || '—')}</b></div>
         <div class="bar"><i style="width:${pct}%;background:${pct > 90 ? '#f43f5e' : pct > 70 ? '#fbbf24' : '#f472b6'}"></i></div>
         <div class="picks col">${this.pickChip(M.ytSelect, 'select', 'Daily limit', 'mdi:timer-sand')}</div>
-        <div class="tiles two">
-          <button class="tile ${this.on(M.ytBlock) ? 'on red' : ''}" data-act="toggle" data-id="${M.ytBlock}">${ic('mdi:cancel')}<span>${tr("Block")}</span></button>
-          ${M.ytForce ? `<button class="tile ${this.on(M.ytForce) ? 'on' : ''}" data-act="toggle" data-id="${M.ytForce}">${ic('mdi:lock-open-variant')}<span>${tr("Force Unblock")}</span></button>` : ''}
-        </div>
+        ${!(has(M.ytBlock) || has(M.ytForce)) ? '' : `<div class="tiles two">
+          ${has(M.ytBlock) ? `<button class="tile ${this.on(M.ytBlock) ? 'on red' : ''}" data-act="toggle" data-id="${M.ytBlock}">${ic('mdi:cancel')}<span>${tr("Block")}</span></button>` : ''}
+          ${has(M.ytForce) ? `<button class="tile ${this.on(M.ytForce) ? 'on' : ''}" data-act="toggle" data-id="${M.ytForce}">${ic('mdi:lock-open-variant')}<span>${tr("Force Unblock")}</span></button>` : ''}
+        </div>`}
       </div>`}
 `;
   }
@@ -790,7 +791,7 @@ export class MediaPanels {
         <div data-act="more" data-id="${Q.down}" class="${down > 0.05 ? 'act' : ''}">${ic('mdi:arrow-down-bold')}<b>${down.toFixed(1)}<small>MB/s</small></b><span>${tr("Download")}</span></div>
         <div data-act="more" data-id="${Q.up}" class="${up > 0.05 ? 'act up' : ''}">${ic('mdi:arrow-up-bold')}<b>${up.toFixed(1)}<small>MB/s</small></b><span>${tr("Upload")}</span></div>
         <div data-act="info" data-kind="torrents" data-id="${Q.active}" role="button" aria-label="${tr('Torrents')}">${ic(err ? 'mdi:alert-circle' : 'mdi:magnet')}<b>${esc(nAct ?? '—')}<small>/ ${esc(nAll ?? '—')}</small></b><span>${err ? tr('{0} errored', err) : tr('Active torrents')}</span></div>
-        <button class="${alt ? 'on' : ''}" data-act="toggle" data-id="${Q.alt}">${ic(alt ? 'mdi:speedometer-slow' : 'mdi:speedometer')}<b>${alt ? tr("Slow") : tr("Full")}</b><span>${tr("Speed limit")}</span></button>
+        ${!(Q.alt && this.s(Q.alt)) ? '' : `<button class="${alt ? 'on' : ''}" data-act="toggle" data-id="${Q.alt}">${ic(alt ? 'mdi:speedometer-slow' : 'mdi:speedometer')}<b>${alt ? tr("Slow") : tr("Full")}</b><span>${tr("Speed limit")}</span></button>`}
       </div>`}
       ${queue.length ? `<div class="dsec">${tr('Download queue')} · ${[sq ? 'Sonarr' : '', rq ? 'Radarr' : ''].filter(Boolean).join(' &amp; ')}</div><div class="mq">${queue.join('')}</div>` : ''}
       ${disks.length ? `<div class="dsec">${tr("Storage")}</div><div class="mdks">${disks.join('')}</div>` : ''}`;
