@@ -811,7 +811,9 @@ try {
   }
   { // door_flash: false: an open door is shown open without the red pulse (default: it pulses)
     const r = await p.evaluate(async () => {
-      const D = card._three.doors.find(x => x.d.id); if (!D) return { none: true };
+      // the test before put the house back, which builds a new 3D view: wait for it (a slow machine takes longer)
+      for (let i = 0; i < 100 && !card._three?.doors; i++) await new Promise(res => setTimeout(res, 100));
+      const D = card._three?.doors.find(x => x.d.id); if (!D) return { none: true, three: !!card._three };
       const h = window.hassObj, id = D.d.id, was = h.states[id]; h.states[id] = { ...(was || { entity_id: id, attributes: {} }), state: 'on' }; card.hass = { ...h, states: { ...h.states } };
       let mx = 0; for (let i = 0; i < 20; i++) { await new Promise(res => setTimeout(res, 100)); mx = Math.max(mx, D.mat.emissiveIntensity); }
       const c0 = card._config; card._config = { ...c0, door_flash: false };
