@@ -277,7 +277,7 @@ Each 3D view uses the device's graphics. One or two on a dashboard is fine; it p
 | `kiosk` | Kiosk mode: hides Home Assistant's top bar and/or sidebar around the card, for a wall tablet. `true` (everyone), `non_admins` (everyone but the admins), or settings per person, described [below](#kiosk-mode). Card editor: Look & access → Kiosk mode. |
 | `card_order` | The order of the cards on each tab, e.g. `system: [zigbee, alerts, devices]` (named cards first, the rest after them as usual). Tabs and cards: `home` (`glance`, `modes`), `calendar` (`calendar`, `todo`), `security` (`security`, `cams`), `energy` (`energy`, `ehist`), `car` (`vehicle`, `car`, `cartrip`), `water` (`water`, `irrigation`), `media` (`media`, `music`, `mserver`, `tvlight`), `system` (`alerts`, `zigbee`, `zblist`, `zbmap`, `lab`, `devices`). Card editor: Tabs & panels → the tab's Card order |
 | `default_view` | where the 3D view starts, per kind of device: `{phone: top, tablet: top, pc: 3d}` (`top` = floor plan from above, `3d` = angled view; not set: 3D on a computer, the floor plan on phones and tablets) |
-| `default_angle` | the 3D view's start angle, per kind of device: `{phone: {theta, phi, zoom, x, z}, pc: …}`. Saved with **Save 3D angle** in Card editor → Look → 3D house → Start on (the preview's current angle) or from the card (below), not typed; ✕ there forgets it. Not set: automatic |
+| `my_view` | **My view**, per kind of device: `{phone: {view: 3d, floor: 0, angle: {…}}, …}`. Saved from the card (below), not typed; Look → Start on shows it as *My view*, and picking another choice there forgets it |
 | `default_floor` | the floor shown first, per kind of device: `{phone: 0, tablet: 1, pc: 0}` (the floor's level; not set: the ground floor) |
 | `names` | Names for this dashboard only, for any entity: `{sensor.ev_power: Car charging}`. They replace the entity's name on every panel of the card (Home Assistant is not changed). Room names (`names` inside a room) work the same way. |
 | `modes` | Mode buttons on the Home tab, under At a glance (`entity_id` or `{entity, name, icon}`): switches, helpers, lights and automations light up while on; scenes, scripts and buttons run with one tap. Pick them in the card editor: Tabs & panels → Modes. |
@@ -290,10 +290,10 @@ Each 3D view uses the device's graphics. One or two on a dashboard is fine; it p
 | `house` | The 3D model, described below |
 | `panels` | The panels, described below. `panels.<name>: false` hides one. |
 
-One phone or tablet can start differently from the rest: long press a floor button on that device (again: back to the
-dashboard's). Long press the floor plan / 3D button for the **Start view** sheet: open on the floor plan or the 3D view,
-and save the 3D view's current angle (turn and zoom it first) on this device only, or, for admins, for all phones, all
-tablets or all computers (`default_angle`). This device's own choices are kept by that browser and win over the config's.
+**My view.** To make the 3D view open the way you like: tap **Edit** on the dashboard, set the 3D view up (floor plan or
+3D, the floor, the angle and zoom; zoomed onto one room, it opens on that room), then tap the 📷 button in its header and
+**Save what I see**. *Only this phone* (the default; kept by that browser, and it wins) or, for admins, *All phones* (or
+tablets, computers: `my_view`). **Back to automatic** in the same sheet forgets it.
 
 ### `house`
 

@@ -11,6 +11,7 @@
 import { configEntities, brokenEntities } from './repairs.js';
 import { CAR_MODELS } from './car.js';
 import { xmasMode } from './christmas.js';
+import { myViewOk, angleOk } from './myview.js';
 import { t, setLang, isRTL } from './i18n.js';
 import { ZB_VIEWS, ZB_ALERTS, ZB_LQI_MIN } from './zigbee.js';
 import { kioskConfig, kioskStore, kioskPageEnv, kioskHidesAdmins, KIOSK_DEVICES, KIOSK_TOGGLE } from './kiosk.js';
@@ -467,9 +468,8 @@ class SweetHomeCardEditor extends HTMLElement {
       .sh-startm{padding:10px 0;border-bottom:1px dashed var(--divider-color);display:flex;flex-direction:column;gap:8px}
       .sh-startm .h{display:flex;flex-direction:column;font-size:14px}.sh-startm .h small{font-size:12px;color:var(--secondary-text-color)}
       .sh-startm .r{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.sh-startm .d{flex:1 1 110px;display:flex;align-items:center;gap:6px;font-size:14px}.sh-startm .d ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
-      .sh-startm .angs{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}.sh-startm .ang.on{border-color:var(--primary-color);color:var(--primary-color)}
-      .sh-startm .tip,.sh-startm .angmsg{font-size:12px;color:var(--secondary-text-color)}.sh-startm .angmsg{color:var(--warning-color,#f59e0b)}.sh-startm .angmsg:empty{display:none}
-      .sh-startm .ang{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--primary-text-color);font:inherit;font-size:13px;cursor:pointer}.sh-startm .ang ha-icon{--mdc-icon-size:16px;color:var(--secondary-text-color)}
+      .sh-startm .mv{flex-basis:100%;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--secondary-text-color);padding-inline-start:24px}.sh-startm .mv ha-icon{--mdc-icon-size:16px}
+      .sh-startm .sh-seg button.off{opacity:.4;cursor:default}
       .sh-startm select{min-height:36px;border-radius:10px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--primary-text-color);font:inherit;font-size:13px;padding:0 8px}
       @media (prefers-reduced-motion:reduce){.sh-sec>summary>.chev{transition:none}}
       .sh-search{display:flex;align-items:center;gap:8px;border:1px solid var(--divider-color);border-radius:12px;padding:0 10px;margin-bottom:10px}
@@ -2660,7 +2660,9 @@ class SweetHomeCardEditor extends HTMLElement {
     }
     const data = { view_only: voMode, view_users: voMode === 'users' ? arr(C.view_only) : [], view_lock_tabs: arr(C.view_lock_tabs), view_lock_cards: arr(C.view_lock_cards), view_lock_entities: arr(C.view_lock_entities), view_allow_entities: arr(C.view_allow_entities), view_pin: C.view_pin != null ? String(C.view_pin) : '', view_pin_seconds: Number(C.view_pin_seconds) || 30, view_pin_close_seconds: Number(C.view_pin_close_seconds) || 15,
       kiosk: kOn ? 'on' : '', kiosk_admins: K.admins, kiosk_others: K.others, kiosk_people: Object.keys(K.users), kiosk_people_hide: Object.values(K.users)[0] || 'both', kiosk_devices: K.devices.length ? K.devices : KIOSK_DEVICES, kiosk_entity: K.entity, kiosk_tile: K.tile, view_modes: arr(C.view_modes ?? VIEW_MODES), header_chips: arr(C.header_chips ?? HEADER_CHIPS), phone_badges: arr(C.phone_badges ?? PHONE_BADGES_DEFAULT), title: C.title || '', weather: C.weather || '', language: C.language || '', start_tab: C.start_tab || 'home', tab_labels: tabLabels(C.tab_labels), tab_badge: tabBadge(C.tab_badge), type: H.type === 'gltf' ? 'gltf' : 'floorplan', url: H.url || '', wall_height: H.wall_height ?? 1.35, auto_furniture: !!H.auto_furniture, hide_hint: C.hint === false, fit_view: C.fit_view === true, label_fade: C.label_fade === true, room_backdrop: C.room_backdrop !== false, smart_icons: C.smart_icons !== false, height: Number(C.height) || 0, room: C.room || '', appearance: C.appearance || 'dark', theme: ['terracotta', 'winter', 'frieren'].includes(C.theme) ? C.theme : 'classic', christmas: xmasMode(C.christmas) || 'off' };
-    for (const d of ['phone', 'tablet', 'pc']) { data['angle_' + d] = C.default_angle?.[d] ? 'saved' : 'auto'; data['view_' + d] = C.default_view?.[d] || 'auto'; data['floor_' + d] = C.default_floor?.[d] != null ? String(C.default_floor[d]) : 'auto'; }
+    for (const d of ['phone', 'tablet', 'pc']) { // My view (saved on the card: edit mode → 📷 → Save what I see) shows as the fourth choice
+      const mv = myViewOk(C.my_view?.[d]) || (angleOk(C.default_angle?.[d]) ? myViewOk({ view: '3d', floor: C.default_floor?.[d], angle: C.default_angle[d] }) : null);
+      data['my_' + d] = mv; data['view_' + d] = mv ? 'mine' : C.default_view?.[d] || 'auto'; data['floor_' + d] = C.default_floor?.[d] != null ? String(C.default_floor[d]) : 'auto'; }
     // the floors to choose from: the ones the house has (Home Assistant floors, or the rooms' own levels)
     let floors = []; try { floors = buildModel(this._config, this._hass).levels || []; } catch (e) { /* not ready */ }
     body.innerHTML = '';
@@ -2767,19 +2769,18 @@ class SweetHomeCardEditor extends HTMLElement {
       if (v.smart_icons === false) C.smart_icons = false; else delete C.smart_icons; // off = the icons set in Home Assistant
       // where the 3D view starts, per kind of device (only what is picked is kept)
       for (const [key, pre, num] of [['default_view', 'view_', false], ['default_floor', 'floor_', true]]) {
-        const o = {}; for (const d of ['phone', 'tablet', 'pc']) { const x = v[pre + d]; if (x != null && x !== '' && x !== 'auto') o[d] = num ? Number(x) : x; }
+        const o = {}; for (const d of ['phone', 'tablet', 'pc']) { const x = v[pre + d]; if (x != null && x !== '' && x !== 'auto' && x !== 'mine' && v['view_' + d] !== 'mine') o[d] = num ? Number(x) : x; }
         if (Object.keys(o).length) C[key] = o; else delete C[key];
       }
-      // the 3D angle per kind of device: saved here from the preview (Save 3D angle) or on the card (long press on its 3D button)
-      for (const d of ['phone', 'tablet', 'pc']) { const x = v['angle_' + d]; if (x && typeof x === 'object') (C.default_angle ||= {})[d] = x; else if (x === 'auto' && C.default_angle) delete C.default_angle[d]; }
-      if (C.default_angle && !Object.keys(C.default_angle).length) delete C.default_angle;
+      // My view: kept while it is picked (it is saved on the card); another choice forgets it (and the betas' default_angle)
+      for (const k of ['my_view', 'default_angle']) if (C[k]) { for (const d of ['phone', 'tablet', 'pc']) if (v['view_' + d] !== 'mine') delete C[k][d]; if (!Object.keys(C[k]).length) delete C[k]; }
       if (!Object.keys(H).length) delete C.house;
       this._emit(typing);
       if (was !== H.type) this._render();
     };
     const labels = { type: 'The 3D house comes from', appearance: 'Appearance', theme: 'Theme', language: 'Language', christmas: 'Christmas decorations', tab_labels: 'Tab bar labels', tab_badge: 'Tab counters', height: 'Height of the 3D view (empty: 420 px; in a sections view, the card’s size is used)', room: 'Zoom on one room (its floor buttons are hidden; closing its pop-up comes back to it)', url: '3D file URL (e.g. /local/home.glb)', wall_height: 'Wall height', auto_furniture: 'Add furniture automatically to rooms without their own (bedrooms, kitchen, living room…)', fit_view: 'Fill the window: zoom the 3D view so the floor shown fills it (the house is turned to match the window’s shape). Off: the whole plan, as before', label_fade: 'Fade crowded room labels: a label that overlaps a more important one (the selected room, motion, lights on, a bigger room) fades back; hover or tap brings it up. Off: every label as it is', header_chips: 'Header chips', view_modes: 'Modes on the 3D view', phone_badges: 'Phones: room labels show while', view_only: 'View only (look, don’t control)', view_users: 'People who only view', view_allow: 'They can still control', view_lock_tabs: 'Lock whole tabs', view_lock_cards: 'Lock whole cards', view_lock_entities: 'Always locked devices (on every tab and card)', view_allow_entities: 'Always allowed devices (even in a locked tab or card)', view_pin: 'PIN to unlock the locked controls (digits; empty: no unlocking)', view_pin_seconds: 'Stays unlocked for (seconds after the last tap)', view_pin_close_seconds: 'The PIN pad closes after (seconds without a key)', kiosk: 'Kiosk mode', kiosk_admins: 'For admins', kiosk_others: 'For everyone else', kiosk_people: 'People with their own setting', kiosk_people_hide: 'For them', kiosk_devices: 'Only on', kiosk_entity: 'Only while this is on (empty: always)', kiosk_tile: 'Show this switch in the Modes card (admins only): one tap turns kiosk mode off', hide_hint: 'Hide the “tap a room” tip', room_backdrop: 'Phones: blur the 3D view behind an open room (a tap outside closes it). Off: tap another room to switch to it', smart_icons: 'Automatic icons: pick icons from names (a fan, a heater, a guest mode…). Off: the icons set in Home Assistant', view_phone: 'Start view on phones', view_tablet: 'Start view on tablets', view_pc: 'Start view on computers', floor_phone: 'Start floor on phones', floor_tablet: 'Start floor on tablets', floor_pc: 'Start floor on computers' };
     const parts = this._lookSections(body, all, data, apply, labels, { voMode, kOn, floors });
-    { const h = document.createElement('div'); h.className = 'sh-hint'; parts.house.appendChild(h); h.textContent = t('One phone or tablet can start its own way: on that device, long press a floor button for its start floor (again: back to these settings), or the floor plan / 3D button for its start view and a saved 3D angle (on that device only, or for all phones, tablets or computers).'); }
+    { const h = document.createElement('div'); h.className = 'sh-hint'; parts.house.appendChild(h); h.textContent = t('To set My view: on the dashboard, tap Edit, set up the 3D view the way you want it (floor plan or 3D, floor, angle and zoom), then tap the camera button in its header and Save what I see. Only this phone (or tablet, computer) or all of them.'); }
     if (kOn) { // kiosk mode, in one panel: a warning when admins lose the bars too, the ways back, then who decides
       const env = kioskPageEnv(), box = document.createElement('div'); box.className = 'sh-knote';
       const ent = KC.entity && (this._hass?.states?.[KC.entity]?.attributes?.friendly_name || KC.entity);
@@ -2919,33 +2920,19 @@ class SweetHomeCardEditor extends HTMLElement {
   // the floor (a list). `set(key, value)` gets view_<device> / floor_<device>.
   _startMatrix(data, floors, set) {
     const box = document.createElement('div'); box.className = 'sh-startm';
-    const DEV = [['phone', 'Phones', 'mdi:cellphone'], ['tablet', 'Tablets', 'mdi:tablet'], ['pc', 'Computers', 'mdi:monitor']], V = [['auto', 'Automatic'], ['top', 'Floor plan'], ['3d', '3D']];
+    const DEV = [['phone', 'Phones', 'mdi:cellphone'], ['tablet', 'Tablets', 'mdi:tablet'], ['pc', 'Computers', 'mdi:monitor']], V = [['auto', 'Automatic'], ['top', 'Floor plan'], ['3d', '3D'], ['mine', 'My view']];
     const many = floors.length > 1, fl = [['auto', t('Ground floor')], ...floors.map(l => [String(l.level), l.name.startsWith('Floor ') ? t('Floor {0}', l.level) : l.name])];
+    const words = m => { const l = m.floor != null ? floors.find(x => x.level === m.floor) : null; return [m.view === 'top' ? t('Floor plan') : '3D', l ? (l.name.startsWith('Floor ') ? t('Floor {0}', l.level) : l.name) : null, m.angle ? t('saved angle') : null].filter(Boolean).join(' · '); };
     box.innerHTML = `<div class="h">${esc(t('Start on'))}<small>${esc(t(many ? 'The view and the floor the 3D view opens on, on each kind of device' : 'The view the 3D view opens on, on each kind of device'))}</small></div>`
-      + DEV.map(([d, n, ic]) => `<div class="r"><span class="d"><ha-icon icon="${ic}"></ha-icon>${esc(t(n))}</span>`
+      + DEV.map(([d, n, ic]) => { const mine = data['view_' + d] === 'mine', mv = data['my_' + d];
+        return `<div class="r"><span class="d"><ha-icon icon="${ic}"></ha-icon>${esc(t(n))}</span>`
         + `<div class="sh-seg" role="radiogroup" data-seg="view_${d}" aria-label="${esc(t('Start view on ' + { phone: 'phones', tablet: 'tablets', pc: 'computers' }[d]))}">`
-        + V.map(([v, l]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${data['view_' + d] === v}" class="${data['view_' + d] === v ? 'on' : ''}">${esc(t(l))}</button>`).join('') + '</div>'
-        + (many ? `<select data-floor="${d}" aria-label="${esc(t('Start floor'))}">${fl.map(([v, l]) => `<option value="${esc(v)}" ${String(data['floor_' + d]) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : '')
-        + `<div class="angs"><button type="button" class="ang" data-angsave="${d}" title="${esc(t('Save the preview’s 3D angle as the start on ' + { phone: 'phones', tablet: 'tablets', pc: 'computers' }[d]))}"><ha-icon icon="mdi:camera-plus-outline"></ha-icon>${esc(t(data['angle_' + d] === 'auto' ? 'Save 3D angle' : 'Save the angle again'))}</button>`
-        + (data['angle_' + d] !== 'auto' ? `<button type="button" class="ang on" data-angclear="${d}" title="${esc(t('Forget the saved 3D angle'))}"><ha-icon icon="mdi:camera-outline"></ha-icon>${esc(t('Saved 3D angle'))}<ha-icon icon="mdi:close"></ha-icon></button>` : '') + '</div></div>').join('')
-      + `<small class="tip">${esc(t('Save 3D angle: turn and zoom the 3D view in the preview the way you like (no room open), then tap it on a row. That kind of device opens the 3D view like that.'))}</small><small class="angmsg" role="status"></small>`;
-    box.querySelectorAll('[data-seg] button').forEach(b => b.addEventListener('click', e => { e.preventDefault(); const k = b.parentNode.dataset.seg; if (data[k] !== b.dataset.v) set(k, b.dataset.v); }));
+        + V.map(([v, l]) => { const off = v === 'mine' && !mv; return `<button type="button" role="radio" data-v="${v}" aria-checked="${data['view_' + d] === v}" class="${data['view_' + d] === v ? 'on' : ''}${off ? ' off' : ''}"${off ? ` disabled title="${esc(t('Not saved yet: see below'))}"` : ''}>${esc(t(l))}</button>`; }).join('') + '</div>'
+        + (many && !mine ? `<select data-floor="${d}" aria-label="${esc(t('Start floor'))}">${fl.map(([v, l]) => `<option value="${esc(v)}" ${String(data['floor_' + d]) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : '')
+        + (mine && mv ? `<div class="mv"><ha-icon icon="mdi:camera-outline"></ha-icon>${esc(words(mv))}</div>` : '') + '</div>'; }).join('');
+    box.querySelectorAll('[data-seg] button').forEach(b => b.addEventListener('click', e => { e.preventDefault(); const k = b.parentNode.dataset.seg; if (!b.disabled && data[k] !== b.dataset.v) set(k, b.dataset.v); }));
     box.querySelectorAll('select[data-floor]').forEach(s => s.addEventListener('change', () => set('floor_' + s.dataset.floor, s.value)));
-    box.querySelectorAll('[data-angclear]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); set('angle_' + b.dataset.angclear, 'auto'); }));
-    box.querySelectorAll('[data-angsave]').forEach(b => b.addEventListener('click', e => {
-      e.preventDefault(); const r = this._previewAngle();
-      if (r.A) { set('angle_' + b.dataset.angsave, r.A); return; }
-      box.querySelector('.angmsg').textContent = t(r.err === '3d' ? 'Show the 3D view in the preview first (not the floor plan, no room open), then turn it the way you like.' : 'The preview’s 3D view isn’t ready: wait for it to show, then try again.');
-    }));
     return box;
-  }
-  // the 3D angle the card's preview shows now (Save 3D angle): { A } or { err: '3d' | 'none' }
-  _previewAngle() {
-    const inDialog = el => { for (let n = el, i = 0; n && i < 80; i++) { if (/-dialog$|^dialog$|^hui-card-preview$/i.test(n.tagName || '')) return true; n = n.host || n.parentNode; } return false; };
-    const cards = [...(window.__sweetHomeCards || [])].filter(c => c.isConnected && c._three);
-    const c = cards.find(x => x._previewProp) || cards.find(inDialog) || (cards.length === 1 ? cards[0] : null);
-    if (!c) return { err: 'none' };
-    const A = c._three.angleNow?.(); return A ? { A } : { err: '3d' };
   }
   // a search box at the top of a step: `run(q)` gets the lower-case text typed ('' when cleared); it is kept across redraws
   _searchBox(body, place, run) {

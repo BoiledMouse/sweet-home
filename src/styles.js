@@ -709,6 +709,18 @@ main{scroll-margin-top:84px}
 .mrow.na{opacity:.6}.mrow.na b{color:var(--rose)}
 @media (pointer:coarse){.lrow,.mrow{min-height:48px;padding:12px 14px;font-size:13.5px}.dfold{min-height:44px}.lbl{padding:7px 11px;font-size:12.5px}.drawer .ibtn{min-width:44px;min-height:44px}.fb.big{width:32px;height:32px}}
 .dsec{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mu);margin:12px 0 6px}
+.svbtn{color:var(--amber);border-color:rgba(251,191,36,.55)}
+.svshot{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--panel2);border:1px solid var(--line)}
+.svshot img,.svshot i{width:84px;height:56px;border-radius:9px;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--panel);color:var(--mu)}
+.svshot b{display:block;font-size:13.5px}.svshot span{font-size:12.5px;color:var(--mu)}
+.svseg{display:flex;gap:4px;padding:3px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.svseg button{flex:1;padding:9px 6px;border-radius:9px;font-size:12.5px;color:var(--mu);cursor:pointer}
+.svseg button.on{background:color-mix(in srgb,var(--teal) 22%,transparent);color:var(--teal);font-weight:650}.svseg button:disabled{opacity:.4;cursor:default}
+.svsave{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:13px;border-radius:14px;background:var(--teal);color:#042f2a;font-weight:750;font-size:14.5px;cursor:pointer}
+.svsave ha-icon{color:#042f2a}.svsave:disabled{opacity:.45;cursor:default}
+.svback{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;padding:11px;border-radius:14px;border:1px solid var(--line);color:var(--mu);font-size:13px;cursor:pointer}
+.svback:disabled{opacity:.4;cursor:default}
+.svnow{margin-top:10px;font-size:12px;color:var(--mu);text-align:center}
 .lrow,.mrow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);margin-bottom:6px;font-size:12.5px;text-align:start;cursor:pointer}
 .lrow span,.mrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lrow b,.mrow b{font-size:11.5px;color:var(--mu);font-weight:600}
 .lrow ha-icon,.mrow ha-icon{color:var(--mu)}
