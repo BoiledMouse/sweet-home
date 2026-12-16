@@ -7,6 +7,14 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+### Changed
+
+### Added
+
+## v0.6.83-beta.1 — 2026-12-16
+
+### Fixed
+
 - View only: the car's Climate & comfort pop-up now asks for the PIN before it opens in a locked place, instead of opening and then asking at each control.
 - 3D view: a light strip or hanging light that changes colour while it stays on now fades to the new colour smoothly, instead of in jumps at the idle frame rate.
 
