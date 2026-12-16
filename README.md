@@ -584,6 +584,7 @@ listed below).
   title, artist and album, a progress bar to seek, previous / play / next, shuffle, repeat, volume and mute, source and
   sound mode, power, and **Browse library** to pick something to play from the player's own media library.
   - optional screen-time limits: `watch_timer` (watched today) and `watch_limit` (the daily limit), both as H:MM:SS, `limit_select` (a select to change the limit), `block_switch`, `unblock_switch` (Force Unblock). Pick them in the card editor under Tabs & panels → Media
+  - optional `buttons`: your own buttons on the Media card, `entity_id` or `{entity, name, icon}`. A switch, input_boolean, light or fan turns on / off and lights up while on; a button or input_button is pressed; a script or scene runs. Pick them in the card editor under Tabs & panels → Media, then give each one its name and icon there.
 - **media_server**: found from the Jellyfin, Plex, Sonarr, Radarr and qBittorrent integrations. Tap a movie or an episode
   in the Shows / Movies browser and it plays on your TV, with no setup: the card finds a TV whose source list has
   Jellyfin (Android TV, Google TV and Fire TV over the Android TV integration first, then Android TV Remote, webOS,

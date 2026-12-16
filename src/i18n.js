@@ -578,6 +578,9 @@ const AR = {
   'Off: every wall as it is': 'إيقاف: كل جدار كما هو',
   'See-through: the outer walls turned towards you fade': 'شفافة: تتلاشى الجدران الخارجية المواجهة لك',
   'Cutaway: the walls in front of the rooms drop low, the back walls stay up': 'مقطوعة: تنخفض الجدران الأمامية للغرف وتبقى الجدران الخلفية قائمة',
+  'Buttons': 'الأزرار',
+  'Buttons (switches turn on / off; buttons, scripts and scenes run)': 'الأزرار (المفاتيح تُشغَّل وتُطفأ؛ الأزرار والسكربتات والمشاهد تُنفَّذ)',
+  'Icon (empty: the entity’s icon)': 'الأيقونة (فارغ: أيقونة الكيان)',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -1155,6 +1158,9 @@ const FR = {
   'Off: every wall as it is': 'Désactivé : chaque mur tel quel',
   'See-through: the outer walls turned towards you fade': 'Transparents : les murs extérieurs tournés vers vous s’estompent',
   'Cutaway: the walls in front of the rooms drop low, the back walls stay up': 'En coupe : les murs devant les pièces s’abaissent, les murs du fond restent debout',
+  'Buttons': 'Boutons',
+  'Buttons (switches turn on / off; buttons, scripts and scenes run)': 'Boutons (les interrupteurs s’allument / s’éteignent ; boutons, scripts et scènes se lancent)',
+  'Icon (empty: the entity’s icon)': 'Icône (vide : celle de l’entité)',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';

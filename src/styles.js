@@ -906,6 +906,7 @@ ha-icon.pulse{animation:none;color:var(--teal)}
 .np.playing .eq i{animation:eq .9s ease-in-out infinite alternate}.np.playing .eq i:nth-child(2){animation-delay:-.3s}.np.playing .eq i:nth-child(3){animation-delay:-.6s}.np.playing .eq i:nth-child(4){animation-delay:-.15s}
 @keyframes eq{from{height:3px}to{height:14px}}
 .mctl{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:12px}
+.mbtns{margin:4px 0 10px} /* the Media card's own buttons (panels.media.buttons) */
 .yt{padding:10px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);margin-bottom:8px}
 .ytl{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:8px}.ytl ha-icon{color:#ef4444}.ytl span{flex:1;color:var(--mu)}
 .yt .bar{margin-bottom:10px}

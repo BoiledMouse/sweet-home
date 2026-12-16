@@ -1,7 +1,7 @@
 // Sweet Home — Media, Music and Media Server (Jellyfin, Plex, Sonarr, Radarr, qBittorrent), TV light.
 // Methods of the card (installed on SweetHomeCard.prototype in card.js): `this` is the card.
 import { t as tr } from '../i18n.js';
-import { E, tc, esc, ic, clamp, BAD, skl, skPill, pretty, bidi, ago } from '../core.js';
+import { E, tc, esc, ic, clamp, BAD, skl, skPill, pretty, bidi, ago, domIcon } from '../core.js';
 
 export class MediaPanels {
   // ---------- Jellyfin library browser ----------
@@ -455,6 +455,18 @@ export class MediaPanels {
     }).join('') || `<div class="mempty">${ic('mdi:sleep')}${tr(pick === 'active' ? 'Nothing is downloading or seeding right now.' : 'No torrents in qBittorrent.')}</div>`;
     return H(speeds || (T.all.length === 1 ? tr('1 torrent') : tr('{0} torrents', T.all.length))) + tabs + rows;
   }
+  // the Media card's own buttons (panels.media.buttons): a tile each, with the name and icon given in the editor (else the
+  // entity's). A switch, light or fan turns on / off (lit while on); a button is pressed; a script or scene runs.
+  _mediaButtons() {
+    const list = E.media.buttons.filter(b => this.s(b.id)); if (!list.length) return '';
+    return `<div class="tiles mbtns">${list.map(b => {
+      const st = this.s(b.id), d = b.id.split('.')[0], a = st.attributes;
+      const act = d === 'button' || d === 'input_button' ? 'press' : d === 'script' || d === 'scene' ? 'run' : 'toggle', on = act === 'toggle' && this.on(b.id);
+      const bad = act === 'toggle' ? BAD.includes(st.state) : st.state === 'unavailable'; // a button or scene never pressed reads "unknown": it still works
+      const icon = b.icon || a.icon || domIcon(d, st.state, a);
+      return `<button class="tile ${on ? 'on' : ''} ${bad ? 'na' : ''}" data-act="${act}" data-id="${b.id}">${ic(icon)}<span>${esc(b.name || tc(a.friendly_name || b.id))}</span></button>`;
+    }).join('')}</div>`;
+  }
   _rMedia() {
     const M = E.media; const tv = this.s(M.tv);
     const playing = tv?.state === 'playing';
@@ -480,6 +492,7 @@ export class MediaPanels {
       </div>
       ${a.volume_level != null ? this.slider(M.tv, 'vol', Math.max(1, Math.round(a.volume_level * 100)), '#f472b6') : ''}
       <div class="picks col">${this.pickChip(M.tv, 'source', 'Source', 'mdi:import')}</div>
+      ${this._mediaButtons()}
       ${!M.ytTimer ? '' : `<div class="yt">
         <div class="ytl" data-act="more" data-id="${M.ytTimer}" data-id2="${M.ytLimit}">${ic('mdi:youtube')}<span>${tr("Watched today")}</span><b>${esc(this.v(M.ytTimer) || '—')}</b></div>
         <div class="bar"><i style="width:${pct}%;background:${pct > 90 ? '#f43f5e' : pct > 70 ? '#fbbf24' : '#f472b6'}"></i></div>

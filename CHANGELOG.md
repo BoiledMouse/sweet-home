@@ -13,6 +13,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ### Changed
 
 ### Added
+- Media card: your own buttons (Tabs & panels → Media → Buttons), each with its own name and icon. A switch turns on / off and lights up while on; a button is pressed; a script or scene runs.
 - Cutaway walls: a new Walls choice in the card editor (Off / See-through / Cutaway). Cutaway drops the walls in front of the rooms low and keeps the back walls up, so you see into every room from any side.
 
 ## v0.6.83-beta.8 — 2026-12-16

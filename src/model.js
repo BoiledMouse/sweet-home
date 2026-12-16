@@ -1382,6 +1382,8 @@ export function buildModel(cfg = {}, hass) {
       tv: tvPlayer, shield: null, echoes: arr(media.speakers),
       ytTimer: media.watch_timer || null, ytLimit: media.watch_limit || null, ytSelect: media.limit_select || null,
       ytBlock: media.block_switch || null, ytForce: media.unblock_switch || null,
+      // buttons: `entity_id` or {entity, name, icon}: a switch turns on / off, a button is pressed, a script or scene runs
+      buttons: arr(media.buttons).map(b => (typeof b === 'string' ? { id: b } : { id: b?.entity || b?.id, name: b?.name || null, icon: b?.icon || null })).filter(b => b.id),
     },
     music: { players: musicPlayers },
     mserver,

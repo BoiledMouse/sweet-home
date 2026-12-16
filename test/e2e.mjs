@@ -429,6 +429,25 @@ try {
     card.setConfig(cfg0); delete h.states['sensor.yt_watched']; delete h.states['switch.yt_block']; card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
     return (out.none === '' && out.block === 'switch.yt_block' && out.gone === '') || JSON.stringify(out);
   }); check('media, screen time: no Block button without a block switch (or with one that does not exist)', r === true, r); }
+  { const r = await p.evaluate(async () => {
+    // Media, the card's own buttons: the name and icon given (else the entity's); a switch toggles (lit while on), a button
+    // is pressed, a script runs; one whose entity does not exist is not drawn
+    const h = window.hassObj, cfg0 = JSON.parse(JSON.stringify(card._config)), put = (id, state, a = {}) => { h.states[id] = { entity_id: id, state, attributes: a }; };
+    put('switch.tv_amp', 'on', { friendly_name: 'TV amp' }); put('button.tv_reboot', 'unknown', { friendly_name: 'Reboot TV' }); put('script.movie_mode', 'off', { friendly_name: 'Movie mode' });
+    card.setConfig({ ...cfg0, panels: { ...(cfg0.panels || {}), media: { ...(cfg0.panels?.media || {}), buttons: [{ entity: 'switch.tv_amp', name: 'Amplifier', icon: 'mdi:speaker' }, 'button.tv_reboot', 'script.movie_mode', 'switch.gone'] } } });
+    card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
+    const t = document.createElement('template'); t.innerHTML = card._rMedia();
+    const tiles = [...t.content.querySelectorAll('.mbtns .tile')].map(b => [b.dataset.act, b.dataset.id, b.textContent.trim(), b.querySelector('ha-icon')?.getAttribute('icon'), b.classList.contains('on')]);
+    const dim = t.content.querySelectorAll('.mbtns .tile.na').length; // a button never pressed reads "unknown": not greyed out
+    const want = JSON.stringify([['toggle', 'switch.tv_amp', 'Amplifier', 'mdi:speaker', true], ['press', 'button.tv_reboot', 'Reboot TV', tiles[1]?.[3], false], ['run', 'script.movie_mode', 'Movie Mode', tiles[2]?.[3], false]]);
+    // a tap on each: what Home Assistant is asked to do
+    const mbox = card.shadowRoot.querySelector('#media'); mbox.innerHTML = t.innerHTML; window.calls = [];
+    for (const b of mbox.querySelectorAll('.mbtns .tile')) { b.click(); await new Promise(r => setTimeout(r, 30)); }
+    const calls = JSON.stringify(window.calls.map(c => [c[0], c[1], c[2]?.entity_id]));
+    card.setConfig(cfg0); for (const id of ['switch.tv_amp', 'button.tv_reboot', 'script.movie_mode']) delete h.states[id]; card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
+    const okCalls = calls === JSON.stringify([['homeassistant', 'toggle', 'switch.tv_amp'], ['button', 'press', 'button.tv_reboot'], ['homeassistant', 'turn_on', 'script.movie_mode']]);
+    return (JSON.stringify(tiles) === want && tiles.every(x => x[3]) && okCalls && !dim) || JSON.stringify({ tiles, calls, dim });
+  }); check('media: the card\'s own buttons show with their name and icon; a switch toggles, a button is pressed, a script runs', r === true, r); }
   // ---- Jellyfin + JellyHA: Now Watching, clients and library from JellyHA; playing on the TV through the official integration
   // a shared setup: JellyHA's players and sensor, the official integration's phone app, a Shield (Android TV over ADB)
   const jfSetup = `(() => {
@@ -1667,6 +1686,23 @@ try {
     }
     return Object.values(out).every(v => v === true) || JSON.stringify(out);
   }); check('editor, Media: watched today, daily limit, limit picker, Block and Force Unblock are picked and saved', r === true, r); }
+  { const r = await p.evaluate(async () => {
+    // Media: buttons are picked in the editor, then each one gets its name and icon (kept when the list changes)
+    const wait = ms => new Promise(r => setTimeout(r, ms)); // the Media panel's own field (the People panel has a "buttons" field too)
+    const det = () => [...editor.querySelectorAll('details.sh-panel')].find(d => d.querySelector('input[name=watch_timer]')), inp = () => det()?.querySelector('ha-form input[name=buttons]'); if (!inp()) return 'no buttons field';
+    const M = () => editor._config.panels?.media;
+    inp().value = 'switch.kettle'; inp().dispatchEvent(new Event('change')); editor._render(); await wait(50);
+    const box = () => [...det().querySelectorAll('.sh-ed')].find(b => /^Buttons/.test(b.textContent.trim()) && b.textContent.includes('switch.kettle'));
+    if (!box()) return 'no Buttons box: ' + JSON.stringify(M());
+    const f = n => box().querySelector(`input[name=${n}]`);
+    f('name').value = 'Kettle'; f('name').dispatchEvent(new Event('change')); f('icon').value = 'mdi:kettle'; f('icon').dispatchEvent(new Event('change'));
+    const named = JSON.stringify(M().buttons);
+    inp().value = 'switch.kettle,script.movie'; inp().dispatchEvent(new Event('change')); const kept = JSON.stringify(M().buttons);
+    inp().value = ''; inp().dispatchEvent(new Event('change')); const cleared = M()?.buttons;
+    editor._render(); await wait(50);
+    return (named === JSON.stringify([{ entity: 'switch.kettle', name: 'Kettle', icon: 'mdi:kettle' }]) && kept === JSON.stringify([{ entity: 'switch.kettle', name: 'Kettle', icon: 'mdi:kettle' }, 'script.movie'])
+      && (cleared === undefined || (Array.isArray(cleared) && !cleared.length))) || JSON.stringify({ named, kept, cleared });
+  }); check('editor, Media: buttons are picked, each gets its own name and icon, and they stay when the list changes', r === true, r); }
   { const r = await p.evaluate(async () => {
     // TV light: a panel of its own: the backlight and its selectors; a selector written with its own name keeps it
     const det = () => [...editor.querySelectorAll('details.sh-panel')].find(d => d.querySelector('input[name=selects]'));
