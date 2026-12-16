@@ -978,6 +978,11 @@ export class SweetHomeCard extends HTMLElement {
     }
     switch (a) {
       case 'toggle': this.call('homeassistant', 'toggle', { entity_id: id }); break;
+      case 'roomlights': { // the whole room's lights at once
+        const r = ROOM[t.dataset.room], ids = (r?.lights || []).filter(l => this.s(l) && !['unavailable', 'unknown'].includes(this.v(l)));
+        if (ids.length) this.call('homeassistant', t.dataset.on === '1' ? 'turn_off' : 'turn_on', { entity_id: ids });
+        break;
+      }
       case 'posstop': { const d = id.split('.')[0]; this.call(d, `stop_${d}`, { entity_id: id }); break; } // a cover or valve stops where it is
       case 'color': this.call('light', 'turn_on', t.dataset.k ? { entity_id: id, color_temp_kelvin: Number(t.dataset.k) } : { entity_id: id, rgb_color: t.dataset.rgb.split(',').map(Number) }); break;
       case 'more': this.more(id); break;

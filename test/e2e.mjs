@@ -207,6 +207,21 @@ try {
     });
     check('a light\'s row takes the bulb\'s colour while it is on (rows of lights that are off stay plain)', r.tint && r.lc === 'rgb(255,170,90)' && !r.offTint, JSON.stringify(r));
   }
+  { // a room with two or more lights has an All on / All off switch by Lights in its pop-up; lights_switch: false hides it
+    const r = await p.evaluate(async () => {
+      const room = card._model.rooms.find(m => (m.lights || []).filter(l => card.s(l)).length > 1); if (!room) return { none: true };
+      const ids = room.lights.filter(l => card.s(l)), anyOn = ids.some(l => card.v(l) === 'on');
+      card._select(room.id); await new Promise(res => setTimeout(res, 300));
+      const btn = card.shadowRoot.querySelector('#drawer [data-act=roomlights]'); window.calls = [];
+      btn?.click(); await new Promise(res => setTimeout(res, 100));
+      const c = (window.calls || []).find(x => x[0] === 'homeassistant'), out = { btn: !!btn, svc: c?.[1], n: [].concat(c?.[2]?.entity_id || []).length, want: anyOn ? 'turn_off' : 'turn_on', ids: ids.length };
+      card._select(null);
+      const cfg = JSON.parse(JSON.stringify(card._config)), keep = JSON.stringify(card._config), rc = cfg.house.rooms.find(x => (x.area && x.area === room.area) || x.name === room.name);
+      if (rc) { rc.lights_switch = false; card.setConfig(cfg); await new Promise(res => setTimeout(res, 800)); card._select(card._model.rooms.find(m => m.name === room.name)?.id); await new Promise(res => setTimeout(res, 300)); out.hidden = !card.shadowRoot.querySelector('#drawer [data-act=roomlights]'); card._select(null); card.setConfig(JSON.parse(keep)); await new Promise(res => setTimeout(res, 800)); }
+      return out;
+    });
+    check('room pop-up: All on / All off switches every light in the room with one call; lights_switch: false hides it', r.btn && r.svc === r.want && r.n === r.ids && r.hidden === true, JSON.stringify(r));
+  }
   { // garden lights: a pedestal, a wall lantern and an uplight are drawn at their places, the uplight with a beam that lights up
     const r = await p.evaluate(async () => {
       const c = JSON.parse(JSON.stringify(card._config)), rc = c.house.rooms.find(x => x.area && card._model.rooms.find(m => m.area === x.area)?.lights?.length);
@@ -1258,6 +1273,9 @@ try {
     await p.evaluate(() => editor.querySelector('[data-label]').click()); const lblOff = (await room0()).label;
     await p.evaluate(() => editor.querySelector('[data-label]').click());
     check('…Label on the 3D view: a switch, off writes label: false, on removes it', lblOff === false && !('label' in (await room0())));
+    await p.evaluate(() => editor.querySelector('[data-rlsw]').click()); const lswOff = (await room0()).lights_switch;
+    await p.evaluate(() => editor.querySelector('[data-rlsw]').click());
+    check('…All-lights switch: off writes lights_switch: false, on removes it', lswOff === false && !('lights_switch' in (await room0())));
     await p.evaluate(() => editor.querySelector('[data-level="1"]').click());
     check('…Floor moves the room to another floor (and the editor follows it)', await p.evaluate(() => editor._config.house.rooms[0].level === 1 && editor._lvl === 1));
     await p.evaluate(k => { editor._config.house.rooms = JSON.parse(k); editor._goLevel(0); editor._sel = 0; editor._emit(); editor._render(); }, keep);

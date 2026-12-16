@@ -480,6 +480,13 @@ const AR = {
   'My view': 'عرضي', 'your angle and zoom': 'زاويتك وتكبيرك', 'saved angle': 'زاوية محفوظة', 'Saved: {0} will open like this': 'تم الحفظ: سيفتح {0} بهذا الشكل',
   'Not saved yet: see below': 'لم يُحفظ بعد: انظر أدناه',
   'To set My view: on the dashboard, tap Edit, set up the 3D view the way you want it (floor plan or 3D, floor, angle and zoom), then tap the camera button in its header and Save what I see. Only this phone (or tablet, computer) or all of them.': 'لضبط «عرضي»: في لوحة التحكم اضغط «تعديل»، واضبط العرض ثلاثي الأبعاد كما تريد (المخطط أو ثلاثي الأبعاد، الطابق، الزاوية والتكبير)، ثم اضغط زر الكاميرا في رأسه واختر «احفظ ما أراه». لهذا الهاتف (أو الجهاز اللوحي أو الحاسوب) فقط أو لجميعها.',
+  // the room pop-up's All on / All off switch
+  'All-lights switch': 'مفتاح كل الأضواء',
+  'A switch by Lights in the room’s pop-up turns every light in the room on or off (rooms with 2 or more lights)': 'مفتاح بجانب الأضواء في نافذة الغرفة يشغّل كل أضواء الغرفة أو يطفئها (للغرف التي فيها ضوءان أو أكثر)',
+  'All on': 'تشغيل الكل',
+  'All off': 'إطفاء الكل',
+  'Turn all on': 'تشغيل كل الأضواء',
+  'Turn all off': 'إطفاء كل الأضواء',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -959,6 +966,13 @@ const FR = {
   'My view': 'Ma vue', 'your angle and zoom': 'votre angle et zoom', 'saved angle': 'angle enregistré', 'Saved: {0} will open like this': 'Enregistré : {0} s’ouvrira ainsi',
   'Not saved yet: see below': 'Pas encore enregistrée : voir plus bas',
   'To set My view: on the dashboard, tap Edit, set up the 3D view the way you want it (floor plan or 3D, floor, angle and zoom), then tap the camera button in its header and Save what I see. Only this phone (or tablet, computer) or all of them.': 'Pour définir Ma vue : sur le tableau de bord, touchez Modifier, réglez la vue 3D comme vous le souhaitez (plan ou 3D, étage, angle et zoom), puis touchez le bouton appareil photo dans son en-tête et Enregistrer ce que je vois. Seulement ce téléphone (ou cette tablette, cet ordinateur) ou tous.',
+  // the room pop-up's All on / All off switch
+  'All-lights switch': 'Interrupteur de toutes les lumières',
+  'A switch by Lights in the room’s pop-up turns every light in the room on or off (rooms with 2 or more lights)': 'Un interrupteur à côté de Lumières, dans la fenêtre de la pièce, allume ou éteint toutes ses lumières (pièces avec 2 lumières ou plus)',
+  'All on': 'Tout allumer',
+  'All off': 'Tout éteindre',
+  'Turn all on': 'Allumer toutes les lumières',
+  'Turn all off': 'Éteindre toutes les lumières',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';

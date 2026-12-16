@@ -374,6 +374,8 @@ shifted so that it starts at 0.
   label: false                           # no label on the 3D view (it shows only while the room is selected;
                                          # card editor: room → Label on the 3D view). Labels that overlap a more
                                          # important one (selected, motion, lit, bigger room) fade back on their own
+  lights_switch: false                   # no All on / All off switch by Lights in the room's pop-up (shown for
+                                         # rooms with 2 or more lights; card editor: room → All-lights switch)
 ```
 
 ### Furniture
