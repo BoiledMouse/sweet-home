@@ -8,6 +8,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ### Fixed
 
 - Energy: the grid and solar statistics are only asked for the meters that are set. With no grid export (or solar) meter set, the card no longer asks Home Assistant for a missing statistic id on every refresh, which Home Assistant rejects with an error; with no meter set at all, it doesn't ask.
+- 3D view: a sofa's cushion colour, when one is picked, is drawn as picked. A picked cushion colour close to the frame's was lightened like the default one, so an all-orange sofa showed pale seats under orange pillows; only an unpicked cushion colour is lightened now.
 
 ### Changed
 
