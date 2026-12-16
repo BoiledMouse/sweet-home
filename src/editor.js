@@ -2137,6 +2137,16 @@ class SweetHomeCardEditor extends HTMLElement {
     slot.appendChild(head);
     head.querySelector('[data-deld]').addEventListener('click', () => { this._delDoorItem(); this._emit(); this._render(); });
     if (it.k !== 'badge') slot.appendChild(this._widthRow(it));
+    if (it.k === 'window') { // how low the glass starts (the 3D walls are cut away at the wall height)
+      const w = H.windows[it.i], wh = Number(H.wall_height) || 1.35;
+      slot.appendChild(this._form([{ name: 'sill', selector: { number: { min: 0, max: Math.round((wh - 0.15) * 100) / 100, step: 0.05, mode: 'slider', unit_of_measurement: 'm' } } }],
+        { sill: Number.isFinite(Number(w[5])) && w[5] !== null && w[5] !== '' ? Number(w[5]) : 0.75 }, v => {
+          const s = Math.round(Number(v.sill) * 100) / 100;
+          if (!Number.isFinite(s) || Math.abs(s - 0.75) < 0.001) w.length = Math.min(w.length, 5);
+          else { if (w.length < 5) w[4] = this._lvl; w[5] = s; } // the sill is the 6th item: a level goes in first
+          this._emit();
+        }, { sill: 'Bottom of the glass, above the floor (0 = a floor-length window; usual 0.75 m)' }));
+    }
     if (it.k === 'door') {
       const d = H.doors[it.i], gd = !d.gate && !!d.garage;
       slot.appendChild(this._form([

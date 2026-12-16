@@ -1206,6 +1206,20 @@ try {
     const i = editor.querySelector('[data-dw]'); if (!i) return false; i.value = '1.4'; i.dispatchEvent(new Event('change'));
     return JSON.stringify(editor._config.house.doors.at(-1)) === '{"from":[1,5],"to":[2.4,5]}';
   }));
+  { // a window's "Bottom of the glass": a slider (0.75 m by default) that writes the window's 6th item, and drops it at 0.75
+    const had = await p.evaluate(() => Array.isArray(editor._config.house.windows) ? editor._config.house.windows.length : null);
+    await p.evaluate(() => { editor._dtool = 'window'; editor._dsel = null; editor._render(); }); // nothing selected, so the drag draws
+    await drag([1.5, 1], [2.5, 1]);
+    const r = await p.evaluate(async () => {
+      const W = editor._config.house.windows, w = () => editor._config.house.windows.at(-1), inp = () => editor.querySelector('ha-form input[name=sill]');
+      const out = { added: Array.isArray(W) && !!w(), def: inp()?.value };
+      if (inp()) { const i = inp(); i.value = '0.2'; i.dispatchEvent(new Event('change')); out.low = w()[5]; out.len = w().length; }
+      if (inp()) { const i = inp(); i.value = '0.75'; i.dispatchEvent(new Event('change')); out.back = w().length; }
+      return out;
+    });
+    await p.evaluate(had => { const H = editor._config.house; if (Array.isArray(H.windows) && H.windows.length > (had || 0)) H.windows.pop(); if (had === null) delete H.windows; editor._dsel = null; editor._emit(); editor._render(); }, had);
+    check('a window\'s Bottom of the glass: 0.75 m by default; a new value is its 6th item (after the level); 0.75 drops it again', r.added && Number(r.def) === 0.75 && r.low === 0.2 && r.len === 6 && r.back <= 5, JSON.stringify(r));
+  }
   await p.evaluate(() => { editor._dtool = 'gate'; editor._render(); });
   await drag([1.5, 1], [2.5, 1]);
   check('the Gate tool adds a gate, shown as a Gate with a height', await p.evaluate(() => { const d = editor._config.house.doors.at(-1);

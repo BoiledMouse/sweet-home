@@ -666,9 +666,10 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
         add(glassMat, x1, z1, x2, z2, 0.18, 0.72, 0.03, false);
         add(frameMat, x1, z1, x2, z2, 0.9, 0.05, 0.07, false);
       } else if (type === 'win') {
-        add(wallMat, x1, z1, x2, z2, 0, 0.75, t);
-        add(frameMat, x1, z1, x2, z2, 0.75, 0.04, t + 0.02);
-        add(glassMat, x1, z1, x2, z2, 0.79, WALL_H - 0.79, 0.04, false);
+        const sill = Math.min(WALL_H - 0.15, o?.sill ?? 0.75); // each window's own sill (0: down to the floor)
+        if (sill > 0.02) add(wallMat, x1, z1, x2, z2, 0, sill, t);
+        add(frameMat, x1, z1, x2, z2, sill, 0.04, t + 0.02);
+        add(glassMat, x1, z1, x2, z2, sill + 0.04, WALL_H - sill - 0.04, 0.04, false);
         add(capMat, x1, z1, x2, z2, WALL_H, 0.04, t);
       } else {
         const h = o?.h ? Math.min(WALL_H, o.h) : WALL_H;

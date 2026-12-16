@@ -23,6 +23,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ### Changed
 - Start view, made simpler: one **📷 button** in the 3D view's header, shown while the dashboard is being edited, opens the Start view sheet. **Save what I see** keeps what the 3D view shows (floor plan or 3D, the floor, the angle and zoom) for *Only this phone* (the default) or *All phones* (tablets, computers). Look → Start on shows it as **My view**; another choice there forgets it. This replaces the Save 3D angle buttons in the editor and holding the floor plan / 3D / floor buttons; an angle saved with the betas carries on as My view.
 - Room pop-ups: a room with two or more lights has an All on / All off switch next to its Lights heading. With any light on it turns them all off, otherwise all on, in one call. `lights_switch: false` on a room hides it (card editor: the room's "All-lights switch").
+- Windows: each window can have its own sill, the height where the glass starts, as a 6th item of its `windows` entry (`[x1, z1, x2, z2, level, sill]`, default 0.75 m; 0 makes a floor-length window). In the card editor: Doors & windows → tap a window → "Bottom of the glass".
 
 ## v0.6.83-beta.4 — 2026-12-16
 
