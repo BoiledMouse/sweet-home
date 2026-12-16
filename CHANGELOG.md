@@ -8,6 +8,12 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ### Fixed
 
 ### Changed
+
+### Added
+
+## v0.6.83-beta.3 — 2026-12-16
+
+### Changed
 - 3D view, "Fill the window" (`fit_view`): the house now fills more of the window and adapts to its shape: on a tall phone screen a wide house is turned so its long side runs up the screen and seen a little more from above, a long house in a wide window is turned side-on, and with a single floor the space kept for floor buttons is used too.
 
 ### Added
