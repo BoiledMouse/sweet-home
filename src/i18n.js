@@ -82,7 +82,7 @@ const AR = {
   'Exact spot on the plan': 'نقطة محددة على المخطط', 'Exact spots on the plan': 'نقاط محددة على المخطط', 'Edit on the plan': 'تعديل على المخطط', 'Editing on the plan': 'جارٍ التعديل على المخطط',
   'Tap the plan where {0} hangs, or drag it.': 'اضغط على المخطط حيث يتدلّى {0}، أو اسحبه.', 'Tap the plan to add a spot of {0}, drag a spot to move it, tap it again to remove it.': 'اضغط على المخطط لإضافة سبوت إلى {0}، واسحب السبوت لنقله، واضغط عليه مرة أخرى لحذفه.',
   'Outside {0}: put it inside the room.': 'خارج {0}: ضعه داخل الغرفة.', 'Too close to {0}.': 'قريب جدًا من {0}.', 'Too close to another spot.': 'قريب جدًا من سبوت آخر.',
-  'One phone or tablet can have its own start view or floor: on that device, long press a floor button (or the floor plan / 3D button) in the 3D view. Long press it again to follow these settings.': 'يمكن لهاتف أو جهاز لوحي واحد أن يبدأ بعرض أو طابق خاص به: على ذلك الجهاز، اضغط مطوّلًا على زر طابق (أو زر المخطط / ثلاثي الأبعاد) في العرض ثلاثي الأبعاد. اضغط مطوّلًا مرة أخرى للعودة إلى هذه الإعدادات.',
+  'One phone or tablet can start its own way: on that device, long press a floor button for its start floor (again: back to these settings), or the floor plan / 3D button for its start view and a saved 3D angle (on that device only, or for all phones, tablets or computers).': 'يمكن لهاتف أو جهاز لوحي واحد أن يبدأ بطريقته الخاصة: على ذلك الجهاز، اضغط مطوّلًا على زر طابق لاختيار طابق البداية (ومرة أخرى للعودة إلى هذه الإعدادات)، أو على زر المخطط / العرض ثلاثي الأبعاد لاختيار عرض البداية وحفظ زاوية العرض (على ذلك الجهاز فقط، أو لكل الهواتف أو الأجهزة اللوحية أو الحواسيب).',
   'Admins are hidden too.': 'الأشرطة مخفية عن المسؤولين أيضًا.',
   'On the Home Assistant app, the only ways back are holding the 3D view’s title or turning off {0}.': 'في تطبيق Home Assistant، الطريقتان الوحيدتان للعودة هما الضغط المطوّل على عنوان العرض ثلاثي الأبعاد أو إيقاف {0}.',
   'On the Home Assistant app, the only way back is holding the 3D view’s title. Safer: create a helper below, so one tap in the Modes card turns kiosk mode off.': 'في تطبيق Home Assistant، الطريقة الوحيدة للعودة هي الضغط المطوّل على عنوان العرض ثلاثي الأبعاد. الأكثر أمانًا: أنشئ مساعدًا أدناه، ليوقف ضغطةٌ واحدة في بطاقة الأوضاع وضع الكشك.',
@@ -483,7 +483,6 @@ const AR = {
   'This angle is now the start on this device': 'أصبحت هذه الزاوية هي البداية على هذا الجهاز', 'This angle is now the start on all {0}': 'أصبحت هذه الزاوية هي البداية على كل {0}',
   'The angle for all {0} is forgotten': 'أُلغيت الزاوية المحفوظة لكل {0}', 'long press: start view and 3D angle': 'ضغطة مطوّلة: عرض البداية وزاوية العرض',
   'Forget the saved 3D angle': 'إلغاء زاوية العرض المحفوظة', 'Saved 3D angle': 'زاوية محفوظة',
-  '3D angle: turn the 3D view the way you like, then long press its 3D button to save that angle for this kind of device.': 'زاوية العرض: أدِر العرض ثلاثي الأبعاد كما تحب، ثم اضغط مطوّلًا على زر العرض ثلاثي الأبعاد لحفظ هذه الزاوية لهذا النوع من الأجهزة.',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -562,7 +561,7 @@ const FR = {
   'Exact spot on the plan': 'Point précis sur le plan', 'Exact spots on the plan': 'Points précis sur le plan', 'Edit on the plan': 'Modifier sur le plan', 'Editing on the plan': 'Modification sur le plan',
   'Tap the plan where {0} hangs, or drag it.': 'Touchez le plan là où {0} est suspendu, ou faites-le glisser.', 'Tap the plan to add a spot of {0}, drag a spot to move it, tap it again to remove it.': 'Touchez le plan pour ajouter un spot à {0}, faites glisser un spot pour le déplacer, touchez-le à nouveau pour le retirer.',
   'Outside {0}: put it inside the room.': 'Hors de {0} : placez-le dans la pièce.', 'Too close to {0}.': 'Trop près de {0}.', 'Too close to another spot.': 'Trop près d’un autre spot.',
-  'One phone or tablet can have its own start view or floor: on that device, long press a floor button (or the floor plan / 3D button) in the 3D view. Long press it again to follow these settings.': 'Un téléphone ou une tablette peut avoir sa propre vue ou son propre étage de départ : sur cet appareil, appuyez longuement sur un bouton d’étage (ou le bouton plan / 3D) dans la vue 3D. Appuyez longuement à nouveau pour suivre ces réglages.',
+  'One phone or tablet can start its own way: on that device, long press a floor button for its start floor (again: back to these settings), or the floor plan / 3D button for its start view and a saved 3D angle (on that device only, or for all phones, tablets or computers).': 'Un téléphone ou une tablette peut démarrer à sa façon : sur cet appareil, appuyez longuement sur un bouton d’étage pour son étage de départ (à nouveau : retour à ces réglages), ou sur le bouton plan / 3D pour sa vue de départ et un angle 3D enregistré (sur cet appareil seulement, ou pour tous les téléphones, tablettes ou ordinateurs).',
   'Admins are hidden too.': 'Les barres sont aussi masquées pour les administrateurs.',
   'On the Home Assistant app, the only ways back are holding the 3D view’s title or turning off {0}.': 'Dans l’application Home Assistant, les seuls moyens de revenir sont d’appuyer longuement sur le titre de la vue 3D ou d’éteindre {0}.',
   'On the Home Assistant app, the only way back is holding the 3D view’s title. Safer: create a helper below, so one tap in the Modes card turns kiosk mode off.': 'Dans l’application Home Assistant, le seul moyen de revenir est d’appuyer longuement sur le titre de la vue 3D. Plus sûr : créez une entrée ci-dessous, pour qu’un appui dans la carte Modes désactive le mode kiosque.',
@@ -966,7 +965,6 @@ const FR = {
   'This angle is now the start on this device': 'Cet angle est maintenant le départ sur cet appareil', 'This angle is now the start on all {0}': 'Cet angle est maintenant le départ sur tous les {0}',
   'The angle for all {0} is forgotten': 'L’angle pour tous les {0} est oublié', 'long press: start view and 3D angle': 'appui long : vue de départ et angle 3D',
   'Forget the saved 3D angle': 'Oublier l’angle 3D enregistré', 'Saved 3D angle': 'Angle 3D enregistré',
-  '3D angle: turn the 3D view the way you like, then long press its 3D button to save that angle for this kind of device.': 'Angle 3D : tournez la vue 3D comme vous le souhaitez, puis faites un appui long sur son bouton 3D pour enregistrer cet angle pour ce type d’appareil.',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';
