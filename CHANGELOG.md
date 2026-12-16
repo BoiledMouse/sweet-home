@@ -14,10 +14,10 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 - View only: the older "They can still control" setting is removed automatically when the card editor opens (it takes effect when you Save), so only the locked tabs, cards and devices need the PIN.
 - 3D view: softer lighting. A ceiling light is a small glowing bulb with a soft glow round it, and lights the floor with a soft pool that fades out toward the walls, instead of a flat disc with a hard-edged halo. Pools add up where they overlap, so the colours of neighbouring lights blend.
-- 3D view: the angled view frames the shown floor so it fills the window, clear of the view buttons and the floor buttons, instead of a fixed square around the whole plan. Switching floors frames the new one. A long, narrow house in a wide window is turned side-on.
 
 ### Added
 
+- 3D view: a new "Fill the window" option (`fit_view`, Card editor → Look → 3D house) zooms the angled view so the floor shown fills the window, clear of its buttons, each floor framed on its own; a long, narrow house in a wide window is turned side-on. Off by default, so the view stays as it was.
 - Garden light kinds for `light_fx`: `pedestal` (a short post with a glowing head), `wall` (a wall lantern) and `uplight` (a light set in the ground with a soft beam going up). They are placed like ceiling lights (`light_place`, or a free place of their own, even a single one), and are in the card editor's light type list. A lawn or paving lit by coloured lights keeps its own colour; the lights' pools colour it.
 - 3D view: ceiling lights glow in their real colour. A ceiling light that reports a colour (`rgb_color`) tints its lamp and glow in it, the room's floor takes the colour of its ceiling and hanging lights (mixed by brightness), and each placed ceiling light casts a soft pool of its colour on the floor. Lights with no colour keep the usual warm glow.
 - Stairs can climb the other way: `reverse: true` (or `from` past `to` along the climb) turns a flight round, its steps, arrow and motion dots included. In the card editor, Turn now steps stairs round all four ways (it only swapped x and z before), there is a "Climbs the other way" switch, and the plan shows a dot at the end the flight climbs to.

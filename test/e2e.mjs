@@ -198,11 +198,17 @@ try {
       for (const R of Object.values(t.rooms)) { if ((R.r.level ?? 0) !== t.level) continue; const [a, b, c, d] = R.box; for (const x of [a, c]) for (const z of [b, d]) { v.set(x, 0, z).project(t.cam); lx = Math.min(lx, v.x); hx = Math.max(hx, v.x); ly = Math.min(ly, v.y); hy = Math.max(hy, v.y); } }
       return { inside: lx > -1 && hx < 1 && ly > -1 && hy < 1, fill: Math.max((hx - lx) / 2, (hy - ly) / 2), level: t.level };
     });
+    // off (the default): the whole plan as before (no fitted target); on: fitted
+    const off = await p.evaluate(() => ({ fit: card._three.fitView, baseT: !!card._three.baseT, tx: card._three.goal.target.x }));
+    await p.evaluate(async () => { card.setConfig({ ...card._config, fit_view: true }); await new Promise(r => setTimeout(r, 1500)); });
+    await p.waitForTimeout(2500);
     const levels = await p.evaluate(() => [...new Set(Object.values(card._three.rooms).map(R => R.r.level ?? 0))]);
     const g = await fit();
     let up = null;
     if (levels.length > 1) { await p.evaluate(l => card._three.setLevel(l), levels.find(l => l !== 0)); await p.waitForTimeout(2500); up = await fit(); await p.evaluate(() => card._three.setLevel(0)); await p.waitForTimeout(2500); }
-    check('view fit: the shown floor fills the 3D view and stays inside it, on each floor', g.inside && g.fill > 0.6 && (!up || (up.inside && up.fill > 0.5)), JSON.stringify({ g, up }));
+    check('view fit: off by default (the view as before); with fit_view the shown floor fills the 3D view and stays inside it, on each floor', !off.fit && !off.baseT && g.inside && g.fill > 0.6 && (!up || (up.inside && up.fill > 0.5)), JSON.stringify({ off, g, up }));
+    await p.evaluate(async () => { const c = { ...card._config }; delete c.fit_view; card.setConfig(c); await new Promise(r => setTimeout(r, 1500)); });
+    check('view fit: turned off again, the view goes back as before', await p.evaluate(() => !card._three.fitView && !card._three.baseT));
   }
   check('stairs going up and down, with a stairwell', await p.evaluate(() => card._model.furniture.find(f => f.room === 'stairs' && f.type === 'stairs')?.mode === 'split' && !!card._model.rooms.find(r => r.id === 'stairs').floorRects));
   { // a flight climbing the other way (`reverse`): its first, lowest step is at the +x end, the arrow turns round

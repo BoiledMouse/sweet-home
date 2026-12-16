@@ -157,7 +157,7 @@ export class HouseScene {
     this.level = l; for (const k in this.lv) this.lv[k].visible = Number(k) === l;
     this.hover = null; this.hoverF = null; this.renderer.shadowMap.needsUpdate = true; this._dirty = true;
     // each floor framed on its own: switching floors (at the angled view's home, nothing selected) frames the shown one
-    if (!this.sel && this.vmode !== 'top' && !this._focusR?.() && this._home()) { this.goal.radius = this.baseR; this.goal.target.copy(this.baseT); }
+    if (this.fitView && !this.sel && this.vmode !== 'top' && !this._focusR?.() && this._home()) { this.goal.radius = this.baseR; this.goal.target.copy(this.baseT); }
   }
   // a hit counts only when everything above it is shown (the other floors are hidden, not removed)
   _shown(o) { for (let n = o; n; n = n.parent) if (!n.visible) return false; return true; }
@@ -1400,7 +1400,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     if (v === 'top') Object.assign(this.goal, { phi: 0.08, radius: this._topR(), theta: 0 });
     else Object.assign(this.goal, { phi: 0.92, radius: this.baseR || 27, theta: this.defTheta ?? -0.55 });
     this.goal.target.set(0, 0, 0);
-    if (v !== 'top' && this._home()) { this.goal.radius = this.baseR; this.goal.target.copy(this.baseT); }
+    if (this.fitView && v !== 'top' && this._home()) { this.goal.radius = this.baseR; this.goal.target.copy(this.baseT); }
     this._goFocus(false);
   }
   // Sweet Home 3D with `room`: its "home" view is that room, framed (3D or from above)
@@ -1448,6 +1448,11 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const w = x1 - x0, d = z1 - z0; if (this.cam.aspect < 1.15) return nt;
     return d > w * 1.6 ? -1.15 : w > d * 1.6 ? -0.35 : nt;
   }
+  // `fit_view`: the angled view frames the shown floor to fill the window (_fit, _fitTheta); off (the default): the whole
+  // plan at a distance worked out from its size, as before
+  get fitView() { return this.card?._config?.fit_view === true; }
+  // the option changed: the view goes back to its home, framed the new way
+  refit() { this.defTheta = undefined; this.baseT = null; if (!this.sel) this.goal.target.set(0, 0, 0); this._resize(); }
   _home() { // the angled view's framing for the shown floor
     const f = this._fit(this.goal.theta, 0.92);
     if (f) { this.baseR = f.radius; this.baseT = f.target; }
@@ -1498,7 +1503,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     if (id) { const R = this.rooms[id]; this.goal.target.set(R.cx, 0, R.cz); this.goal.radius = (this.baseR || 27) * (R.r.zoom || 0.62); this.goal.phi = Math.min(this.goal.phi, 0.95); }
     else if (this._goFocus(false)) { /* closed: back to the card's room */ }
     else if (this.vmode === 'top') { this.goal.target.set(0, 0, 0); this.goal.radius = this._topR(); }
-    else if (this.baseT) { this.goal.target.copy(this.baseT); this.goal.radius = this.baseR; }
+    else if (this.fitView && this.baseT) { this.goal.target.copy(this.baseT); this.goal.radius = this.baseR; }
     else { this.goal.target.set(0, 0, 0.5); this.goal.radius = this.baseR || 27; }
   }
 
@@ -1636,7 +1641,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const portrait = a < 0.9;
     const hw = PLAN_W / 2 + 1.1, hd = PLAN_D / 2 + 1.6, big = Math.max(PLAN_W, PLAN_D);
     const nb = portrait ? clamp(Math.max(hw / th, hd / tv) * 0.95, 8, SPAN * 4) : clamp(Math.max(big * 0.73 / th, big * 0.6 / tv) * 0.88, 8, SPAN * 4);
-    const nt = this._fitTheta(portrait ? -0.2 : -0.55);
+    const nt = this.fitView ? this._fitTheta(portrait ? -0.2 : -0.55) : portrait ? -0.2 : -0.55;
     const first = this.defTheta === undefined, top = this.vmode === 'top';
     if (top) {
       // keep the floor plan framed while the user hasn't moved the camera away from it
@@ -1645,8 +1650,15 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       Object.assign(this.goal, { phi: 0.92, theta: nt, radius: nb });
     } else {
       if (!this.sel && Math.abs(this.goal.theta - this.defTheta) < 0.01) this.goal.theta = nt;
+      if (!this.fitView && !this.sel && Math.abs(this.goal.radius - (this.baseR || 27)) < 0.5) this.goal.radius = nb;
     }
-    // the angled view's home: the shown floor fitted to the window (see _fit), kept while the user hasn't moved away from it
+    if (!this.fitView) { // as before: the whole plan, at a distance from its size
+      if (first) Object.assign(this.orbit, { theta: this.goal.theta, phi: this.goal.phi, radius: this.goal.radius });
+      this.defTheta = nt; this.baseR = nb; this.baseT = null;
+      if (!this.sel) this._goFocus(first);
+      return;
+    }
+    // fit_view: the angled view's home is the shown floor fitted to the window (see _fit), kept while the user hasn't moved away from it
     const atHome = first || (!this.sel && Math.abs(this.goal.radius - (this.baseR || 27)) < 0.5 && (!this.baseT || this.goal.target.distanceTo(this.baseT) < 0.3));
     const f = this._fit(top ? this.goal.theta : (atHome ? nt : this.goal.theta), 0.92);
     this.baseR = f ? f.radius : nb; this.baseT = f ? f.target : null;
