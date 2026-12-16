@@ -9,6 +9,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Changed
 
+- A light that is on shows its row in its own colour (from its `rgb_color`): the room pop-up's light rows, their icon, level and brightness slider, and the rows of the Lights sheet are tinted in the bulb's colour instead of the same amber for every light. Lights that report no colour look as before.
+
 ### Added
 
 ## v0.6.83-beta.4 — 2026-12-16

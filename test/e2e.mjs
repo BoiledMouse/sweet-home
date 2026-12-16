@@ -178,6 +178,16 @@ try {
   await p.evaluate(() => card._selectFurn(card._model.furniture.find(f => f.type === 'car').idx));
   check('the car in the popup: Away', await p.evaluate(() => card.shadowRoot.querySelector('.fgrp.focus')?.textContent.includes('Away')));
   await p.evaluate(() => card._select(null));
+  { // a light that is on shows its row in its own colour (rgb_color), in the room pop-up and in the Lights sheet
+    const r = await p.evaluate(async () => {
+      const id = card._model.rooms.find(m => (m.lights || []).includes('light.bedside_lamp')).id;
+      card._select(id); await new Promise(res => setTimeout(res, 300));
+      const row = card.shadowRoot.querySelector('#drawer .lrow[data-id="light.bedside_lamp"]'), off = [...card.shadowRoot.querySelectorAll('#drawer .lrow')].find(b => !b.classList.contains('on'));
+      const out = { tint: row?.classList.contains('tint'), lc: row?.style.getPropertyValue('--lc'), offTint: off ? off.classList.contains('tint') : false };
+      card._select(null); return out;
+    });
+    check('a light\'s row takes the bulb\'s colour while it is on (rows of lights that are off stay plain)', r.tint && r.lc === 'rgb(255,170,90)' && !r.offTint, JSON.stringify(r));
+  }
   { // garden lights: a pedestal, a wall lantern and an uplight are drawn at their places, the uplight with a beam that lights up
     const r = await p.evaluate(async () => {
       const c = JSON.parse(JSON.stringify(card._config)), rc = c.house.rooms.find(x => x.area && card._model.rooms.find(m => m.area === x.area)?.lights?.length);

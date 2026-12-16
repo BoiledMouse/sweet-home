@@ -714,6 +714,11 @@ main{scroll-margin-top:84px}
 .lrow ha-icon,.mrow ha-icon{color:var(--mu)}
 .lrow.on{background:linear-gradient(100deg,rgba(251,191,36,.25),rgba(251,191,36,.05));border-color:rgba(251,191,36,.5)}.lrow.on ha-icon{color:var(--amber);filter:drop-shadow(0 0 6px var(--amber))}.lrow.on b{color:var(--amber)}
 .lrow.on.cool{background:linear-gradient(100deg,rgba(96,165,250,.25),transparent);border-color:rgba(96,165,250,.5)}.lrow.on.cool ha-icon{color:var(--blue);filter:none}
+/* a light's row in its real colour */
+.lwrap.on.tint{background:color-mix(in srgb,var(--lc) 9%,transparent)}
+.lrow.on.tint{background:linear-gradient(100deg,color-mix(in srgb,var(--lc) 34%,transparent),color-mix(in srgb,var(--lc) 7%,transparent));border-color:color-mix(in srgb,var(--lc) 60%,transparent)}
+.lrow.on.tint ha-icon{color:color-mix(in srgb,var(--lc) 80%,#fff);filter:drop-shadow(0 0 6px var(--lc))}.lrow.on.tint b{color:color-mix(in srgb,var(--lc) 60%,#fff)}
+:host([look=light]) .lrow.on.tint :is(ha-icon,b){color:color-mix(in srgb,var(--lc) 75%,#000)}
 .mrow .m2 small{display:block;font-size:10.5px;color:var(--mu);margin-top:1px;font-weight:400}.mrow.on .m2 small{color:color-mix(in srgb,var(--teal) 70%,var(--mu))}
 .mrow.on{border-color:rgba(45,212,191,.5);background:rgba(45,212,191,.12)}.mrow.on ha-icon,.mrow.on b{color:var(--teal)}
 ha-icon.spin{animation:spin 1.2s linear infinite}
