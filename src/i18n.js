@@ -487,6 +487,9 @@ const AR = {
   'All off': 'إطفاء الكل',
   'Turn all on': 'تشغيل كل الأضواء',
   'Turn all off': 'إطفاء كل الأضواء',
+  'All on / All off switch in room pop-ups (rooms with 2 or more lights). To hide it in one room: on the dashboard, tap Edit, open the room, then the eye by Lights': 'مفتاح تشغيل الكل / إطفاء الكل في نوافذ الغرف (للغرف التي فيها ضوءان أو أكثر). لإخفائه في غرفة واحدة: في لوحة التحكم اضغط تعديل، وافتح الغرفة، ثم اضغط العين بجانب الأضواء',
+  'Show the All on / All off switch in this room': 'إظهار مفتاح تشغيل الكل / إطفاء الكل في هذه الغرفة', 'Hide the All on / All off switch in this room': 'إخفاء مفتاح تشغيل الكل / إطفاء الكل في هذه الغرفة',
+  'All on / All off shows in this room': 'يظهر مفتاح تشغيل الكل / إطفاء الكل في هذه الغرفة', 'All on / All off hidden in this room': 'أُخفي مفتاح تشغيل الكل / إطفاء الكل في هذه الغرفة',
   // a window's sill
   'Bottom of the glass, above the floor (0 = a floor-length window; usual 0.75 m)': 'أسفل الزجاج فوق الأرض (0 = نافذة حتى الأرض؛ عادةً 0.75 م)',
   // glass and sliding glass doors
@@ -1027,6 +1030,9 @@ const FR = {
   'All off': 'Tout éteindre',
   'Turn all on': 'Allumer toutes les lumières',
   'Turn all off': 'Éteindre toutes les lumières',
+  'All on / All off switch in room pop-ups (rooms with 2 or more lights). To hide it in one room: on the dashboard, tap Edit, open the room, then the eye by Lights': 'Interrupteur Tout allumer / Tout éteindre dans les fenêtres des pièces (pièces avec 2 lumières ou plus). Pour le masquer dans une pièce : sur le tableau de bord, touchez Modifier, ouvrez la pièce, puis l’œil à côté de Lumières',
+  'Show the All on / All off switch in this room': 'Afficher l’interrupteur Tout allumer / Tout éteindre dans cette pièce', 'Hide the All on / All off switch in this room': 'Masquer l’interrupteur Tout allumer / Tout éteindre dans cette pièce',
+  'All on / All off shows in this room': 'Tout allumer / Tout éteindre s’affiche dans cette pièce', 'All on / All off hidden in this room': 'Tout allumer / Tout éteindre masqué dans cette pièce',
   // a window's sill
   'Bottom of the glass, above the floor (0 = a floor-length window; usual 0.75 m)': 'Bas de la vitre, au-dessus du sol (0 = une fenêtre jusqu’au sol ; habituellement 0,75 m)',
   // glass and sliding glass doors

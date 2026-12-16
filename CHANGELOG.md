@@ -18,12 +18,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 - 3D view: with "Fill the window" (`fit_view`) on, the floor plan seen from above is turned like the angled view: a long, narrow house lies along the window's long side (turned a quarter when its long side runs across a wide window, or along a tall one), and the plan is zoomed for that. Off, the plan keeps north up, as before.
 
 ### Added
-
-## v0.6.83-beta.5 — 2026-12-16
-
-### Changed
-- Start view, made simpler: one **📷 button** in the 3D view's header, shown while the dashboard is being edited, opens the Start view sheet. **Save what I see** keeps what the 3D view shows (floor plan or 3D, the floor, the angle and zoom) for *Only this phone* (the default) or *All phones* (tablets, computers). Look → Start on shows it as **My view**; another choice there forgets it. This replaces the Save 3D angle buttons in the editor and holding the floor plan / 3D / floor buttons; an angle saved with the betas carries on as My view.
-- Room pop-ups: a room with two or more lights has an All on / All off switch next to its Lights heading. With any light on it turns them all off, otherwise all on, in one call. `lights_switch: false` on a room hides it (card editor: the room's "All-lights switch").
+- Room pop-ups: an optional **All on / All off** switch next to the Lights heading (`lights_switch: true`, card editor → Look; off by default), in rooms with two or more lights. With any light on it turns them all off, otherwise all on, in one call. It can be hidden room by room: in edit mode, open the room and tap the eye by the switch (or the room's "All-lights switch" in the card editor).
 - Windows: each window can have its own sill, the height where the glass starts, as a 6th item of its `windows` entry (`[x1, z1, x2, z2, level, sill]`, default 0.75 m; 0 makes a floor-length window). In the card editor: Doors & windows → tap a window → "Bottom of the glass".
 - Glass doors: a door's `style` can be `glass` (a framed glass door that swings open) or `sliding` (a sliding glass door: two framed panes on two tracks, the one at `to` slides in front of the other while its sensor says open). A lit room's glow shows through them even while they are shut. In the card editor: Doors & windows → tap a door → Type; glass doors are drawn light blue on the plan, and a sliding one has no swing arc.
 - LED strips can run along one stretch instead of the room's walls: `strip_runs: {light.x: {from: [x, z], to: [x, z], height}}` on a room draws that strip as a glowing line `height` m up (default 0.9) with its glow on what is behind it and on the floor, for a strip behind a sofa, under a bench or along a shelf. In the card editor: Devices → the strip → Runs along → One stretch drawn on the plan, then drag on the plan (drag an end to change its length, the middle to move it).
@@ -31,6 +26,11 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 - Separate walls: a `trellis` kind (a square lattice between posts with a top rail, 1.8 m high, in its own `color`). The card editor's separate-wall tool lists the walls of the floor as buttons (kind and length), so a thin fence can be picked without hitting it on the plan.
 - Plant kinds: a `plant`'s `kind` can be `palm` (a fan palm; `stems` above 1 makes a clump), `banana`, `fern`, `shrub` or `grass` (ornamental grass), besides the potted plant (`pot`, the default). Each is built from a few merged meshes with leaf-shaped textures, so a plant costs two or three draw calls and casts leaf-shaped shadows. In the card editor: the plant's Kind of plant (and Stems for a palm).
 - 3D view: "Open doors flash red" can be turned off (`door_flash: false`, Card editor → Look → 3D house). An open door is then shown open without the red pulse, and the 3D view goes back to its idle frame rate once the door has swung open. On by default, as before.
+
+## v0.6.83-beta.5 — 2026-12-16
+
+### Changed
+- Start view, made simpler: one **📷 button** in the 3D view's header, shown while the dashboard is being edited, opens the Start view sheet. **Save what I see** keeps what the 3D view shows (floor plan or 3D, the floor, the angle and zoom) for *Only this phone* (the default) or *All phones* (tablets, computers). Look → Start on shows it as **My view**; another choice there forgets it. This replaces the Save 3D angle buttons in the editor and holding the floor plan / 3D / floor buttons; an angle saved with the betas carries on as My view.
 
 ## v0.6.83-beta.4 — 2026-12-16
 

@@ -978,6 +978,7 @@ export class SweetHomeCard extends HTMLElement {
     }
     switch (a) {
       case 'toggle': this.call('homeassistant', 'toggle', { entity_id: id }); break;
+      case 'rlhide': this._allLightsToggle(t.dataset.room); break;
       case 'roomlights': { // the whole room's lights at once
         const r = ROOM[t.dataset.room], ids = (r?.lights || []).filter(l => this.s(l) && !['unavailable', 'unknown'].includes(this.v(l)));
         if (ids.length) this.call('homeassistant', t.dataset.on === '1' ? 'turn_off' : 'turn_on', { entity_id: ids });

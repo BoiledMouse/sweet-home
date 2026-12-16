@@ -708,6 +708,7 @@ main{scroll-margin-top:84px}
 .dfold{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;padding:8px;margin-bottom:6px;border-radius:10px;font-size:12px;color:var(--mu);border:1px dashed var(--line)}
 .mrow.na{opacity:.6}.mrow.na b{color:var(--rose)}
 @media (pointer:coarse){.lrow,.mrow{min-height:48px;padding:12px 14px;font-size:13.5px}.dfold{min-height:44px}.lbl{padding:7px 11px;font-size:12.5px}.drawer .ibtn{min-width:44px;min-height:44px}.fb.big{width:32px;height:32px}}
+.dallh{display:flex;align-items:center;gap:6px;margin:12px 0 6px;min-height:28px}.dallh .dsec{margin:0;flex:1}.dallh.hid .dall{opacity:.45}.dallh .dalleye{width:30px;height:30px}
 .dall{display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:var(--mu);font:inherit;font-size:12px;cursor:pointer;padding:4px 0}.dall i{width:34px;height:20px;border-radius:10px;background:rgba(127,127,127,.35);position:relative;transition:background .2s}.dall i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}.dall.on{color:var(--tx,inherit)}.dall.on i{background:var(--amber,#fbbf24)}.dall.on i::after{transform:translateX(14px)}
 .dsec{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mu);margin:12px 0 6px}
 .svbtn{color:var(--amber);border-color:rgba(251,191,36,.55)}

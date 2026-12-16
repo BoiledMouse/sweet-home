@@ -218,20 +218,42 @@ try {
     });
     check('a light\'s row takes the bulb\'s colour while it is on (rows of lights that are off stay plain)', r.tint && r.lc === 'rgb(255,170,90)' && !r.offTint, JSON.stringify(r));
   }
-  { // a room with two or more lights has an All on / All off switch by Lights in its pop-up; lights_switch: false hides it
+  { // All on / All off (lights_switch: true, off by default) by Lights in a room with 2+ lights; hidden per room (edit mode: the eye)
     const r = await p.evaluate(async () => {
+      const wait = ms => new Promise(res => setTimeout(res, ms)), keep = JSON.stringify(card._config), q = () => card.shadowRoot.querySelector('#drawer [data-act=roomlights]');
       const room = card._model.rooms.find(m => (m.lights || []).filter(l => card.s(l)).length > 1); if (!room) return { none: true };
-      const ids = room.lights.filter(l => card.s(l)), anyOn = ids.some(l => card.v(l) === 'on');
-      card._select(room.id); await new Promise(res => setTimeout(res, 300));
-      const btn = card.shadowRoot.querySelector('#drawer [data-act=roomlights]'); window.calls = [];
-      btn?.click(); await new Promise(res => setTimeout(res, 100));
-      const c = (window.calls || []).find(x => x[0] === 'homeassistant'), out = { btn: !!btn, svc: c?.[1], n: [].concat(c?.[2]?.entity_id || []).length, want: anyOn ? 'turn_off' : 'turn_on', ids: ids.length };
+      const one = card._model.rooms.find(m => (m.lights || []).filter(l => card.s(l)).length === 1);
+      const ids = room.lights.filter(l => card.s(l)), anyOn = ids.some(l => card.v(l) === 'on'), out = {};
+      card._select(room.id); await wait(300); out.offByDefault = !q(); card._select(null);
+      card.setConfig({ ...JSON.parse(keep), lights_switch: true }); await wait(800);
+      card._select(room.id); await wait(300);
+      const btn = q(); window.calls = []; btn?.click(); await wait(100);
+      const c = (window.calls || []).find(x => x[0] === 'homeassistant');
+      Object.assign(out, { btn: !!btn, svc: c?.[1], n: [].concat(c?.[2]?.entity_id || []).length, want: anyOn ? 'turn_off' : 'turn_on', ids: ids.length });
       card._select(null);
-      const cfg = JSON.parse(JSON.stringify(card._config)), keep = JSON.stringify(card._config), rc = cfg.house.rooms.find(x => (x.area && x.area === room.area) || x.name === room.name);
-      if (rc) { rc.lights_switch = false; card.setConfig(cfg); await new Promise(res => setTimeout(res, 800)); card._select(card._model.rooms.find(m => m.name === room.name)?.id); await new Promise(res => setTimeout(res, 300)); out.hidden = !card.shadowRoot.querySelector('#drawer [data-act=roomlights]'); card._select(null); card.setConfig(JSON.parse(keep)); await new Promise(res => setTimeout(res, 800)); }
+      if (one) { card._select(one.id); await wait(300); out.oneLight = !q(); card._select(null); }
+      // edit mode: the eye hides it in this room (the config is saved), and it stays hidden once editing ends
+      const realApply = card._applyConfig; let saved = null;
+      card._applyConfig = async cfg => { saved = cfg; card.setConfig(cfg); return true; };
+      card.editMode = true; await wait(100); card._select(room.id); await wait(300);
+      card.shadowRoot.querySelector('#drawer [data-act=rlhide]')?.click(); await wait(1000);
+      const rc = saved?.house?.rooms?.[room.ci];
+      out.savedHide = room.ci != null ? rc?.lights_switch === false : (saved?.lights_switch_hide || []).includes(room.id);
+      card._select(null); await wait(100); card._select(room.id); await wait(300);
+      out.editShows = !!q() && !!card.shadowRoot.querySelector('#drawer .dallh.hid');
+      card._select(null); card.editMode = false; await wait(100); card._select(room.id); await wait(300);
+      out.hidden = !q(); card._select(null);
+      // and the eye again shows it
+      card.editMode = true; await wait(100); card._select(room.id); await wait(300);
+      card.shadowRoot.querySelector('#drawer [data-act=rlhide]')?.click(); await wait(1000);
+      const rc2 = saved?.house?.rooms?.[room.ci];
+      out.savedShow = !(rc2 && 'lights_switch' in rc2) && !(saved?.lights_switch_hide || []).includes(room.id);
+      card._select(null); card.editMode = false; card._applyConfig = realApply;
+      card.setConfig(JSON.parse(keep)); await wait(800);
       return out;
     });
-    check('room pop-up: All on / All off switches every light in the room with one call; lights_switch: false hides it', r.btn && r.svc === r.want && r.n === r.ids && r.hidden === true, JSON.stringify(r));
+    check('room pop-up: All on / All off is off by default; with lights_switch: true it switches every light in the room with one call (not shown with one light)', r.offByDefault && r.btn && r.svc === r.want && r.n === r.ids && r.oneLight !== false, JSON.stringify(r));
+    check('…in edit mode the eye hides it in that room (saved; still shown dimmed while editing) and shows it again', r.savedHide && r.editShows && r.hidden && r.savedShow, JSON.stringify(r));
   }
   { // garden pieces: a path, a raised bed (with a plant on it), a bench, a picnic table, a shed and a BBQ are built in 3D
     const r = await p.evaluate(async () => {
@@ -1278,6 +1300,11 @@ try {
     const i = editor.querySelector('[data-dw]'); if (!i) return false; i.value = '1.4'; i.dispatchEvent(new Event('change'));
     return JSON.stringify(editor._config.house.doors.at(-1)) === '{"from":[1,5],"to":[2.4,5]}';
   }));
+  check('a door\'s Type: Sliding glass door writes style: sliding (no swing side then), Door removes it', await p.evaluate(() => {
+    const d = () => editor._config.house.doors.at(-1), set = v => { const i = editor.querySelector('ha-form select[name=style]'); if (!i) return false; i.value = v; i.dispatchEvent(new Event('change')); return true; };
+    if (!set('sliding')) return 'no Type field'; const sl = d().style, side = !!editor.querySelector('ha-form select[name=side]'), head = editor.querySelector('.sh-ditem b')?.textContent;
+    set('glass'); const gl = d().style; set(''); return (sl === 'sliding' && !side && /Sliding glass door/.test(head) && gl === 'glass' && !('style' in d())) || JSON.stringify({ sl, side, head, gl });
+  }) === true);
   { // a window's "Bottom of the glass": a slider (0.75 m by default) that writes the window's 6th item, and drops it at 0.75
     const had = await p.evaluate(() => Array.isArray(editor._config.house.windows) ? editor._config.house.windows.length : null);
     await p.evaluate(() => { editor._dtool = 'window'; editor._dsel = null; editor._render(); }); // nothing selected, so the drag draws
@@ -1292,11 +1319,6 @@ try {
     await p.evaluate(had => { const H = editor._config.house; if (Array.isArray(H.windows) && H.windows.length > (had || 0)) H.windows.pop(); if (had === null) delete H.windows; editor._dsel = null; editor._emit(); editor._render(); }, had);
     check('a window\'s Bottom of the glass: 0.75 m by default; a new value is its 6th item (after the level); 0.75 drops it again', r.added && Number(r.def) === 0.75 && r.low === 0.2 && r.len === 6 && r.back <= 5, JSON.stringify(r));
   }
-  check('a door\'s Type: Sliding glass door writes style: sliding (no swing side then), Door removes it', await p.evaluate(() => {
-    const d = () => editor._config.house.doors.at(-1), set = v => { const i = editor.querySelector('ha-form select[name=style]'); if (!i) return false; i.value = v; i.dispatchEvent(new Event('change')); return true; };
-    if (!set('sliding')) return 'no Type field'; const sl = d().style, side = !!editor.querySelector('ha-form select[name=side]'), head = editor.querySelector('.sh-ditem b')?.textContent;
-    set('glass'); const gl = d().style; set(''); return (sl === 'sliding' && !side && /Sliding glass door/.test(head) && gl === 'glass' && !('style' in d())) || JSON.stringify({ sl, side, head, gl });
-  }) === true);
   await p.evaluate(() => { editor._dtool = 'gate'; editor._render(); });
   await drag([1.5, 1], [2.5, 1]);
   check('the Gate tool adds a gate, shown as a Gate with a height', await p.evaluate(() => { const d = editor._config.house.doors.at(-1);
@@ -1369,9 +1391,11 @@ try {
     await p.evaluate(() => editor.querySelector('[data-label]').click()); const lblOff = (await room0()).label;
     await p.evaluate(() => editor.querySelector('[data-label]').click());
     check('…Label on the 3D view: a switch, off writes label: false, on removes it', lblOff === false && !('label' in (await room0())));
+    const lswHidden = await p.evaluate(() => !editor.querySelector('[data-rlsw]')); await p.evaluate(() => { editor._config.lights_switch = true; editor._render(); });
     await p.evaluate(() => editor.querySelector('[data-rlsw]').click()); const lswOff = (await room0()).lights_switch;
     await p.evaluate(() => editor.querySelector('[data-rlsw]').click());
-    check('…All-lights switch: off writes lights_switch: false, on removes it', lswOff === false && !('lights_switch' in (await room0())));
+    check('…All-lights switch (only with the lights_switch option on): off writes lights_switch: false, on removes it', lswHidden && lswOff === false && !('lights_switch' in (await room0())));
+    await p.evaluate(() => { delete editor._config.lights_switch; editor._render(); });
     await p.evaluate(() => editor.querySelector('[data-level="1"]').click());
     check('…Floor moves the room to another floor (and the editor follows it)', await p.evaluate(() => editor._config.house.rooms[0].level === 1 && editor._lvl === 1));
     await p.evaluate(k => { editor._config.house.rooms = JSON.parse(k); editor._goLevel(0); editor._sel = 0; editor._emit(); editor._render(); }, keep);

@@ -320,7 +320,7 @@ export class HomePanels {
         ${h != null ? `<div data-act="more" data-id="${r.hum}"><b class="blue">${Math.round(h)}%</b><span>${tr('Humidity')}</span></div>` : ''}
       </div>` : ''}
       ${ordering ? '' : ac}
-      ${!ordering && lights.length > 1 && r.allLights ? this._allLightsHead(r) + fold('l', sorted(lights).map(p => p[1])) : sec('Lights', 'l', lights)}
+      ${!ordering && lights.length > 1 && this._allLightsOn(r) ? this._allLightsHead(r) + fold('l', sorted(lights).map(p => p[1])) : sec('Lights', 'l', lights)}
       ${sec(r.locks?.length ? tr("Entrance") : tr("Doors"), 'd', entry)}
       ${sec('Plugs', 'p', plugs)}
       ${sec('Furniture', 'f', furn)}
@@ -330,10 +330,29 @@ export class HomePanels {
       ${empty && !ordering ? `<div class="empty">${ic('mdi:information-outline')} ${tr('No devices mapped to this room yet. Link it to an area, or add entities in the card editor (Rooms → Devices).')}</div>` : ''}`;
   }
 
+  // The All on / All off switch is an option (`lights_switch: true`); a room can hide it (its own `lights_switch: false`, or
+  // its id in `lights_switch_hide` for a room found from an area). While the dashboard is edited, an admin sees it in every
+  // room with 2+ lights, with an eye to hide or show it there.
+  _allLightsHidden(r) { return !r.allLights || (Array.isArray(this._config?.lights_switch_hide) && this._config.lights_switch_hide.includes(r.id)); }
+  _allLightsEdit() { return !!(this._editing && this._hass?.user?.is_admin); }
+  _allLightsOn(r) { return this._config?.lights_switch === true && (this._allLightsEdit() || !this._allLightsHidden(r)); }
   // the Lights heading with one switch for the whole room: any light on → all off, else all on
   _allLightsHead(r) {
     const ids = (r.lights || []).filter(l => this.s(l) && !['unavailable', 'unknown'].includes(this.v(l))), on = ids.some(l => this.v(l) === 'on');
-    return `<div class="ehdh"><div class="dsec">${tr('Lights')}</div><button class="dall ${on ? 'on' : ''}" data-act="roomlights" data-room="${esc(r.id)}" data-on="${on ? 1 : 0}" role="switch" aria-checked="${on}" aria-label="${esc(tr(on ? 'Turn all off' : 'Turn all on'))}"><span>${tr(on ? 'All off' : 'All on')}</span><i></i></button></div>`;
+    const hid = this._allLightsHidden(r), eye = this._allLightsEdit()
+      ? `<button class="ibtn edit-only dalleye" data-act="rlhide" data-room="${esc(r.id)}" title="${tr(hid ? 'Show the All on / All off switch in this room' : 'Hide the All on / All off switch in this room')}" aria-label="${tr(hid ? 'Show the All on / All off switch in this room' : 'Hide the All on / All off switch in this room')}">${ic(hid ? 'mdi:eye-off-outline' : 'mdi:eye-outline')}</button>` : '';
+    return `<div class="dallh${hid ? ' hid' : ''}"><div class="dsec">${tr('Lights')}</div>${eye}<button class="dall ${on ? 'on' : ''}" data-act="roomlights" data-room="${esc(r.id)}" data-on="${on ? 1 : 0}" role="switch" aria-checked="${on}" aria-label="${esc(tr(on ? 'Turn all off' : 'Turn all on'))}"><span>${tr(on ? 'All off' : 'All on')}</span><i></i></button></div>`;
+  }
+  // edit mode, the eye by the switch: hide it in this room, or show it again (in the room's config, else in lights_switch_hide)
+  async _allLightsToggle(id) {
+    const r = ROOM[id]; if (!r) return;
+    const cfg = JSON.parse(JSON.stringify(this._config || {})), rc = r.ci != null ? cfg.house?.rooms?.[r.ci] : null, hid = this._allLightsHidden(r);
+    let list = Array.isArray(cfg.lights_switch_hide) ? cfg.lights_switch_hide.filter(x => x !== id) : [];
+    if (rc) { if (hid) delete rc.lights_switch; else rc.lights_switch = false; }
+    else if (!hid) list.push(id);
+    if (list.length) cfg.lights_switch_hide = list; else delete cfg.lights_switch_hide;
+    this._reselect = id; // open the room again after the card is rebuilt
+    if (await this._applyConfig(cfg)) { this.haptic('success'); this._toast(tr(hid ? 'All on / All off shows in this room' : 'All on / All off hidden in this room')); } else this._reselect = null;
   }
   // the name a row shows while reordering (the room's own name for it first)
   _ordName(r, id) {
