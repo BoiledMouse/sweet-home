@@ -532,6 +532,13 @@ test('fence and gate: a fence separate wall keeps its kind (and its height); a g
   assert.deepEqual(m.doors.map(d => [d.gate, d.gh]), [[true, 1.4], [false, null]]);
   assert.equal(m.walls.filter(w => w[4] === 'fence').length, 2, 'the gate cuts the fence in two');
 });
+test('strip_runs: a strip along one drawn stretch, moved with the plan; bad entries are dropped', () => {
+  const m = buildModel({ house: { rooms: [{ name: 'A', rects: [[2, 3, 6, 7]], lights: ['light.s', 'light.t'], light_fx: { 'light.s': 'strip', 'light.t': 'strip' }, strip_runs: { 'light.s': { from: [3, 3.2], to: [5, 3.2], height: 0.6 }, 'light.t': { from: [3, 'x'], to: [4, 4] } } }] } }, hass);
+  const r = m.rooms[0], run = r.stripRuns['light.s'], q = p => p.map(v => Math.round(v * 1000) / 1000);
+  assert.deepEqual([q(run.from), q(run.to)], [[1, 0.2], [3, 0.2]], 'shifted like the room (its corner is the origin)');
+  assert.equal(run.height, 0.6);
+  assert.ok(!('light.t' in r.stripRuns), 'a run with a bad point is dropped');
+});
 test('garage: a building keeps its walls and gets a roller garage door; an open one has no walls or railing, only its gate', () => {
   const house = g => ({ house: { rooms: [{ name: 'A', rects: [[0, 0, 4, 4]] }, { name: 'Car', garage: g, rects: [[4, 0, 10, 6]] }], doors: [{ from: [5, 6], to: [9, 6], garage: true }] } });
   const b = buildModel(house('building'), hass), o = buildModel(house('open'), hass);

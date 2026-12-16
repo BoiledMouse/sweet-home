@@ -11,6 +11,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+- LED strips can run along one stretch instead of the room's walls: `strip_runs: {light.x: {from: [x, z], to: [x, z], height}}` on a room draws that strip as a glowing line `height` m up (default 0.9) with its glow on what is behind it and on the floor, for a strip behind a sofa, under a bench or along a shelf. In the card editor: Devices → the strip → Runs along → One stretch drawn on the plan, then drag on the plan (drag an end to change its length, the middle to move it).
+
 ## v0.6.83-beta.4 — 2026-12-16
 
 ### Added

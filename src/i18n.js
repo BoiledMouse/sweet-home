@@ -488,6 +488,13 @@ const AR = {
   'Save 3D angle: turn and zoom the 3D view in the preview the way you like (no room open), then tap it on a row. That kind of device opens the 3D view like that.': 'حفظ زاوية العرض: أدِر العرض ثلاثي الأبعاد في المعاينة وكبّره كما تحب (دون غرفة مفتوحة)، ثم اضغط الزر في الصف المطلوب. سيفتح هذا النوع من الأجهزة العرض ثلاثي الأبعاد بهذا الشكل.',
   'Show the 3D view in the preview first (not the floor plan, no room open), then turn it the way you like.': 'اعرض العرض ثلاثي الأبعاد في المعاينة أولًا (وليس المخطط، ودون غرفة مفتوحة)، ثم أدِره كما تحب.',
   'The preview’s 3D view isn’t ready: wait for it to show, then try again.': 'العرض ثلاثي الأبعاد في المعاينة غير جاهز بعد: انتظر حتى يظهر ثم حاول مرة أخرى.',
+  // an LED strip along one stretch
+  'Drag on the plan along where {0} runs. Drag an end to make it longer or shorter, or the middle to move it.': 'اسحب على المخطط على طول مسار {0}. اسحب أحد الطرفين لإطالته أو تقصيره، أو الوسط لتحريكه.',
+  'Draw or move it on the plan': 'ارسمه أو حرّكه على المخطط',
+  'Height above the ground (m)': 'الارتفاع فوق الأرض (م)',
+  'One stretch drawn on the plan': 'امتداد واحد مرسوم على المخطط',
+  'Runs along': 'يمتد على طول',
+  'The room\'s walls': 'جدران الغرفة',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -975,6 +982,13 @@ const FR = {
   'Save 3D angle: turn and zoom the 3D view in the preview the way you like (no room open), then tap it on a row. That kind of device opens the 3D view like that.': 'Enregistrer l’angle 3D : tournez et zoomez la vue 3D de l’aperçu comme vous le souhaitez (aucune pièce ouverte), puis touchez le bouton sur une ligne. Ce type d’appareil ouvrira la vue 3D ainsi.',
   'Show the 3D view in the preview first (not the floor plan, no room open), then turn it the way you like.': 'Affichez d’abord la vue 3D dans l’aperçu (pas le plan, aucune pièce ouverte), puis tournez-la comme vous le souhaitez.',
   'The preview’s 3D view isn’t ready: wait for it to show, then try again.': 'La vue 3D de l’aperçu n’est pas prête : attendez qu’elle s’affiche, puis réessayez.',
+  // an LED strip along one stretch
+  'Drag on the plan along where {0} runs. Drag an end to make it longer or shorter, or the middle to move it.': 'Faites glisser sur le plan le long de l’endroit où passe {0}. Faites glisser une extrémité pour l’allonger ou la raccourcir, ou le milieu pour la déplacer.',
+  'Draw or move it on the plan': 'La tracer ou la déplacer sur le plan',
+  'Height above the ground (m)': 'Hauteur au-dessus du sol (m)',
+  'One stretch drawn on the plan': 'Un tronçon tracé sur le plan',
+  'Runs along': 'Passe le long de',
+  'The room\'s walls': 'Les murs de la pièce',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';
