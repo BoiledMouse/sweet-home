@@ -98,6 +98,21 @@ try {
     check('while a light\'s colour fades to a new one, the view keeps drawing at full speed, and the fade finishes', midway === true && fading > 0.01 && left <= 0.01, JSON.stringify({ midway, fading, left }));
     await setLights(p, true); }
   await p.evaluate(() => card._three.view('top')); await p.waitForTimeout(2500);
+  // soft light pools: seen from above, a lit room's pool adds light under the bulb, fading out toward the walls
+  { const spots = await p.evaluate(() => {
+      const t = card._three, R = Object.values(t.rooms).find(R => !R.cl && R.pool?.visible && R.lit > 0.9 && (R.r.level ?? 0) === t.level && !R.r.outdoor && Math.min(R.box[2] - R.box[0], R.box[3] - R.box[1]) > 2.5); if (!R) return null;
+      const vpr = card.shadowRoot.querySelector('#viewport').getBoundingClientRect(), v = new t.T.Vector3();
+      const at = (x, z) => { v.set(x, 0.05, z).project(t.cam); return { x: vpr.x + (v.x + 1) / 2 * vpr.width - 3, y: vpr.y + (1 - v.y) / 2 * vpr.height - 3, width: 6, height: 6 }; };
+      const [x0, z0, x1, z1] = R.box, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      return { id: R.r.id, centre: at(cx, cz + (z1 - cz) * 0.3), edge: at(cx + (x1 - cx) * 0.9, cz + (z1 - cz) * 0.9) }; // just below the middle: the label sits on the middle
+    });
+    if (spots) {
+      const pool = on => p.evaluate(async ([id, on]) => { card._three.rooms[id].pool.visible = on; card._three._dirty = true; await new Promise(res => setTimeout(res, 800)); }, [spots.id, on]);
+      await pool(false); const c0 = await pixels(p, spots.centre), e0 = await pixels(p, spots.edge);
+      await pool(true); const c1 = await pixels(p, spots.centre), e1 = await pixels(p, spots.edge);
+      check('a lit room\'s light pool brightens the floor under the bulb, fading out toward the walls', c1.lum - c0.lum > 6 && c1.lum - c0.lum > (e1.lum - e0.lum) * 2, JSON.stringify({ room: spots.id, centre: [c0.lum, c1.lum], edge: [e0.lum, e1.lum] }));
+    } else check('a lit room with its own pool, for the light pool check', false);
+  }
   const top = await pixels(p, vp);
   check('the floor plan view looks different from the 3D view', Math.abs(top.lum - lit.lum) + Math.abs(top.colours - lit.colours) / 10 > 3, JSON.stringify({ top, lit }));
   // the WebGL context is lost (Android's WebView in the Home Assistant app drops it in the background): the view went
