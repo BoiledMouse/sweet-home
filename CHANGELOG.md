@@ -11,6 +11,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+- Windows: each window can have its own sill, the height where the glass starts, as a 6th item of its `windows` entry (`[x1, z1, x2, z2, level, sill]`, default 0.75 m; 0 makes a floor-length window). In the card editor: Doors & windows → tap a window → "Bottom of the glass".
+
 ## v0.6.83-beta.4 — 2026-12-16
 
 ### Added

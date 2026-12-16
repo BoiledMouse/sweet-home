@@ -597,12 +597,12 @@ export function wallsFromRooms(rooms, house = {}) {
     if (m && sameLine(m.l, s.l, E) && Math.abs(m.b - s.a) < E && m.type === s.type && m.rooms.map(r => r.id).join() === s.rooms.map(r => r.id).join()) m.b = s.b;
     else merged.push({ ...s });
   }
-  const cut = (list, g, type) => { // replace the stretch of `g` (a line with [a, b]) with `type` (null = gap)
+  const cut = (list, g, type, extra) => { // replace the stretch of `g` (a line with [a, b]) with `type` (null = gap); extra: e.g. a window's sill
     const out = [];
     for (const s of list) {
       if (!sameLine(s.l, g) || s.b <= g.a + E || s.a >= g.b - E) { out.push(s); continue; }
       if (s.a < g.a - E) out.push({ ...s, b: g.a });
-      if (type) out.push({ ...s, a: Math.max(g.a, s.a), b: Math.min(g.b, s.b), type });
+      if (type) out.push({ ...s, a: Math.max(g.a, s.a), b: Math.min(g.b, s.b), type, sill: undefined, ...(extra || {}) });
       if (s.b > g.b + E) out.push({ ...s, a: g.b });
     }
     return out;
@@ -624,13 +624,13 @@ export function wallsFromRooms(rooms, house = {}) {
   }
   for (const g of explicitOpen) res = cut(res, g, null);
   // windows: given ones (a list, empty = none), or one in the middle of each long outer wall
-  if (Array.isArray(house.windows) || house.windows === 'none') { for (const w of arr(Array.isArray(house.windows) ? house.windows : [])) { const g = segLine(w); if (g) res = cut(res, g, 'win'); } }
+  if (Array.isArray(house.windows) || house.windows === 'none') { for (const w of arr(Array.isArray(house.windows) ? house.windows : [])) { const g = segLine(w); if (g) res = cut(res, g, 'win', isNum(w[5]) ? { sill: Math.max(0, Number(w[5])) } : null); } } // w[5] = the glass's bottom (sill) height
   else for (const s of [...res]) {
     if (s.type !== 'w' || s.rooms.length !== 1 || s.b - s.a < 2.6) continue;
     const m = (s.a + s.b) / 2, half = Math.min(1.0, (s.b - s.a) * 0.22);
     res = cut(res, { ...s.l, a: m - half, b: m + half }, 'win');
   }
-  return res.filter(s => s.b - s.a > E).map(s => [...onLine(s.l, s.a), ...onLine(s.l, s.b), s.type]);
+  return res.filter(s => s.b - s.a > E).map(s => [...onLine(s.l, s.a), ...onLine(s.l, s.b), s.type, ...(s.type === 'win' && s.sill != null ? [{ sill: s.sill }] : [])]);
 }
 
 // cuts gaps into wall segments [x1, z1, x2, z2, type, level, …] where the gap segments [x1, z1, x2, z2, level] lie on them
@@ -891,14 +891,14 @@ export function buildModel(cfg = {}, hass) {
     walls = [];
     for (const l of levelIds) {
       const rs = rooms.filter(r => r.level === l); if (!rs.length) continue;
-      const wins = Array.isArray(house.windows) ? house.windows.filter(q => segLv(q) === l).map(shiftQ) : null;
+      const wins = Array.isArray(house.windows) ? house.windows.filter(q => segLv(q) === l).map(q => [...shiftQ(q), q[4] ?? null, q[5]]) : null; // keeps the sill (q[5])
       walls.push(...wallsFromRooms(rs, {
         ...house,
         // between two rooms there is a wall until you add a door or an opening (automatic doorways only for the automatic house)
         doorways: house.doorways ?? (auto ? 'auto' : 'none'),
         openings: [...arr(house.openings).filter(q => segLv(q) === l).map(shiftQ), ...doors.filter(d => d.level === l).map(d => d.seg)],
         windows: wins ? (wins.length ? wins : 'none') : house.windows,
-      }).map(q => [...q, l]));
+      }).map(q => [...q.slice(0, 5), l, ...q.slice(5)])); // a window's options stay after the level
     }
   }
   // separate walls stand on top of these; doors and openings cut them too
