@@ -6,10 +6,13 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ## Unreleased
 
 ### Fixed
+- Card editor, Media → Buttons (and Water → Pumps): a button picked now shows its name / icon row straight away, instead of only after saving and reopening the editor.
 
 ### Changed
+- Media card: your own buttons now sit under the Watched today box instead of above it.
 
 ### Added
+- Media card buttons: choose One press or Two presses (tap again to confirm) for each button, as for the Water card's pumps. Turning a switch off is always one tap.
 
 ## v0.6.83-beta.9 — 2026-12-16
 

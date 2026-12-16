@@ -581,6 +581,7 @@ const AR = {
   'Buttons': 'الأزرار',
   'Buttons (switches turn on / off; buttons, scripts and scenes run)': 'الأزرار (المفاتيح تُشغَّل وتُطفأ؛ الأزرار والسكربتات والمشاهد تُنفَّذ)',
   'Icon (empty: the entity’s icon)': 'الأيقونة (فارغ: أيقونة الكيان)',
+  'To use it': 'للاستخدام', 'Tap again to press': 'اضغط مرة أخرى للتأكيد', 'Tap again to start': 'اضغط مرة أخرى للتشغيل',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -1161,6 +1162,7 @@ const FR = {
   'Buttons': 'Boutons',
   'Buttons (switches turn on / off; buttons, scripts and scenes run)': 'Boutons (les interrupteurs s’allument / s’éteignent ; boutons, scripts et scènes se lancent)',
   'Icon (empty: the entity’s icon)': 'Icône (vide : celle de l’entité)',
+  'To use it': 'Pour l’utiliser', 'Tap again to press': 'Touchez à nouveau pour appuyer', 'Tap again to start': 'Touchez à nouveau pour démarrer',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';

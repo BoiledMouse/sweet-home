@@ -448,6 +448,23 @@ try {
     const okCalls = calls === JSON.stringify([['homeassistant', 'toggle', 'switch.tv_amp'], ['button', 'press', 'button.tv_reboot'], ['homeassistant', 'turn_on', 'script.movie_mode']]);
     return (JSON.stringify(tiles) === want && tiles.every(x => x[3]) && okCalls && !dim) || JSON.stringify({ tiles, calls, dim });
   }); check('media: the card\'s own buttons show with their name and icon; a switch toggles, a button is pressed, a script runs', r === true, r); }
+  { const r = await p.evaluate(async () => {
+    // Media, a button set to two presses: the first tap only asks to tap again, the second acts; a switch that is on turns
+    // off with one tap. The buttons sit under the Watched today box.
+    const h = window.hassObj, cfg0 = JSON.parse(JSON.stringify(card._config)), put = (id, state, a = {}) => { h.states[id] = { entity_id: id, state, attributes: a }; };
+    put('button.tv_reboot', 'unknown', { friendly_name: 'Reboot TV' }); put('switch.tv_amp', 'on', { friendly_name: 'TV amp' }); put('sensor.yt_watched', '0:10:00');
+    card.setConfig({ ...cfg0, panels: { ...(cfg0.panels || {}), media: { ...(cfg0.panels?.media || {}), watch_timer: 'sensor.yt_watched', buttons: [{ entity: 'button.tv_reboot', presses: 2 }, { entity: 'switch.tv_amp', presses: 2 }] } } });
+    card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
+    const t = document.createElement('template'); t.innerHTML = card._rMedia();
+    const kids = [...t.content.children], under = kids.findIndex(e => e.classList.contains('mbtns')) > kids.findIndex(e => e.classList.contains('yt'));
+    const mbox = card.shadowRoot.querySelector('#media'); mbox.innerHTML = t.innerHTML; window.calls = []; card._confirm = {};
+    const [btn, sw] = mbox.querySelectorAll('.mbtns .tile'), n = () => window.calls.length;
+    btn.click(); const first = n(), asked = btn.classList.contains('confirm'); btn.click(); const second = n();
+    sw.click(); const off = n();
+    const calls = JSON.stringify(window.calls.map(c => [c[0], c[1], c[2]?.entity_id]));
+    card.setConfig(cfg0); for (const id of ['switch.tv_amp', 'button.tv_reboot', 'sensor.yt_watched']) delete h.states[id]; card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
+    return (under && first === 0 && asked && second === 1 && off === 2 && calls === JSON.stringify([['button', 'press', 'button.tv_reboot'], ['homeassistant', 'toggle', 'switch.tv_amp']])) || JSON.stringify({ under, first, asked, second, off, calls });
+  }); check('media: a button set to two presses asks for a second tap (turning a switch off is one), and the buttons sit under Watched today', r === true, r); }
   // ---- Jellyfin + JellyHA: Now Watching, clients and library from JellyHA; playing on the TV through the official integration
   // a shared setup: JellyHA's players and sensor, the official integration's phone app, a Shield (Android TV over ADB)
   const jfSetup = `(() => {
@@ -1691,18 +1708,23 @@ try {
     const wait = ms => new Promise(r => setTimeout(r, ms)); // the Media panel's own field (the People panel has a "buttons" field too)
     const det = () => [...editor.querySelectorAll('details.sh-panel')].find(d => d.querySelector('input[name=watch_timer]')), inp = () => det()?.querySelector('ha-form input[name=buttons]'); if (!inp()) return 'no buttons field';
     const M = () => editor._config.panels?.media;
-    inp().value = 'switch.kettle'; inp().dispatchEvent(new Event('change')); editor._render(); await wait(50);
+    // the button's row of options shows as soon as it is picked (no save and reopen)
+    inp().value = 'switch.kettle'; inp().dispatchEvent(new Event('change')); await wait(50);
     const box = () => [...det().querySelectorAll('.sh-ed')].find(b => /^Buttons/.test(b.textContent.trim()) && b.textContent.includes('switch.kettle'));
     if (!box()) return 'no Buttons box: ' + JSON.stringify(M());
     const f = n => box().querySelector(`input[name=${n}]`);
+    const ps = () => box().querySelector('select[name=presses]'), presses0 = ps()?.value; // one press by default
+    ps().value = '2'; ps().dispatchEvent(new Event('change')); const two = JSON.stringify(M().buttons);
+    ps().value = '1'; ps().dispatchEvent(new Event('change'));
     f('name').value = 'Kettle'; f('name').dispatchEvent(new Event('change')); f('icon').value = 'mdi:kettle'; f('icon').dispatchEvent(new Event('change'));
     const named = JSON.stringify(M().buttons);
+    if (presses0 !== '1' || two !== JSON.stringify([{ entity: 'switch.kettle', presses: 2 }])) return JSON.stringify({ presses0, two });
     inp().value = 'switch.kettle,script.movie'; inp().dispatchEvent(new Event('change')); const kept = JSON.stringify(M().buttons);
     inp().value = ''; inp().dispatchEvent(new Event('change')); const cleared = M()?.buttons;
     editor._render(); await wait(50);
     return (named === JSON.stringify([{ entity: 'switch.kettle', name: 'Kettle', icon: 'mdi:kettle' }]) && kept === JSON.stringify([{ entity: 'switch.kettle', name: 'Kettle', icon: 'mdi:kettle' }, 'script.movie'])
       && (cleared === undefined || (Array.isArray(cleared) && !cleared.length))) || JSON.stringify({ named, kept, cleared });
-  }); check('editor, Media: buttons are picked, each gets its own name and icon, and they stay when the list changes', r === true, r); }
+  }); check('editor, Media: buttons are picked, their row shows at once, each gets its own name, icon and presses, and they stay when the list changes', r === true, r); }
   { const r = await p.evaluate(async () => {
     // TV light: a panel of its own: the backlight and its selectors; a selector written with its own name keeps it
     const det = () => [...editor.querySelectorAll('details.sh-panel')].find(d => d.querySelector('input[name=selects]'));

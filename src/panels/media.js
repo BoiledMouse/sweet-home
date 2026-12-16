@@ -457,6 +457,7 @@ export class MediaPanels {
   }
   // the Media card's own buttons (panels.media.buttons): a tile each, with the name and icon given in the editor (else the
   // entity's). A switch, light or fan turns on / off (lit while on); a button is pressed; a script or scene runs.
+  // Set to two presses (data-confirm), the first tap only asks to tap again (turning off stays one tap), as the pumps.
   _mediaButtons() {
     const list = E.media.buttons.filter(b => this.s(b.id)); if (!list.length) return '';
     return `<div class="tiles mbtns">${list.map(b => {
@@ -464,7 +465,7 @@ export class MediaPanels {
       const act = d === 'button' || d === 'input_button' ? 'press' : d === 'script' || d === 'scene' ? 'run' : 'toggle', on = act === 'toggle' && this.on(b.id);
       const bad = act === 'toggle' ? BAD.includes(st.state) : st.state === 'unavailable'; // a button or scene never pressed reads "unknown": it still works
       const icon = b.icon || a.icon || domIcon(d, st.state, a);
-      return `<button class="tile ${on ? 'on' : ''} ${bad ? 'na' : ''}" data-act="${act}" data-id="${b.id}">${ic(icon)}<span>${esc(b.name || tc(a.friendly_name || b.id))}</span></button>`;
+      return `<button class="tile ${on ? 'on' : ''} ${bad ? 'na' : ''}" data-act="${act}" data-id="${b.id}"${b.confirm ? ' data-confirm="1"' : ''}>${ic(icon)}<span>${esc(b.name || tc(a.friendly_name || b.id))}</span></button>`;
     }).join('')}</div>`;
   }
   _rMedia() {
@@ -492,7 +493,6 @@ export class MediaPanels {
       </div>
       ${a.volume_level != null ? this.slider(M.tv, 'vol', Math.max(1, Math.round(a.volume_level * 100)), '#f472b6') : ''}
       <div class="picks col">${this.pickChip(M.tv, 'source', 'Source', 'mdi:import')}</div>
-      ${this._mediaButtons()}
       ${!M.ytTimer ? '' : `<div class="yt">
         <div class="ytl" data-act="more" data-id="${M.ytTimer}" data-id2="${M.ytLimit}">${ic('mdi:youtube')}<span>${tr("Watched today")}</span><b>${esc(this.v(M.ytTimer) || '—')}</b></div>
         <div class="bar"><i style="width:${pct}%;background:${pct > 90 ? '#f43f5e' : pct > 70 ? '#fbbf24' : '#f472b6'}"></i></div>
@@ -502,6 +502,7 @@ export class MediaPanels {
           ${has(M.ytForce) ? `<button class="tile ${this.on(M.ytForce) ? 'on' : ''}" data-act="toggle" data-id="${M.ytForce}">${ic('mdi:lock-open-variant')}<span>${tr("Force Unblock")}</span></button>` : ''}
         </div>`}
       </div>`}
+      ${this._mediaButtons()}
 `;
   }
 

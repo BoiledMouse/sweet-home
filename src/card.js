@@ -1021,6 +1021,9 @@ export class SweetHomeCard extends HTMLElement {
       this._tap = { el: t, t: now, timer: setTimeout(() => { this._tap = null; this._onClick({ target: t, _deferred: true, stopPropagation() {}, preventDefault() {} }); }, 280) };
       return;
     }
+    // a button set to two presses (the Media card's buttons): the first tap asks to tap again; turning off is one tap
+    if (t.dataset.confirm && ['toggle', 'press', 'run'].includes(a) && !(a === 'toggle' && this.on(id))
+      && !this._armConfirm(t, id, a === 'press' ? 'Tap again to press' : 'Tap again to start')) return;
     switch (a) {
       case 'toggle': this.call('homeassistant', 'toggle', { entity_id: id }); break;
       case 'rlhide': this._allLightsToggle(t.dataset.room); break;
@@ -1232,6 +1235,7 @@ export class SweetHomeCard extends HTMLElement {
       if ((a === 'lock' && this.v(t.dataset.id) !== 'locked') || (a === 'pump' && (this.on(t.dataset.id) || E.water.pumps.find(p => p.id === t.dataset.id)?.confirm === false))) this.haptic('light');
       return;
     }
+    if (t.dataset.confirm && ['toggle', 'press', 'run'].includes(a) && !(a === 'toggle' && this.on(t.dataset.id))) return; // _armConfirm buzzes
     if (a === 'sheetclose' && t.id === 'sheet' && e.target !== t) return;
     if (a === 'room' && performance.now() - (this._cvTap || 0) < 600) return;
     this.haptic(['jfplay', 'toggle', 'color', 'acpow', 'acmode', 'acfan', 'actemp', 'media', 'pickopt', 'press', 'alarm', 'mode', 'car', 'mus'].includes(a) ? 'light' : 'selection');

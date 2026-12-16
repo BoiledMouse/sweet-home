@@ -1858,7 +1858,8 @@ class SweetHomeCardEditor extends HTMLElement {
       box.appendChild(row);
     });
   }
-  // Media → each button picked: its name and icon on the card. Kept on its entry in `buttons` ({entity, name, icon}).
+  // Media → each button picked: its name, icon and how many taps make it act (one by default; two: tap again to confirm,
+  // as the Water card's pumps). Kept on its entry in `buttons` ({entity, name, icon, presses}).
   _mediaButtonOptions(det, P) {
     const M = typeof P.media === 'object' && P.media ? P.media : null, list = arr(M?.buttons);
     if (!list.length) return;
@@ -1870,12 +1871,14 @@ class SweetHomeCardEditor extends HTMLElement {
       const o = typeof e === 'object' ? e : { entity: id };
       const row = document.createElement('div'); row.className = 'sh-ent'; row.style.display = 'block';
       row.innerHTML = `<span class="nm">${esc(this._reg.name(id))}<small>${esc(id)}</small></span>`;
-      row.appendChild(this._form([{ type: 'grid', name: '', schema: [{ name: 'name', selector: { text: {} } }, { name: 'icon', selector: { icon: {} } }] }],
-        { name: o.name || '', icon: o.icon || '' }, (v, typing) => {
+      row.appendChild(this._form([{ type: 'grid', name: '', schema: [{ name: 'name', selector: { text: {} } }, { name: 'icon', selector: { icon: {} } }] },
+        { name: 'presses', selector: sel([['1', 'One press'], ['2', 'Two presses (tap again to confirm)']]) }],
+        { name: o.name || '', icon: o.icon || '', presses: String(Number(o.presses) === 2 ? 2 : 1) }, (v, typing) => {
           const x = M.buttons[i], obj = { ...(typeof x === 'object' && x ? x : {}), entity: id };
           for (const kk of ['name', 'icon']) { if (v[kk]) obj[kk] = v[kk]; else delete obj[kk]; }
+          if (String(v.presses) === '2') obj.presses = 2; else delete obj.presses;
           M.buttons[i] = Object.keys(obj).length === 1 ? id : obj; this._emit(typing);
-        }, { name: 'Name (empty: the entity’s name)', icon: 'Icon (empty: the entity’s icon)' }, true));
+        }, { name: 'Name (empty: the entity’s name)', icon: 'Icon (empty: the entity’s icon)', presses: 'To use it' }, true));
       box.appendChild(row);
     });
   }
@@ -2551,8 +2554,11 @@ class SweetHomeCardEditor extends HTMLElement {
               if (was !== (vv !== false)) { set(k, next); this._render(); return; }
               continue;
             }
-            if (k === 'media' && kk === 'buttons') val = arr(vv).map(id => arr(next.buttons).find(o => typeof o === 'object' && entityId(o) === id) || id); // a button's name / icon stay
-            if (k === 'water' && (kk === 'pumps' || kk === 'entities')) val = arr(vv).map(id => arr(next[kk]).find(o => typeof o === 'object' && entityId(o) === id) || id);
+            if ((k === 'media' && kk === 'buttons') || (k === 'water' && (kk === 'pumps' || kk === 'entities'))) { // a button's / pump's own options stay
+              val = arr(vv).map(id => arr(next[kk]).find(o => typeof o === 'object' && entityId(o) === id) || id);
+              // one picked or removed: its row of options below comes or goes at once
+              if (kk !== 'entities' && arr(next[kk]).map(entityId).join() !== val.map(entityId).join()) { if (val.length) next[kk] = val; else delete next[kk]; set(k, next); this._render(); return; }
+            }
             if (k === 'devices' && kk === 'entities') val = arr(vv).map(id => arr(next.entities).find(o => typeof o === 'object' && o.battery === id) || id); // a device's name / icon stay
             if (k === 'calendar') { // a calendar's / list's own name / colour / icon stay; the defaults are not stored (both, month, today and tomorrow, 7 days)
               if (kk === 'mode' && (vv || 'both') !== (next.mode || 'both')) { if (['calendar', 'todo'].includes(vv)) next.mode = vv; else delete next.mode; delete next.show; set(k, next); this._render(); return; } // its fields come and go
