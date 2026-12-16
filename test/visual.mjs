@@ -103,7 +103,8 @@ try {
   // the camera may still be gliding to the plan on a slow machine (CI): put it there, so the spots measured stay put
   await p.evaluate(async () => { const t = card._three, g = t.goal; Object.assign(t.orbit, { theta: g.theta, phi: g.phi, radius: g.radius }); t.orbit.target.copy(g.target); t._dirty = true; await new Promise(r => setTimeout(r, 600)); });
   // soft light pools: seen from above, a lit room's pool adds light under the bulb, fading out toward the walls
-  // (the room's motion pulse is stilled while measuring: it makes the floor's pixels change between the two measures)
+  // (while measuring, the room's motion pulse is stilled, as it makes the floor's pixels change between the two measures,
+  // and the room labels are hidden: the screenshot has them, and a label over a spot hides the floor under it)
   { const spots = await p.evaluate(() => {
       const t = card._three, R = Object.values(t.rooms).find(R => !R.cl && R.pool?.visible && R.lit > 0.9 && (R.r.level ?? 0) === t.level && !R.r.outdoor && Math.min(R.box[2] - R.box[0], R.box[3] - R.box[1]) > 2.5); if (!R) return null;
       const vpr = card.shadowRoot.querySelector('#viewport').getBoundingClientRect(), v = new t.T.Vector3();
@@ -112,7 +113,7 @@ try {
       return { id: R.r.id, centre: at(cx, cz + (z1 - cz) * 0.3), edge: at(cx + (x1 - cx) * 0.9, cz + (z1 - cz) * 0.9) }; // just below the middle: the label sits on the middle
     });
     if (spots) {
-      const still = on => p.evaluate(async ([id, on]) => { const t = card._three, R = t.rooms[id]; if (on) { R._mo = R.motion; R.motion = 0; } else if (R._mo != null) { R.motion = R._mo; delete R._mo; } t._dirty = true; await new Promise(res => setTimeout(res, 1500)); }, [spots.id, on]);
+      const still = on => p.evaluate(async ([id, on]) => { const t = card._three, R = t.rooms[id]; if (on) { R._mo = R.motion; R.motion = 0; } else if (R._mo != null) { R.motion = R._mo; delete R._mo; } const L = card.shadowRoot.querySelector('#labels'); if (L) L.style.visibility = on ? 'hidden' : ''; t._dirty = true; await new Promise(res => setTimeout(res, 1500)); }, [spots.id, on]);
       await still(true);
       // wait until the view has drawn a few frames with the change (an idle view draws slowly, and a CI machine is slower)
       const pool = on => p.evaluate(async ([id, on]) => {

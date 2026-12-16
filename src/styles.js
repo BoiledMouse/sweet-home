@@ -265,6 +265,22 @@ main{scroll-margin-top:84px}
 .card.flash{animation:cflash 1.5s ease-out}@keyframes cflash{0%,30%{box-shadow:0 0 0 2px var(--teal),0 0 28px -4px rgba(45,212,191,.6)}100%{box-shadow:0 0 0 0 transparent}}
 .tv.pend b,.dac-l span.pend{color:var(--teal);animation:pendp 1s ease-in-out infinite}@keyframes pendp{50%{opacity:.55}}
 .card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:18px;backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);box-shadow:0 20px 50px -20px rgba(0,0,0,.6),inset 0 1px 0 rgba(var(--ink),.05);min-width:0}
+/* your own cards (`cards`): Home Assistant's card sits in this card's box, its own background, border and shadow cleared, and
+   Home Assistant's theme variables point at this card's, so it follows the theme and the light / dark look picked here */
+.card.own{padding:0;font-family:inherit;--ha-card-background:transparent;--card-background-color:transparent;--ha-card-border-width:0;--ha-card-border-color:transparent;--ha-card-box-shadow:none;--ha-card-backdrop-filter:none;--ha-card-border-radius:22px;
+  --primary-text-color:var(--tx);--secondary-text-color:var(--mu);--disabled-text-color:var(--mu);--text-primary-color:var(--hi);--divider-color:var(--line);--primary-background-color:transparent;--secondary-background-color:var(--panel2);--mdc-theme-surface:var(--sheet);--md-menu-container-color:var(--sheet);--md-sys-color-surface-container:var(--sheet);
+  --primary-color:var(--teal);--accent-color:var(--teal);--mdc-theme-primary:var(--teal);--switch-checked-color:var(--teal);--state-icon-color:var(--mu);--paper-item-icon-color:var(--mu);
+  --amber-color:var(--amber);--yellow-color:var(--amber);--red-color:var(--rose);--green-color:var(--green);--blue-color:var(--blue);--purple-color:var(--violet);--teal-color:var(--teal);--success-color:var(--green);--warning-color:var(--amber);--error-color:var(--rose);--info-color:var(--blue);
+  --ha-card-header-color:var(--tx);--ha-card-header-font-size:15px;--ha-card-header-font-weight:600;
+  --sh-heading-icon-color:var(--teal);--sh-heading-icon-background:rgba(45,212,191,.12);--sh-heading-icon-border:0;--sh-heading-icon-padding:7px;--sh-heading-icon-radius:12px;--sh-heading-icon-size:20px;
+  --ha-font-family-body:inherit;--paper-font-body1_-_font-family:inherit;--paper-font-common-base_-_font-family:inherit;--mdc-typography-font-family:inherit}
+:host([theme=terracotta]) .card.own{--ha-card-header-font-size:16px;--sh-heading-icon-background:color-mix(in srgb,var(--teal) 16%,transparent);--sh-heading-icon-border:1px solid color-mix(in srgb,var(--teal) 35%,transparent)}
+:host([theme=winter]) .card.own{--ha-card-header-font-size:16px;--sh-heading-icon-padding:8px;--sh-heading-icon-background:color-mix(in srgb,var(--teal) 9%,rgba(var(--ink),.04));--sh-heading-icon-border:1px solid color-mix(in srgb,var(--teal) 26%,transparent)}
+:host([theme=winter][wtone]) .card.own{--sh-heading-icon-background:rgba(255,255,255,.1);--sh-heading-icon-border:1px solid rgba(255,255,255,.3)}
+:host([theme=frieren]) .card.own{--ha-card-header-font-family:var(--fz-serif);--ha-card-header-font-size:19px;--ha-card-header-font-weight:400;--ha-card-header-color:var(--fz-title);
+  --sh-heading-icon-size:19px;--sh-heading-icon-box:45px;--sh-heading-icon-padding:0;--sh-heading-icon-radius:0;--sh-heading-icon-border:0;--sh-heading-icon-margin:-6px 0 -6px -4px;--sh-heading-icon-color:#7ff0d4;--sh-heading-icon-background:var(--fz-b-teal) center/contain no-repeat;--sh-heading-icon-filter:drop-shadow(0 2px 3px rgba(40,25,5,.25))}
+.ownstack{display:flex;flex-direction:column;gap:18px}
+.card.own:empty{display:none}.card.own.titled{padding:18px 18px 4px}.card.own.titled>.ch{margin-bottom:4px}.card.own>.empty{padding:18px}
 .ch{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .ch>ha-icon{--mdc-icon-size:20px;color:var(--teal);background:rgba(45,212,191,.12);padding:7px;border-radius:12px}
 .ch h3{margin:0;font-size:15px;font-weight:600;flex:1;letter-spacing:.2px}
@@ -621,6 +637,11 @@ main{scroll-margin-top:84px}
 /* stage */
 .stage{display:flex;flex-direction:column;padding:14px}
 .stage-top{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+/* the card editor's preview on Tabs & panels: the 3D view folded away (card.js _syncHold) */
+.foldnote{display:none}
+:host([fold3d]) .foldnote{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;font-size:12px;color:var(--mu)}
+:host([fold3d]) .foldnote svg,:host([fold3d]) .foldnote ha-icon{width:18px;height:18px;flex:none}
+:host([fold3d]) .stage .viewport,:host([fold3d]) .stage .tools,:host([fold3d]) .stage #modeSeg{display:none!important}
 .title{display:flex;align-items:center;gap:10px;flex:1;min-width:160px}
 .title>ha-icon{--mdc-icon-size:24px;color:#fff;background:linear-gradient(135deg,#6366f1,#14b8a6);padding:8px;border-radius:14px;box-shadow:0 8px 24px -6px #6366f1}
 .title div{display:flex;flex-direction:column}.title b{font-size:17px}.title span{font-size:12px;color:var(--mu)}
@@ -709,7 +730,7 @@ main{scroll-margin-top:84px}
 .mrow.na{opacity:.6}.mrow.na b{color:var(--rose)}
 @media (pointer:coarse){.lrow,.mrow{min-height:48px;padding:12px 14px;font-size:13.5px}.dfold{min-height:44px}.lbl{padding:7px 11px;font-size:12.5px}.drawer .ibtn{min-width:44px;min-height:44px}.fb.big{width:32px;height:32px}}
 .dallh{display:flex;align-items:center;gap:6px;margin:12px 0 6px;min-height:28px}.dallh .dsec{margin:0;flex:1}.dallh.hid .dall{opacity:.45}.dallh .dalleye{width:30px;height:30px}
-.dall{display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:var(--mu);font:inherit;font-size:12px;cursor:pointer;padding:4px 0}.dall i{width:34px;height:20px;border-radius:10px;background:rgba(127,127,127,.35);position:relative;transition:background .2s}.dall i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}.dall.on{color:var(--tx,inherit)}.dall.on i{background:var(--amber,#fbbf24)}.dall.on i::after{transform:translateX(14px)}
+.dall{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(148,163,184,.1);color:var(--tx,inherit);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background .2s,border-color .2s}.dall ha-icon{--mdc-icon-size:16px;color:var(--mu)}.dall:active{transform:scale(.97)}.dall.on{background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.45)}.dall.on ha-icon{color:var(--amber,#fbbf24)}
 .dsec{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mu);margin:12px 0 6px}
 .svbtn{color:var(--amber);border-color:rgba(251,191,36,.55)}
 .svshot{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--panel2);border:1px solid var(--line)}
