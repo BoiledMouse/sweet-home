@@ -231,18 +231,22 @@ try {
       const t = card._three, wait = ms => new Promise(res => setTimeout(res, ms)), frame = async () => { t._dirty = true; await wait(700); };
       const ids = Object.keys(t.rooms).filter(id => t.lbls[id]?.style.display !== 'none' && (t.rooms[id].r.level ?? 0) === t.level);
       const [a, b] = ids, A = t.rooms[a], B = t.rooms[b], keep = [B.cx, B.cz];
+      // off (the default): labels sitting on each other stay as they are
+      B.cx = A.cx; B.cz = A.cz; await frame(); const offDims = [a, b].filter(id => t.lbls[id].classList.contains('dim')).length; [B.cx, B.cz] = keep;
+      const c0 = card._config; card._config = { ...c0, label_fade: true }; // label_fade on (read by the scene each frame)
       await frame(); const before = [a, b].map(id => t.lbls[id].classList.contains('dim'));
       B.cx = A.cx; B.cz = A.cz; await frame(); // b's label now sits right on a's
       const dims = [a, b].filter(id => t.lbls[id].classList.contains('dim'));
       [B.cx, B.cz] = keep; await frame(); const after = [a, b].map(id => t.lbls[id].classList.contains('dim'));
+      B.cx = A.cx; B.cz = A.cz; await frame(); card._config = c0; await frame(); const offAgain = [a, b].filter(id => t.lbls[id].classList.contains('dim')).length; [B.cx, B.cz] = keep; await frame();
       const c = JSON.parse(JSON.stringify(card._config)), rc = c.house.rooms.find(x => x.area === a) || c.house.rooms[0], hid = card._model.rooms.find(x => x.area === rc.area)?.id || a;
       rc.label = false; card.setConfig(c); await wait(1500); await frame();
       const hidden = card._three.lbls[hid]?.style.display === 'none';
       card._select(hid); await frame(); const whenSel = card._three.lbls[hid]?.style.display !== 'none';
       card._select(null); delete rc.label; card.setConfig(c); await wait(1500);
-      return { before, dims: dims.length, after, hidden, whenSel };
+      return { offDims, offAgain, before, dims: dims.length, after, hidden, whenSel };
     });
-    check('room labels: one sitting on another fades back (only one of the two), and comes back when apart', !r.before.some(Boolean) && r.dims === 1 && !r.after.some(Boolean), JSON.stringify(r));
+    check('room labels: off by default (none fades); with label_fade one sitting on another fades back (only one of the two), comes back when apart, and none fades once it is off again', r.offDims === 0 && r.offAgain === 0 && !r.before.some(Boolean) && r.dims === 1 && !r.after.some(Boolean), JSON.stringify(r));
     check('room labels: label: false hides a room\'s label until the room is selected', r.hidden && r.whenSel, JSON.stringify(r));
   }
   check('a name given in the card replaces the entity name everywhere on the dashboard', await p.evaluate(() => card._hass.states['sensor.living_room_temperature'].attributes.friendly_name === 'Lounge Temp' && window.hassObj.states['sensor.living_room_temperature'].attributes.friendly_name !== 'Lounge Temp'));
