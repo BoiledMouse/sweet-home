@@ -11,6 +11,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+- Room pop-ups: a room with two or more lights has an All on / All off switch next to its Lights heading. With any light on it turns them all off, otherwise all on, in one call. `lights_switch: false` on a room hides it (card editor: the room's "All-lights switch").
+
 ## v0.6.83-beta.4 — 2026-12-16
 
 ### Added

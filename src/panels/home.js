@@ -318,7 +318,7 @@ export class HomePanels {
         ${h != null ? `<div data-act="more" data-id="${r.hum}"><b class="blue">${Math.round(h)}%</b><span>${tr('Humidity')}</span></div>` : ''}
       </div>` : ''}
       ${ordering ? '' : ac}
-      ${sec('Lights', 'l', lights)}
+      ${!ordering && lights.length > 1 && r.allLights ? this._allLightsHead(r) + fold('l', sorted(lights).map(p => p[1])) : sec('Lights', 'l', lights)}
       ${sec(r.locks?.length ? tr("Entrance") : tr("Doors"), 'd', entry)}
       ${sec('Plugs', 'p', plugs)}
       ${sec('Furniture', 'f', furn)}
@@ -328,6 +328,11 @@ export class HomePanels {
       ${empty && !ordering ? `<div class="empty">${ic('mdi:information-outline')} ${tr('No devices mapped to this room yet. Link it to an area, or add entities in the card editor (Rooms → Devices).')}</div>` : ''}`;
   }
 
+  // the Lights heading with one switch for the whole room: any light on → all off, else all on
+  _allLightsHead(r) {
+    const ids = (r.lights || []).filter(l => this.s(l) && !['unavailable', 'unknown'].includes(this.v(l))), on = ids.some(l => this.v(l) === 'on');
+    return `<div class="ehdh"><div class="dsec">${tr('Lights')}</div><button class="dall ${on ? 'on' : ''}" data-act="roomlights" data-room="${esc(r.id)}" data-on="${on ? 1 : 0}" role="switch" aria-checked="${on}" aria-label="${esc(tr(on ? 'Turn all off' : 'Turn all on'))}"><span>${tr(on ? 'All off' : 'All on')}</span><i></i></button></div>`;
+  }
   // the name a row shows while reordering (the room's own name for it first)
   _ordName(r, id) {
     if (id === r.count) return tr('People Detected');
