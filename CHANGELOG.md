@@ -6,6 +6,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ## Unreleased
 
 ### Fixed
+- 3D view: a room whose LED strips or spots are drawn one per light (placed with `light_place`) no longer keeps the view redrawing at full speed for as long as those lights are on; it goes back to its idle frame rate once they have faded in.
 
 ### Changed
 

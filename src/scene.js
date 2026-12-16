@@ -1947,7 +1947,9 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const cdiff = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
     for (const id in this.rooms) {
       const R = this.rooms[id];
-      mv += Math.abs(R.litT - R.lit) + Math.abs((R.stripT || 0) - (R.stripL || 0)) + Math.abs((R.spotT || 0) - (R.spotL || 0)) + Math.abs((R.tvT || 0) - (R.tvL || 0));
+      // only the glows this room draws as one piece: with a strip / spots per light (R.strips, R.spotSets) stripL / spotL never
+      // move, and counting them kept the view drawing at full speed for as long as such a light was on
+      mv += Math.abs(R.litT - R.lit) + (R.strip ? Math.abs((R.stripT || 0) - (R.stripL || 0)) : 0) + (R.spots ? Math.abs((R.spotT || 0) - (R.spotL || 0)) : 0) + (R.tv ? Math.abs((R.tvT || 0) - (R.tvL || 0)) : 0);
       for (const L of R.cl || []) mv += Math.abs(L.t - L.l) + Math.abs(L.ckT - L.ck) + cdiff(L.col, L.colT);
       for (const S of [...(R.spotSets || []), ...(R.strips || []), ...(R.pd || [])]) mv += Math.abs(S.T - S.L);
       // colours still fading keep the view drawing at full speed until they arrive (else the fade runs at the idle 2 fps)

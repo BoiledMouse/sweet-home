@@ -208,6 +208,21 @@ try {
     const near = (a, b) => Math.abs(a - b) < 0.01;
     check('light colours: rgb_color read as sRGB (128 → 0.216 linear), a ceiling lamp at 10 % brightness is dim, and two TV lights mix', near(r.colR, 0.2158) && near(r.colB, 1) && near(r.t, 0.15 + 0.85 * 26 / 255) && r.tvR > 0.3 && r.tvB > 0.3 && near(r.tintR, 0.2158), JSON.stringify(r));
   }
+  { // a room with a strip per light (each on its own wall) settles once the strips have faded in: the 3D view stops
+    // drawing at full speed (strips / spots drawn per light used to count as still changing for as long as they were on)
+    const r = await p.evaluate(async () => {
+      const c = JSON.parse(JSON.stringify(card._config)), keep = JSON.stringify(card._config), rc = c.house.rooms.find(x => x.area && card._model.rooms.find(m => m.area === x.area)?.lights?.length);
+      const id = card._model.rooms.find(m => m.area === rc.area).id, h = window.hassObj, S = h.states;
+      rc.lights = ['light.st_a', 'light.st_b']; rc.light_fx = { 'light.st_a': 'strip', 'light.st_b': 'strip' }; rc.light_place = { 'light.st_a': 'w', 'light.st_b': 'e' };
+      for (const [k, rgb] of [['light.st_a', [255, 0, 0]], ['light.st_b', [0, 255, 0]]]) S[k] = { entity_id: k, state: 'on', attributes: { friendly_name: k, brightness: 255, rgb_color: rgb } };
+      card.hass = { ...h, states: { ...S } }; card.setConfig(c); await new Promise(res => setTimeout(res, 3000));
+      const R = card._three.rooms[id], out = { perLight: (R.strips || []).length, one: !!R.strip, busy: card._three._busy };
+      for (const k of ['light.st_a', 'light.st_b']) delete S[k];
+      card.hass = { ...h, states: { ...S } }; card.setConfig(JSON.parse(keep)); await new Promise(res => setTimeout(res, 800));
+      return out;
+    });
+    check('a room with a strip per light settles: the 3D view is no longer busy once they have faded in', r.perLight === 2 && !r.one && r.busy === false, JSON.stringify(r));
+  }
   { // a light that is on shows its row in its own colour (rgb_color), in the room pop-up and in the Lights sheet
     const r = await p.evaluate(async () => {
       const id = card._model.rooms.find(m => (m.lights || []).includes('light.bedside_lamp')).id;
