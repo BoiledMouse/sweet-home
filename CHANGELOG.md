@@ -11,6 +11,9 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+- Garden pieces: `path` (a path, paving or patio in a surface: patio tiles, paving slabs, stone, gravel, bark, soil, decking or grass), `planter` (a raised bed: a timber border round a bed of bark, soil or gravel; plants and garden lights put in it sit on top), `bench`, `picnic` (a picnic table), `shed` and `bbq`. An outdoor room's Furniture step in the card editor lists them first, with a tip and a Fences & trellis button. The garden surfaces are room floors too, and a `plant` takes a `color` and a `y`.
+- Separate walls: a `trellis` kind (a square lattice between posts with a top rail, 1.8 m high, in its own `color`). The card editor's separate-wall tool lists the walls of the floor as buttons (kind and length), so a thin fence can be picked without hitting it on the plan.
+
 ## v0.6.83-beta.4 — 2026-12-16
 
 ### Added

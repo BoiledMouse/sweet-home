@@ -9,7 +9,7 @@ import { carSide } from '../src/carart.js';
 import { xmasMode, xmasOn, outerWalls, bulbsAlong, treeSpot, BULB_COLORS, garland, santaHat, wreath, holly, snowCorner, snowStrip, snowCap, cornerSprig, warmStrand, sideStrand, swag, hollyBadge, xmasCss, svgUrl } from '../src/christmas.js';
 import { t, setLang, uiLang, isRTL, DICTS } from '../src/i18n.js';
 import { tlEvents, tlStats, tlWindows, tlSpans, tlIsOff, tlIsPulse } from '../src/panels/timeline.js';
-import { buildModel, roleOf, registry, roomWords, autoFurnitureConfig, furnEntities, floorLevels, roomOutline, polyRects, extraWalls, cleanConfig, lightRegions, lightPlaces, zonesClash, placesClash, placePts } from '../src/model.js';
+import { buildModel, roleOf, registry, roomWords, autoFurnitureConfig, furnEntities, floorLevels, roomOutline, polyRects, extraWalls, cleanConfig, lightRegions, lightPlaces, zonesClash, placesClash, placePts, FURN_TYPES } from '../src/model.js';
 // is there a wall running beside the middle part of segment g (within 0.3 m, roughly its direction)?
 const wallBeside = (walls, [x1, z1, x2, z2], lvl = 0) => { const gx = x2 - x1, gz = z2 - z1, gl = Math.hypot(gx, gz); return [0.4, 0.5, 0.6].some(f => { const px = x1 + gx * f, pz = z1 + gz * f; return walls.some(w => { if ((w[5] ?? 0) !== lvl) return false; const dx = w[2] - w[0], dz = w[3] - w[1], L = Math.hypot(dx, dz); if (!L || Math.abs(dx * gx + dz * gz) / (L * gl) < 0.5) return false; const t = Math.max(0, Math.min(1, ((px - w[0]) * dx + (pz - w[1]) * dz) / (L * L))); return Math.hypot(w[0] + t * dx - px, w[1] + t * dz - pz) < 0.2; }); }); };
 
@@ -531,6 +531,20 @@ test('fence and gate: a fence separate wall keeps its kind (and its height); a g
   const m = buildModel({ house: { rooms: [{ name: 'A', rects: [[0, 0, 4, 4]] }], extra_walls: [{ from: [0, 6], to: [6, 6], type: 'fence' }], doors: [{ from: [2, 6], to: [3.2, 6], gate: true, height: 1.4 }, { from: [1, 4], to: [2, 4] }] } }, hass);
   assert.deepEqual(m.doors.map(d => [d.gate, d.gh]), [[true, 1.4], [false, null]]);
   assert.equal(m.walls.filter(w => w[4] === 'fence').length, 2, 'the gate cuts the fence in two');
+});
+test('garden pieces: centre and size give extents; a plant in a raised bed sits on its fill; a trellis is a fence with its colour', () => {
+  const m = buildModel({ house: { windows: 'none', rooms: [{ name: 'Garden', outdoor: true, walls: false, rects: [[0, 0, 8, 6]], furniture: [
+    { type: 'planter', x: 2, z: 1, w: 2, d: 1, h: 0.5 }, { type: 'plant', x: 2.2, z: 1.1 }, { type: 'plant', x: 6, z: 4 }, { type: 'path', x: 5, z: 3, w: 1, d: 4, surface: 'gravel' },
+    { type: 'shed', from: [6, 0], to: [8, 1.2], roof: '#333333' }, { type: 'bbq', x: 4, z: 5 }] }], extra_walls: [{ from: [0, 6], to: [4, 6], type: 'trellis', color: '#112233' }] } }, hass);
+  const F = m.furniture, by = t => F.filter(f => f.type === t);
+  assert.deepEqual([by('planter')[0].x0, by('planter')[0].x1, by('planter')[0].z0, by('planter')[0].z1], [1, 3, 0.5, 1.5]);
+  assert.deepEqual([by('path')[0].x0, by('path')[0].z1], [4.5, 5]);
+  assert.equal(by('plant')[0].y, 0.45, 'in the bed: on its fill (its height less 5 cm)');
+  assert.equal(by('plant')[1].y, undefined, 'outside it: on the ground');
+  assert.equal(typeof by('shed')[0].roof, 'number', 'a shed\'s roof colour is read like the other colours');
+  const tr = m.walls.find(w => w[6]?.style === 'trellis');
+  assert.ok(tr && tr[4] === 'fence' && tr[6].color === '#112233', 'a trellis is a fence, drawn as a lattice in its colour');
+  for (const t of ['path', 'planter', 'bench', 'picnic', 'shed', 'bbq']) assert.ok(FURN_TYPES[t], t + ' is a furniture type');
 });
 test('garage: a building keeps its walls and gets a roller garage door; an open one has no walls or railing, only its gate', () => {
   const house = g => ({ house: { rooms: [{ name: 'A', rects: [[0, 0, 4, 4]] }, { name: 'Car', garage: g, rects: [[4, 0, 10, 6]] }], doors: [{ from: [5, 6], to: [9, 6], garage: true }] } });

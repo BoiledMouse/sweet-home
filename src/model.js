@@ -145,7 +145,12 @@ export const FURN_TYPES = { bed: ['Bed', 'mdi:bed'], sofa: ['Sofa', 'mdi:sofa'],
   charger: ['Phone charger', 'mdi:cellphone-charging'], stairs: ['Stairs', 'mdi:stairs'], blinds: ['Blinds', 'mdi:blinds'], curtain: ['Curtains', 'mdi:curtains'], vacuum: ['Robot vacuum', 'mdi:robot-vacuum'],
   car: ['Car', 'mdi:car'], tree: ['Tree', 'mdi:tree'], hedge: ['Hedge', 'mdi:grass'], pool: ['Pool', 'mdi:pool'], sprinkler: ['Sprinkler', 'mdi:sprinkler-variant'], ac: ['AC', 'mdi:air-conditioner'],
   toilet: ['Toilet', 'mdi:toilet'], sink: ['Sink', 'mdi:faucet'], shower: ['Shower', 'mdi:shower-head'], bathtub: ['Bathtub', 'mdi:bathtub-outline'],
-  washer: ['Washing machine', 'mdi:washing-machine'], towel: ['Towel warmer', 'mdi:radiator'] };
+  washer: ['Washing machine', 'mdi:washing-machine'], towel: ['Towel warmer', 'mdi:radiator'],
+  // garden pieces
+  path: ['Path / paving', 'mdi:road-variant'], planter: ['Raised bed', 'mdi:flower-outline'], bench: ['Garden bench', 'mdi:bench'], picnic: ['Picnic table', 'mdi:table-picnic'],
+  shed: ['Garden shed', 'mdi:home-outline'], bbq: ['BBQ', 'mdi:grill'] };
+// surfaces for paths, raised beds and room floors: [value, label, plan colour]
+export const SURFACES = [['patio', 'Patio tiles', '#8b8f94'], ['slabs', 'Paving slabs', '#c9bba4'], ['stone', 'Stone', '#a8a29e'], ['gravel', 'Gravel', '#b9ae9c'], ['bark', 'Bark', '#7a4f36'], ['soil', 'Soil', '#5b4332'], ['decking', 'Decking', '#a0714b'], ['grass', 'Grass', '#3f7d3a']];
 
 // French and Arabic room names: each adds the English word it stands for, so the name-based rules below (icon, floor, outdoor,
 // automatic furniture, stairs) and the card editor's match them too. Accents, case and the kind of apostrophe don't matter.
@@ -683,9 +688,9 @@ export function extraWalls(list) {
     const o = Array.isArray(w) ? { from: [w[0], w[1]], to: [w[2], w[3]], level: w[4] } : (w || {});
     const a = o.from, b = o.to; if (!a || !b || [a[0], a[1], b[0], b[1]].some(v => v == null || isNaN(Number(v)))) continue;
     const A = a.map(Number), B = b.map(Number), L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.05) continue;
-    const type = { half: 'half', glass: 'glass', low: 'half', fence: 'fence' }[o.type] || 'w', bow = num(o.bow, 0);
+    const type = { half: 'half', glass: 'glass', low: 'half', fence: 'fence', trellis: 'fence' }[o.type] || 'w', bow = num(o.bow, 0);
     const pts = [A, ...(bow ? bendEdge(A, B, bow, [(B[1] - A[1]) / L, -(B[0] - A[0]) / L]) : []), B];
-    for (let i = 0; i + 1 < pts.length; i++) out.push([rnd4(pts[i][0]), rnd4(pts[i][1]), rnd4(pts[i + 1][0]), rnd4(pts[i + 1][1]), type, o.level, { h: o.height != null ? num(o.height, null) : null, bent: !!bow }]);
+    for (let i = 0; i + 1 < pts.length; i++) out.push([rnd4(pts[i][0]), rnd4(pts[i][1]), rnd4(pts[i + 1][0]), rnd4(pts[i + 1][1]), type, o.level, { h: o.height != null ? num(o.height, null) : null, bent: !!bow, style: o.type === 'trellis' ? 'trellis' : undefined, color: o.color }]); // trellis fence, its colour
   }
   return out;
 }
@@ -917,7 +922,7 @@ export function buildModel(cfg = {}, hass) {
     if (o.from) { o.x0 = sx(o.from[0]); o.z0 = sz(o.from[1]); }
     if (o.to) { o.x1 = sx(o.to[0]); o.z1 = sz(o.to[1]); }
     // centre + size → extents for the extent-based pieces
-    if (['sofa', 'block', 'stairs', 'counter'].includes(o.type) && o.x0 == null && o.x != null) { o.x0 = o.x - num(o.w, 1) / 2; o.x1 = o.x + num(o.w, 1) / 2; o.z0 = o.z - num(o.d, 1) / 2; o.z1 = o.z + num(o.d, 1) / 2; }
+    if (['sofa', 'block', 'stairs', 'counter', 'path', 'planter', 'bench', 'picnic', 'shed'].includes(o.type) && o.x0 == null && o.x != null) { o.x0 = o.x - num(o.w, 1) / 2; o.x1 = o.x + num(o.w, 1) / 2; o.z0 = o.z - num(o.d, 1) / 2; o.z1 = o.z + num(o.d, 1) / 2; }
     // stairs: `reverse: true` climbs toward -x / -z; `from` past `to` along the climb means the same (the extents are put in order)
     if (o.type === 'stairs') {
       const ax = (o.axis || 'x') === 'x'; o.reverse = o.reverse === true || o.reverse === 'true';
@@ -925,7 +930,7 @@ export function buildModel(cfg = {}, hass) {
       if (o.z0 != null && o.z1 != null && o.z1 < o.z0) { [o.z0, o.z1] = [o.z1, o.z0]; if (!ax) o.reverse = !o.reverse; }
     }
     if (!o.room) { const px = o.x ?? ((o.x0 + o.x1) / 2), pz = o.z ?? ((o.z0 + o.z1) / 2); o.room = roomAt(px, pz, f.level != null ? lvOf(f.level) : null); }
-    for (const k of ['color', 'cushion', 'pillow', 'top', 'leg', 'frame', 'duvet', 'headboard', 'seat', 'emissive', 'shade', 'handle', 'phone_color', 'rod']) if (o[k] != null) o[k] = toColor(o[k], undefined);
+    for (const k of ['color', 'cushion', 'pillow', 'top', 'leg', 'frame', 'duvet', 'headboard', 'seat', 'emissive', 'shade', 'handle', 'phone_color', 'rod', 'roof', 'door', 'trunk']) if (o[k] != null) o[k] = toColor(o[k], undefined);
     o.entities = furnEntities(f);
     // a charger plug's power sensor, from the plug's own device when it is not given
     if (o.plug && !o.power) o.power = R.powerOf(o.plug);
@@ -1012,6 +1017,8 @@ export function buildModel(cfg = {}, hass) {
     const r = rooms.find(x => x.id === f.room); if (r) delete r.ac;
     if (!furnEntities(f).length && r?.climate) f.entities = [r.climate];
   }
+  // a plant put in a raised bed (no `y` of its own) sits on the bed's fill
+  for (const f of furniture) if (f.type === 'plant' && f.y == null) { const b = furniture.find(p => p.type === 'planter' && p.room === f.room && f.x >= Math.min(p.x0, p.x1) && f.x <= Math.max(p.x0, p.x1) && f.z >= Math.min(p.z0, p.z1) && f.z <= Math.max(p.z0, p.z1)); if (b) f.y = num(b.h, 0.45) - 0.05; }
   furniture.forEach((f, i) => { f.idx = i; f.level = f.room ? lvOfRoom[f.room] ?? lvOf(f.level) : lvOf(f.level); if (!Array.isArray(f.entities)) f.entities = furnEntities(f); });
   for (const r of rooms) r.furnEnts = furniture.filter(f => f.room === r.id).flatMap(f => f.entities);
   // where each light goes (exact points shifted like the rest of the plan); hanging lights go over the room's tables
