@@ -1448,7 +1448,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     this._dirty = true;
     this.vmode = v === 'top' ? 'top' : '3d';
     this.card._select(null);
-    if (v === 'top') Object.assign(this.goal, { phi: 0.08, radius: this._topR(), theta: 0 });
+    if (v === 'top') Object.assign(this.goal, { phi: 0.08, radius: this._topR(), theta: this._topTheta() });
     else Object.assign(this.goal, { phi: this.homePhi ?? 0.92, radius: this.baseR || 27, theta: this.defTheta ?? -0.55 });
     this.goal.target.set(0, 0, 0);
     if ((this.fitView || this._startA()) && v !== 'top' && this._home()) { this.goal.radius = this.baseR; this.goal.target.copy(this.baseT); }
@@ -1462,13 +1462,23 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const hw = (x1 - x0) / 2 + 0.9, hd = (z1 - z0) / 2 + 0.9, top = this.vmode === 'top';
     this.goal.target.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
     this.goal.radius = clamp(Math.max(hw / th, hd / tv) * (top ? 1 : 1.25), 4, SPAN * 3);
-    if (top) Object.assign(this.goal, { phi: 0.08, theta: 0 });
+    if (top) Object.assign(this.goal, { phi: 0.08, theta: this._topTheta() });
     if (snap) { Object.assign(this.orbit, { theta: this.goal.theta, phi: this.goal.phi, radius: this.goal.radius }); this.orbit.target.copy(this.goal.target); }
     this._dirty = true; return true;
   }
   _topR() {
-    const tv = Math.tan(this.cam.fov * Math.PI / 360), th = tv * this.cam.aspect;
-    return clamp(Math.max((PLAN_D / 2 + 0.8) / tv, (PLAN_W / 2 + 0.8) / th), 8, SPAN * 5);
+    const tv = Math.tan(this.cam.fov * Math.PI / 360), th = tv * this.cam.aspect, side = this._topTheta() !== 0; // turned: the plan's width runs up the screen
+    return clamp(Math.max(((side ? PLAN_W : PLAN_D) / 2 + 0.8) / tv, ((side ? PLAN_D : PLAN_W) / 2 + 0.8) / th), 8, SPAN * 5);
+  }
+  // `fit_view` (Fill the window): the floor plan from above is turned like the angled view, its long side along the window's
+  // long side (a long, narrow house in a wide window lies across it, a wide house in a tall window runs up it); otherwise
+  // north is up, as before
+  _topTheta() {
+    if (!this.fitView) return 0;
+    const all = Object.values(this.rooms); if (!all.length) return 0;
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const R of all) { const [a, b, c, d] = R.box; x0 = Math.min(x0, a, c); z0 = Math.min(z0, b, d); x1 = Math.max(x1, a, c); z1 = Math.max(z1, b, d); }
+    const w = x1 - x0, d = z1 - z0, a = this.cam.aspect;
+    return (a >= 1.15 && d > w * 1.2) || (a <= 0.87 && w > d * 1.2) ? -Math.PI / 2 : 0;
   }
   // Frame the shown floor so it fills the 3D window: the floor's box (walls included) is projected for the camera's angle,
   // and the radius and target are solved so it fits inside the window less its overlays (the view buttons at the top, the
@@ -1727,7 +1737,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     this.homePhi = ang.phi; const A = this._startA();
     if (top) {
       // keep the floor plan framed while the user hasn't moved the camera away from it
-      if (!this.sel && (first || (Math.abs(this.goal.phi - 0.08) < 0.01 && Math.abs(this.goal.theta) < 0.01))) Object.assign(this.goal, { phi: 0.08, theta: 0, radius: this._topR() });
+      if (!this.sel && (first || (Math.abs(this.goal.phi - 0.08) < 0.01 && (Math.abs(this.goal.theta) < 0.01 || Math.abs(this.goal.theta + Math.PI / 2) < 0.01)))) Object.assign(this.goal, { phi: 0.08, theta: this._topTheta(), radius: this._topR() });
     } else if (A) { /* a saved 3D angle: below */
     } else if (first) {
       Object.assign(this.goal, { phi: ang.phi, theta: nt, radius: nb });
