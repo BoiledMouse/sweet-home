@@ -156,6 +156,8 @@ export class HouseScene {
   setLevel(l) {
     this.level = l; for (const k in this.lv) this.lv[k].visible = Number(k) === l;
     this.hover = null; this.hoverF = null; this.renderer.shadowMap.needsUpdate = true; this._dirty = true;
+    // each floor framed on its own: switching floors (at the angled view's home, nothing selected) frames the shown one
+    if (this.fitView && !this.sel && this.vmode !== 'top' && !this._focusR?.() && this._home()) { this.goal.radius = this.baseR; this.goal.target.copy(this.baseT); }
   }
   // a hit counts only when everything above it is shown (the other floors are hidden, not removed)
   _shown(o) { for (let n = o; n; n = n.parent) if (!n.visible) return false; return true; }
@@ -381,30 +383,56 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       const og = new T.BufferGeometry(); og.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
       const outline = new T.LineSegments(og, new T.LineBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0 }));
       grp.add(outline);
-      // ceiling lamp + point light
-      const lamp = new T.Mesh(new T.CylinderGeometry(0.32, 0.32, 0.05, 32), new T.MeshStandardMaterial({ color: 0x334155, emissive: 0xffc27a, emissiveIntensity: 0 }));
-      lamp.position.set(ccx, 2.25, ccz); grp.add(lamp);
-      const halo = new T.Mesh(new T.CircleGeometry(0.9, 32), new T.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
-      halo.rotation.x = -Math.PI / 2; halo.position.set(ccx, 2.22, ccz); grp.add(halo);
+      // ceiling light: a small glowing bulb just under the wall tops (the walls are cut away) with a soft glow round it that
+      // faces the camera, a point light, and a soft pool of light on the floor. Overlapping pools add up, so where two
+      // lights meet their colours blend
+      const LY = Math.max(0.9, WALL_H - 0.12);
+      const lamp = new T.Mesh(new T.SphereGeometry(0.075, 18, 12), new T.MeshStandardMaterial({ color: 0x475569, emissive: 0xffc27a, emissiveIntensity: 0, toneMapped: false }));
+      lamp.position.set(ccx, LY, ccz); grp.add(lamp);
+      const billboard = m => { m.onBeforeRender = (rr, sc, cm) => m.quaternion.copy(cm.quaternion); return m; };
+      const halo = billboard(new T.Mesh(new T.PlaneGeometry(1.6, 1.6), new T.MeshBasicMaterial({ map: this._grad('r'), color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })));
+      halo.position.set(ccx, LY, ccz); halo.scale.setScalar(0.45); grp.add(halo);
       const pl = this._rl(r.id, 0xffb86b, Math.max(maxx - minx, maxz - minz) * 1.3 + 2, 1.4);
-      pl.position.set(ccx, 1.9, ccz); grp.add(pl);
+      pl.position.set(ccx, LY - 0.05, ccz); grp.add(pl);
+      const poolR = Math.max(1, Math.min(2.4, Math.min(maxx - minx, maxz - minz) * 0.62)), poolGeo = new T.PlaneGeometry(poolR * 2, poolR * 2);
+      const poolOf = (x, z) => { const m = new T.Mesh(poolGeo, new T.MeshBasicMaterial({ map: this._grad('r'), color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.035, z); m.renderOrder = 2; grp.add(m); return m; };
+      const pool = poolOf(ccx, ccz);
       // presence ring
       const ring = new T.Mesh(new T.RingGeometry(0.55, 0.7, 48), new T.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2; ring.position.set(ccx, 0.04, ccz); grp.add(ring);
       const [bx0, bz0] = this.w(minx, minz), [bx1, bz1] = this.w(maxx, maxz);
-      this.rooms[r.id] = { r, mats, outline, lamp, halo, pl, ring, cx: ccx, cz: ccz, box: [bx0, bz0, bx1, bz1], lit: 0, litT: 0, motion: 0, temp: null, col: new T.Color(1, 1, 1), hl: 0 };
+      this.rooms[r.id] = { r, mats, outline, lamp, halo, pl, pool, ring, cx: ccx, cz: ccz, box: [bx0, bz0, bx1, bz1], lit: 0, litT: 0, motion: 0, temp: null, col: new T.Color(1, 1, 1), hl: 0,
+        tint: new T.Color(0xffb86b), tintT: new T.Color(0xffb86b), tk: 0, tkT: 0 }; // tint: the colour of its ceiling lights (tk: how much it shows)
       // two or more ceiling lights: each one has its own lamp, where its place (`light_place`) puts it
       if (r.places?.center) this.rooms[r.id].cl = r.places.center.map(({ id: lid, zone, pts }) => {
         const [x, z] = zone === 'c' ? [ccx, ccz] : this.w(...pts[0]);
-        const m = new T.Mesh(lamp.geometry, new T.MeshStandardMaterial({ color: 0x334155, emissive: 0xffc27a, emissiveIntensity: 0 })); m.position.set(x, 2.25, z); grp.add(m);
-        const h = new T.Mesh(halo.geometry, new T.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending })); h.rotation.x = -Math.PI / 2; h.position.set(x, 2.22, z); grp.add(h);
-        const p = this._rl(r.id, 0xffb86b, Math.max(maxx - minx, maxz - minz) + 2, 1.4); p.position.set(x, 1.9, z); grp.add(p);
-        return { id: lid, lamp: m, halo: h, pl: p, t: 0, l: 0 };
+        const m = new T.Mesh(lamp.geometry, new T.MeshStandardMaterial({ color: 0x475569, emissive: 0xffc27a, emissiveIntensity: 0, toneMapped: false })); m.position.set(x, LY, z); grp.add(m);
+        const h = billboard(new T.Mesh(halo.geometry, new T.MeshBasicMaterial({ map: this._grad('r'), color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }))); h.position.set(x, LY, z); h.scale.setScalar(0.45); grp.add(h);
+        const p = this._rl(r.id, 0xffb86b, Math.max(maxx - minx, maxz - minz) + 2, 1.4); p.position.set(x, LY - 0.05, z); grp.add(p);
+        // its own pool, smaller when there are several so each colour keeps its own patch
+        const fp = poolOf(x, z); fp.scale.setScalar(r.places.center.length > 2 ? 0.7 : 0.85);
+        // garden lights: a pedestal is a short post with a glowing head, a wall lantern a small box with a roof and its glass
+        // lit, an uplight a disc set in the ground with a soft beam going up. Each keeps the bulb, glow, light and pool
+        const style = r.lightStyle?.[lid]; let beam = null;
+        if (style) {
+          const dark = new T.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.5, metalness: 0.5 });
+          const y = style === 'pedestal' ? 0.62 : style === 'wall' ? 1.05 : 0.05;
+          if (style === 'pedestal') { const post = new T.Mesh(new T.CylinderGeometry(0.045, 0.06, 0.58, 12), dark); post.position.set(x, 0.29, z); grp.add(post); const cap = new T.Mesh(new T.CylinderGeometry(0.1, 0.07, 0.04, 14), dark); cap.position.set(x, 0.72, z); grp.add(cap); }
+          if (style === 'wall') { const box = new T.Mesh(new T.BoxGeometry(0.16, 0.26, 0.16), dark); box.position.set(x, y, z); grp.add(box); const roof = new T.Mesh(new T.ConeGeometry(0.14, 0.1, 4), dark); roof.rotation.y = Math.PI / 4; roof.position.set(x, y + 0.18, z); grp.add(roof); }
+          if (style === 'uplight') {
+            const rim = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 0.03, 18), dark); rim.position.set(x, 0.015, z); grp.add(rim); m.scale.set(1, 0.35, 1);
+            beam = new T.Mesh(new T.ConeGeometry(0.45, 1.3, 20, 1, true), new T.MeshBasicMaterial({ map: this._grad('v'), color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false }));
+            beam.rotation.x = Math.PI; beam.position.set(x, 0.7, z); grp.add(beam);
+          }
+          m.position.y = y + (style === 'pedestal' ? 0.02 : 0); h.position.y = m.position.y; h.scale.setScalar(style === 'uplight' ? 0.3 : 0.38); p.position.y = Math.max(0.3, y); p.distance = 4.5;
+          fp.scale.setScalar(style === 'uplight' ? 0.35 : style === 'pedestal' ? 0.6 : 0.75);
+        }
+        return { id: lid, lamp: m, halo: h, pl: p, pool: fp, beam, t: 0, l: 0, col: new T.Color(0xffc27a), colT: new T.Color(0xffc27a), ck: 0, ckT: 0 };
       });
       // the room's own flush lamp in the middle only when a ceiling light uses it: not when its lights are all placed
       // lamps, hanging lights, spots or strips (a room with no lights keeps it, as before)
       const kinds = (r.lights || []).map(l => r.lightFx?.[l] || 'center');
-      if (kinds.length && (r.places?.center || !kinds.includes('center'))) { lamp.visible = false; halo.visible = false; }
+      if (kinds.length && (r.places?.center || !kinds.includes('center'))) { lamp.visible = false; halo.visible = false; pool.visible = false; }
       if (r.lightFx) this._buildLightFx(this.rooms[r.id]);
     }
   }
@@ -418,7 +446,8 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const T = this.T, k = this._gradTex || (this._gradTex = {}); if (k[kind]) return k[kind];
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     let gr;
-    if (kind === 'v') { gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.1, 'rgba(255,255,255,.6)'); gr.addColorStop(0.45, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); } // v1.21.12: shorter (was 65 %)
+    if (kind === 'r') { gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); [[0, 1], [0.18, 0.78], [0.4, 0.4], [0.65, 0.13], [0.85, 0.03], [1, 0]].forEach(([o, a]) => gr.addColorStop(o, `rgba(255,255,255,${a})`)); } // 'r': soft round falloff (light pools, glows)
+    else if (kind === 'v') { gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.1, 'rgba(255,255,255,.6)'); gr.addColorStop(0.45, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); } // v1.21.12: shorter (was 65 %)
     else { gr = kind === 'h' ? g.createLinearGradient(0, 0, 0, 128) : g.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); }
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return (k[kind] = t);
@@ -1050,7 +1079,8 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     this._furnBadges();
   }
 
-  // stairs inside x0..x1 × z0..z1; axis = direction the steps climb; mode: up | down | split (one flight up, one down)
+  // stairs inside x0..x1 × z0..z1; axis = direction the steps climb; mode: up | down | split (one flight up, one down);
+  // reverse: the flight climbs toward -x / -z instead of +x / +z
   _stairs(f) {
     const T = this.T, N = (v, d) => (v == null || isNaN(Number(v)) ? d : Number(v));
     const stone = new T.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.7 }), edge = new T.MeshStandardMaterial({ color: 0x8b7f6e, roughness: 0.6 });
@@ -1060,7 +1090,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const inWell = m => Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: T.EqualStencilFunc, stencilFail: T.KeepStencilOp, stencilZFail: T.KeepStencilOp, stencilZPass: T.KeepStencilOp });
     const stoneDown = inWell(stone.clone()), edgeDown = inWell(edge.clone());
     const rail = new T.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 });
-    const x0 = N(f.x0, 0), z0 = N(f.z0, 0), x1 = N(f.x1, 2), z1 = N(f.z1, 1), alongX = (f.axis || 'x') === 'x', mode = f.mode || 'up';
+    const x0 = N(f.x0, 0), z0 = N(f.z0, 0), x1 = N(f.x1, 2), z1 = N(f.z1, 1), alongX = (f.axis || 'x') === 'x', mode = f.mode || 'up', rev = f.reverse === true;
     const n = N(f.steps, 10), len = alongX ? x1 - x0 : z1 - z0, wid = alongX ? z1 - z0 : x1 - x0, run = len / n, rise = N(f.rise, 0.13);
     const room = f.room || null;
     const step = (along, a0, a1, y) => { // along: position along the climb; a0..a1: across
@@ -1068,11 +1098,12 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       const below = y < 0, s = new T.Mesh(geo, below ? stoneDown : stone); if (below) s.renderOrder = 2; const [cx, cz] = alongX ? this.w(along, (a0 + a1) / 2) : this.w((a0 + a1) / 2, along);
       s.position.set(cx, y, cz); s.castShadow = s.receiveShadow = true; s.userData.room = room; if (f.idx != null) s.userData.fi = f.idx; this._at().add(s); this.pick.push(s);
       const nose = new T.Mesh(alongX ? new T.BoxGeometry(0.03, 0.16, a1 - a0) : new T.BoxGeometry(a1 - a0, 0.16, 0.03), below ? edgeDown : edge); if (below) nose.renderOrder = 2;
-      nose.position.set(cx - (alongX ? run / 2 : 0), y, cz - (alongX ? 0 : run / 2)); this._at().add(nose);
+      const ns = rev ? 1 : -1; // the nosing is on the step's lower edge: the side the flight comes from
+      nose.position.set(cx + ns * (alongX ? run / 2 : 0), y, cz + ns * (alongX ? 0 : run / 2)); this._at().add(nose);
     };
     const a0 = alongX ? z0 : x0, a1 = alongX ? z1 : x1, mid = (a0 + a1) / 2, s0 = alongX ? x0 : z0;
     for (let i = 0; i < n; i++) {
-      const p = s0 + run * (i + 0.5);
+      const p = rev ? s0 + len - run * (i + 0.5) : s0 + run * (i + 0.5);
       if (mode === 'split') { step(p, a0 + 0.1, mid - 0.07, 0.08 + i * rise); step(p, mid + 0.07, a1 - 0.1, -0.08 - i * rise); }
       else step(p, a0 + 0.05, a1 - 0.05, mode === 'down' ? -0.08 - i * rise : 0.08 + i * rise);
     }
@@ -1098,8 +1129,8 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       const m = new T.Mesh(new T.ShapeGeometry(sh), up ? mat : inWell(mat));
       const along = s0 + len / 2, [ax, az] = alongX ? this.w(along, across) : this.w(across, along);
       m.rotation.x = -Math.PI / 2; // lying flat; the shape's +y points along -z
-      // both point the way you walk: up the rising flight, down the sinking one (both run along +x / +z)
-      m.rotation.z = alongX ? -Math.PI / 2 : Math.PI;
+      // both point the way you walk: up the rising flight, down the sinking one (both run along +x / +z, or -x / -z reversed)
+      m.rotation.z = (alongX ? -Math.PI / 2 : Math.PI) + (rev ? Math.PI : 0);
       m.position.set(ax, y + 0.1, az); m.renderOrder = up ? 2 : 3; this._at().add(m);
     };
     const midY = (n / 2) * rise;
@@ -1108,7 +1139,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     // motion dots: one per motion sensor of the stairs, spread along the flight
     const motion = f.motion ? [].concat(f.motion) : (ROOM[room]?.motion || []);
     motion.forEach((id, i) => {
-      const t = (i + 0.5) / motion.length, along = s0 + len * t, y = mode === 'down' ? -t * n * rise : t * n * rise * (mode === 'split' && i % 2 ? -1 : 1);
+      const t = (i + 0.5) / motion.length, along = rev ? s0 + len * (1 - t) : s0 + len * t, y = mode === 'down' ? -t * n * rise : t * n * rise * (mode === 'split' && i % 2 ? -1 : 1);
       const across = mode === 'split' ? (i % 2 ? (mid + a1) / 2 : (a0 + mid) / 2) : mid;
       const m = new T.Mesh(new T.SphereGeometry(0.1, 16, 16), new T.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.15 }));
       const [cx, cz] = alongX ? this.w(along, across) : this.w(across, along); m.position.set(cx, y + 0.3, cz); this._at().add(m);
@@ -1369,6 +1400,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     if (v === 'top') Object.assign(this.goal, { phi: 0.08, radius: this._topR(), theta: 0 });
     else Object.assign(this.goal, { phi: 0.92, radius: this.baseR || 27, theta: this.defTheta ?? -0.55 });
     this.goal.target.set(0, 0, 0);
+    if (this.fitView && v !== 'top' && this._home()) { this.goal.radius = this.baseR; this.goal.target.copy(this.baseT); }
     this._goFocus(false);
   }
   // Sweet Home 3D with `room`: its "home" view is that room, framed (3D or from above)
@@ -1386,6 +1418,45 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
   _topR() {
     const tv = Math.tan(this.cam.fov * Math.PI / 360), th = tv * this.cam.aspect;
     return clamp(Math.max((PLAN_D / 2 + 0.8) / tv, (PLAN_W / 2 + 0.8) / th), 8, SPAN * 5);
+  }
+  // Frame the shown floor so it fills the 3D window: the floor's box (walls included) is projected for the camera's angle,
+  // and the radius and target are solved so it fits inside the window less its overlays (the view buttons at the top, the
+  // floor buttons on the right). Returns null with no rooms.
+  _fit(theta, phi) {
+    const T = this.T, all = Object.values(this.rooms), on = all.filter(R => (R.r.level ?? 0) === this.level), list = on.length ? on : all;
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const R of list) { const [a, b, c, d] = R.box; x0 = Math.min(x0, a, c); z0 = Math.min(z0, b, d); x1 = Math.max(x1, a, c); z1 = Math.max(z1, b, d); }
+    if (!isFinite(x0)) return null;
+    const pts = []; for (const x of [x0, x1]) for (const z of [z0, z1]) for (const y of [0, WALL_H + 0.3]) pts.push(new T.Vector3(x, y, z));
+    const cam = this.cam.clone(), tgt = new T.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2), tv = Math.tan(this.cam.fov * Math.PI / 360), a = this.cam.aspect;
+    const box = { l: -0.9, r: 0.74, b: -0.88, t: 0.72 }; // where the house may go, in screen units (-1 … 1)
+    let r = 20;
+    for (let i = 0; i < 12; i++) {
+      const sp = Math.sin(phi); cam.position.set(tgt.x + r * sp * Math.sin(theta), r * Math.cos(phi), tgt.z + r * sp * Math.cos(theta)); cam.lookAt(tgt); cam.updateMatrixWorld();
+      let lx = Infinity, hx = -Infinity, ly = Infinity, hy = -Infinity; const v = new T.Vector3();
+      for (const p of pts) { v.copy(p).project(cam); lx = Math.min(lx, v.x); hx = Math.max(hx, v.x); ly = Math.min(ly, v.y); hy = Math.max(hy, v.y); }
+      const k = Math.max((hx - lx) / (box.r - box.l), (hy - ly) / (box.t - box.b)); r *= Math.max(0.5, Math.min(2, k));
+      const ox = (hx + lx) / 2 - (box.r + box.l) / 2, oy = (hy + ly) / 2 - (box.t + box.b) / 2; // move the target so the house sits in the middle of that space
+      tgt.x += Math.cos(theta) * ox * r * tv * a; tgt.z += -Math.sin(theta) * ox * r * tv * a;
+      const g = oy * r * tv / Math.max(0.35, Math.cos(phi)); tgt.x -= Math.sin(theta) * g; tgt.z -= Math.cos(theta) * g;
+    }
+    return { radius: clamp(r, 4, SPAN * 4), target: tgt };
+  }
+  _fitTheta(nt) { // a long, narrow house in a wide window is turned side-on
+    const all = Object.values(this.rooms); if (!all.length) return nt;
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const R of all) { const [a, b, c, d] = R.box; x0 = Math.min(x0, a, c); z0 = Math.min(z0, b, d); x1 = Math.max(x1, a, c); z1 = Math.max(z1, b, d); }
+    const w = x1 - x0, d = z1 - z0; if (this.cam.aspect < 1.15) return nt;
+    return d > w * 1.6 ? -1.15 : w > d * 1.6 ? -0.35 : nt;
+  }
+  // `fit_view`: the angled view frames the shown floor to fill the window (_fit, _fitTheta); off (the default): the whole
+  // plan at a distance worked out from its size, as before
+  get fitView() { return this.card?._config?.fit_view === true; }
+  // the option changed: the view goes back to its home, framed the new way
+  refit() { this.defTheta = undefined; this.baseT = null; if (!this.sel) this.goal.target.set(0, 0, 0); this._resize(); }
+  _home() { // the angled view's framing for the shown floor
+    const f = this._fit(this.goal.theta, 0.92);
+    if (f) { this.baseR = f.radius; this.baseT = f.target; }
+    return f;
   }
   toggleSpin() { this.spin = !this.spin; this.lastInput = 0; return this.spin; }
   setMode(m) { this.mode = m; this._dirty = true; }
@@ -1432,15 +1503,26 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     if (id) { const R = this.rooms[id]; this.goal.target.set(R.cx, 0, R.cz); this.goal.radius = (this.baseR || 27) * (R.r.zoom || 0.62); this.goal.phi = Math.min(this.goal.phi, 0.95); }
     else if (this._goFocus(false)) { /* closed: back to the card's room */ }
     else if (this.vmode === 'top') { this.goal.target.set(0, 0, 0); this.goal.radius = this._topR(); }
+    else if (this.fitView && this.baseT) { this.goal.target.copy(this.baseT); this.goal.radius = this.baseR; }
     else { this.goal.target.set(0, 0, 0.5); this.goal.radius = this.baseR || 27; }
   }
 
   sync() {
-    const c = this.card; const T = this.T;
+    const c = this.card; const T = this.T; this._lblSync = (this._lblSync || 0) + 1; // labels' sizes are measured again after a sync
     this.zbSet(this.mode === 'zigbee' ? c._zb3d?.() : null); // Zigbee mode: the devices and their links
     for (const id in this.rooms) {
       const R = this.rooms[id]; const r = R.r;
       R.motion = c.roomMotion(r) ? 1 : 0;
+      { // the room's glow takes the colour of its ceiling / hanging lights that are on and report one (rgb_color), weighted by
+        // brightness; when none does (on / off or dimmable-only lights), it keeps the usual warm glow
+        let w = 0, cr = 0, cg = 0, cb = 0;
+        for (const l of r.lights || []) {
+          if (!['center', 'pendant'].includes(r.lightFx?.[l] || 'center')) continue;
+          const st = c.s(l), rc = st?.state === 'on' && st.attributes.rgb_color; if (!rc) continue;
+          const b = st.attributes.brightness, k = b != null ? Math.max(1, b) / 255 : 1; w += k; cr += k * rc[0]; cg += k * rc[1]; cb += k * rc[2];
+        }
+        R.tkT = w ? 1 : 0; if (w) R.tintT.setRGB(cr / w / 255, cg / w / 255, cb / w / 255);
+      }
       if (r.lightFx) {
         const onOf = type => (r.lights || []).filter(l => (r.lightFx[l] || 'center') === type && c.v(l) === 'on');
         const level = id => { const b = c.s(id)?.attributes.brightness; return b ? 0.35 + 0.65 * b / 255 : 1; };
@@ -1455,7 +1537,10 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
         for (const S of R.spotSets || []) S.T = c.v(S.id) === 'on' ? level(S.id) : 0; // each light's own spots / strip
         for (const S of R.strips || []) { S.T = c.v(S.id) === 'on' ? level(S.id) : 0; if (S.T) S.col.copy(colOf(S.id, 0xffb86b)); }
       } else { R.litT = c.roomLit(r) ? 1 : 0; R.anyLit = R.litT; }
-      if (R.cl) { R.litT = 0; for (const L of R.cl) L.t = c.v(L.id) === 'on' ? 1 : 0; } // each ceiling light lights its own lamp
+      if (R.cl) { // each ceiling light lights its own lamp, in its own colour when it reports one
+        R.litT = 0;
+        for (const L of R.cl) { const st = c.s(L.id), rc = st?.state === 'on' && st.attributes.rgb_color; L.t = st?.state === 'on' ? 1 : 0; L.ckT = rc ? 1 : 0; if (rc) L.colT.setRGB(rc[0] / 255, rc[1] / 255, rc[2] / 255); }
+      }
       R.temp = r.temp ? c.n(r.temp) : null;
       const el = this.lbls[id]; const t = R.temp, h = r.hum ? c.n(r.hum) : null;
       const ac = r.climate && c.climOn(r.climate), acm = ac ? acMode(c.s(r.climate)) : '';
@@ -1556,7 +1641,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const portrait = a < 0.9;
     const hw = PLAN_W / 2 + 1.1, hd = PLAN_D / 2 + 1.6, big = Math.max(PLAN_W, PLAN_D);
     const nb = portrait ? clamp(Math.max(hw / th, hd / tv) * 0.95, 8, SPAN * 4) : clamp(Math.max(big * 0.73 / th, big * 0.6 / tv) * 0.88, 8, SPAN * 4);
-    const nt = portrait ? -0.2 : -0.55;
+    const nt = this.fitView ? this._fitTheta(portrait ? -0.2 : -0.55) : portrait ? -0.2 : -0.55;
     const first = this.defTheta === undefined, top = this.vmode === 'top';
     if (top) {
       // keep the floor plan framed while the user hasn't moved the camera away from it
@@ -1565,11 +1650,21 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       Object.assign(this.goal, { phi: 0.92, theta: nt, radius: nb });
     } else {
       if (!this.sel && Math.abs(this.goal.theta - this.defTheta) < 0.01) this.goal.theta = nt;
-      if (!this.sel && Math.abs(this.goal.radius - (this.baseR || 27)) < 0.5) this.goal.radius = nb;
+      if (!this.fitView && !this.sel && Math.abs(this.goal.radius - (this.baseR || 27)) < 0.5) this.goal.radius = nb;
     }
-    if (first) Object.assign(this.orbit, { theta: this.goal.theta, phi: this.goal.phi, radius: this.goal.radius });
+    if (!this.fitView) { // as before: the whole plan, at a distance from its size
+      if (first) Object.assign(this.orbit, { theta: this.goal.theta, phi: this.goal.phi, radius: this.goal.radius });
+      this.defTheta = nt; this.baseR = nb; this.baseT = null;
+      if (!this.sel) this._goFocus(first);
+      return;
+    }
+    // fit_view: the angled view's home is the shown floor fitted to the window (see _fit), kept while the user hasn't moved away from it
+    const atHome = first || (!this.sel && Math.abs(this.goal.radius - (this.baseR || 27)) < 0.5 && (!this.baseT || this.goal.target.distanceTo(this.baseT) < 0.3));
+    const f = this._fit(top ? this.goal.theta : (atHome ? nt : this.goal.theta), 0.92);
+    this.baseR = f ? f.radius : nb; this.baseT = f ? f.target : null;
+    if (!top && atHome) { this.goal.radius = this.baseR; if (this.baseT) this.goal.target.copy(this.baseT); }
+    if (first) { Object.assign(this.orbit, { theta: this.goal.theta, phi: this.goal.phi, radius: this.goal.radius }); this.orbit.target.copy(this.goal.target); }
     this.defTheta = nt;
-    this.baseR = nb;
     if (!this.sel) this._goFocus(first); // a card zoomed on one room keeps it framed when its size changes
   }
 
@@ -1591,13 +1686,20 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     this.sun.color.setRGB(0.65 + 0.35 * day, 0.72 + 0.26 * day, 1.0 - 0.12 * day);
     this.renderer.toneMappingExposure = 0.95 + 0.15 * day;
 
-    const warm = new T.Color(0xffb86b);
+    const warm = new T.Color(0xffb86b), lampWarm = new T.Color(0xffc27a);
+    const cdiff = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
     for (const id in this.rooms) {
       const R = this.rooms[id];
       mv += Math.abs(R.litT - R.lit) + Math.abs((R.stripT || 0) - (R.stripL || 0)) + Math.abs((R.spotT || 0) - (R.spotL || 0)) + Math.abs((R.tvT || 0) - (R.tvL || 0));
-      for (const L of R.cl || []) mv += Math.abs(L.t - L.l);
+      for (const L of R.cl || []) mv += Math.abs(L.t - L.l) + Math.abs(L.ckT - L.ck) + cdiff(L.col, L.colT);
       for (const S of [...(R.spotSets || []), ...(R.strips || []), ...(R.pd || [])]) mv += Math.abs(S.T - S.L);
+      // colours still fading keep the view drawing at full speed until they arrive (else the fade runs at the idle 2 fps)
+      for (const S of R.strips || []) mv += cdiff(S.lineMat.color, S.col);
+      for (const S of R.pd || []) mv += cdiff(S.bulbMat.emissive, S.col);
+      if (R.strip) mv += cdiff(R.strip.lineMat.color, R.stripCol);
+      mv += Math.abs(R.tkT - R.tk) + cdiff(R.tint, R.tintT);
       R.lit += (R.litT - R.lit) * Math.min(1, dt * 4);
+      R.tk += (R.tkT - R.tk) * Math.min(1, dt * 5); R.tint.lerp(R.tintT, Math.min(1, dt * 5));
       const sel = this.sel === id, hov = this.hover === id;
       mv += Math.abs((sel ? 1 : hov ? 0.5 : 0) - R.hl);
       if (R.hl > 0.01 || R.motion) anim = true; // pulsing outline / motion ring
@@ -1616,14 +1718,21 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       } else {
         const clLit = Math.min(1, (R.cl || []).reduce((a, L) => a + L.l, 0) + (R.pd || []).reduce((a, S) => a + S.L * 0.6, 0)), stL = R.strips ? Math.min(1, R.strips.reduce((a, S) => a + S.L, 0)) : 0;
         target = new T.Color(1, 1, 1); emis = warm; ei = (R.lit + clLit) * 0.22 + ((R.stripL || 0) + stL) * 0.06;
+        if (R.tk > 0.001 && !R.r.outdoor) { // lit by coloured lights: the floor takes their colour, more the brighter the room is lit
+          // (a lawn or paving keeps its own colour: only the lights' pools colour it)
+          const lv = Math.min(1, R.lit + clLit);
+          target.lerp(new T.Color(0.7, 0.7, 0.7).lerp(R.tint, 0.9 * lv), R.tk); emis = warm.clone().lerp(R.tint, R.tk);
+        }
       }
       mv += Math.abs(R.col.r - target.r) + Math.abs(R.col.g - target.g) + Math.abs(R.col.b - target.b);
       R.col.lerp(target, Math.min(1, dt * 5));
       for (const m of R.mats) { m.color.copy(R.col); m.emissive.copy(emis).multiplyScalar(ei + R.hl * 0.12); }
       const lightsMode = this.mode === 'lights' ? 1 : 0.55;
       R.pl.intensity = R.lit * 9 * lightsMode;
-      R.lamp.material.emissiveIntensity = R.lit * 2.5;
-      R.halo.material.opacity = R.lit * 0.35;
+      R.lamp.material.emissive.copy(lampWarm).lerp(R.tint, R.tk); R.halo.material.color.copy(R.lamp.material.emissive); R.pl.color.copy(warm).lerp(R.tint, R.tk);
+      R.lamp.material.emissiveIntensity = R.lit * 1.1;
+      R.halo.material.opacity = R.lit * 0.5;
+      R.pool.material.color.copy(R.lamp.material.emissive); R.pool.material.opacity = R.lit * 0.85 * lightsMode;
       if (R.strip) { // LED strip along the walls
         R.stripL += (R.stripT - R.stripL) * Math.min(1, dt * 4);
         R.strip.lineMat.color.lerp(R.stripCol, Math.min(1, dt * 5)); R.strip.pl.color.copy(R.strip.lineMat.color);
@@ -1641,8 +1750,11 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
         R.spots.pl.intensity = R.spotL * 7 * lightsMode;
       }
       for (const L of R.cl || []) { // one lamp per ceiling light (a room with two or more)
-        L.l += (L.t - L.l) * Math.min(1, dt * 4);
-        L.pl.intensity = L.l * 9 * lightsMode / Math.sqrt(R.cl.length); L.lamp.material.emissiveIntensity = L.l * 2.5; L.halo.material.opacity = L.l * 0.35;
+        L.l += (L.t - L.l) * Math.min(1, dt * 4); L.ck += (L.ckT - L.ck) * Math.min(1, dt * 5); L.col.lerp(L.colT, Math.min(1, dt * 5));
+        L.lamp.material.emissive.copy(lampWarm).lerp(L.col, L.ck); L.halo.material.color.copy(L.lamp.material.emissive); L.pl.color.copy(warm).lerp(L.col, L.ck);
+        L.pool.material.color.copy(L.lamp.material.emissive); L.pool.material.opacity = L.l * 0.9 * lightsMode;
+        if (L.beam) { L.beam.material.color.copy(L.lamp.material.emissive); L.beam.material.opacity = L.l * 0.55 * lightsMode; }
+        L.pl.intensity = L.l * 3.2 * lightsMode / Math.sqrt(R.cl.length); L.lamp.material.emissiveIntensity = L.l * 1.1; L.halo.material.opacity = L.l * 0.5;
       }
       for (const S of R.strips || []) { // one strip per LED-strip light, each in its own colour
         S.L += (S.T - S.L) * Math.min(1, dt * 4);
@@ -1789,9 +1901,21 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     for (const id in this.rooms) {
       const R = this.rooms[id]; const el = this.lbls[id];
       v.set(R.cx, R.r.labelY ?? 1.75, R.cz).project(this.cam);
-      if (v.z > 1 || R.r.level !== this.level) { el.style.display = 'none'; continue; }
+      if (v.z > 1 || R.r.level !== this.level || (R.r.noLabel && this.sel !== id)) { el.style.display = 'none'; continue; } // `label: false`: only while selected
       el.style.display = '';
-      el.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H).toFixed(1)}px)`;
+      const lx = (v.x + 1) / 2 * W, ly = (1 - v.y) / 2 * H; el._x = lx; el._y = ly;
+      el.style.transform = `translate(-50%,-100%) translate(${lx.toFixed(1)}px,${ly.toFixed(1)}px)`;
+    }
+    { // a label that overlaps one with more to say (selected, motion, lit, a bigger room; outdoor ones rank lower) fades back;
+      // hovering it brings it up. Sizes are measured once per sync (reading them every frame would force layouts)
+      if (this._lblSz !== this._lblSync) { this._lblSz = this._lblSync; for (const id in this.lbls) { const el = this.lbls[id]; if (el.style.display !== 'none') { el._w = el.offsetWidth; el._h = el.offsetHeight; } } }
+      const rank = id => { const el = this.lbls[id], R = this.rooms[id]; return (this.sel === id ? 1e6 : 0) + (el.classList.contains('mo') ? 1e4 : 0) + (el.classList.contains('lit') ? 1e3 : 0) + (R.r.outdoor ? -500 : 0) + Math.abs((R.box[2] - R.box[0]) * (R.box[3] - R.box[1])); };
+      const shown = Object.keys(this.lbls).filter(id => this.rooms[id] && this.lbls[id].style.display !== 'none' && this.lbls[id]._w).sort((a, b) => rank(b) - rank(a)), kept = [];
+      for (const id of shown) {
+        const el = this.lbls[id], bx = [el._x - el._w / 2, el._y - el._h - 6, el._x + el._w / 2, el._y];
+        const hit = kept.some(k => bx[0] < k[2] - 2 && bx[2] > k[0] + 2 && bx[1] < k[3] - 2 && bx[3] > k[1] + 2);
+        el.classList.toggle('dim', hit); if (!hit) kept.push(bx);
+      }
     }
     for (const N of this.zbNodes || []) { // Zigbee mode: the devices' dots
       v.set(N.x, N.y, N.z).project(this.cam);

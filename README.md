@@ -282,6 +282,7 @@ Each 3D view uses the device's graphics. One or two on a dashboard is fine; it p
 | `modes` | Mode buttons on the Home tab, under At a glance (`entity_id` or `{entity, name, icon}`): switches, helpers, lights and automations light up while on; scenes, scripts and buttons run with one tap. Pick them in the card editor: Tabs & panels → Modes. |
 | `devices` | Phones and tablets with battery and charging state (default: every Companion app battery sensor) |
 | `hint` | `false` hides the "tap a room" tip shown on first use |
+| `fit_view` | `true`: the angled 3D view zooms so the floor shown fills the window, clear of its buttons, each floor framed on its own; a long, narrow house in a wide window is turned side-on. Default off: the whole plan, as before. Card editor: Look → 3D house |
 | `room_backdrop` | Phones: the 3D view behind an open room is dimmed and blurred, and a tap outside the room closes it (default). `false`: no blur, and a tap on another room switches to it. Card editor: Look |
 | `language` | Language of the card, such as `fr` or `ar` (default: your Home Assistant language). French and Arabic are translated, Arabic laid out right to left; other languages fall back to English. Card editor: Look & access → Language. |
 | `house` | The 3D model, described below |
@@ -345,7 +346,12 @@ shifted so that it starts at 0.
                                          # (a cover that can be set to a position gets a slider and a stop button)
                                          # (default: blinds, plain switches, valves… found in the area)
   light_fx: {light.bedroom_led: strip}   # center, pendant (hanging light: over the room's table unless placed),
-                                         # spots, strip or tv (tv: glows around the room's TV piece)
+                                         # spots, strip or tv (tv: glows around the room's TV piece); garden lights:
+                                         # pedestal (a short post), wall (a wall lantern) or uplight (set in the ground,
+                                         # a beam going up), placed like ceiling lights with light_place
+                                         # (a ceiling light that reports a colour, rgb_color, glows in it, and the
+                                         # floor takes the colour of the ceiling and hanging lights; others keep
+                                         # the warm glow)
   light_names: {light.bedroom_led: LED Strip}
   names: {script.good_night: Bedtime}    # names for this card only: they replace the entity's name everywhere on
                                          # the dashboard (renaming in the card editor or the popup writes these)
@@ -361,6 +367,9 @@ shifted so that it starts at 0.
                                          # kind never share a place; one with none gets a free place on its own
   ac: {x: 0.2, z: 6, dx: 1, dz: 0}       # where the AC unit hangs and which way it blows
   anchor: [2.5, 7]                       # label position
+  label: false                           # no label on the 3D view (it shows only while the room is selected;
+                                         # card editor: room → Label on the 3D view). Labels that overlap a more
+                                         # important one (selected, motion, lit, bigger room) fade back on their own
 ```
 
 ### Furniture
@@ -394,7 +403,7 @@ furniture:
 | `cylinder`, `ball` | `x z radius h y color` |
 | `tv` | `x z w h y facing entity`: the screen flickers while the player plays |
 | `charger` | `x z y plug power charging_w color phone_color`: a charging pad; the phone on it shows (and glows) only while it charges, as for `nightstand` |
-| `stairs` | `from to axis (x/z) mode (up/down/split) steps motion` |
+| `stairs` | `from to axis (x/z) reverse mode (up/down/split) steps motion`: a flight climbs along +x or +z (`axis`); `reverse: true` (or `from` past `to` along the climb) turns it round to climb toward -x or -z. In the card editor, Turn steps it round all four ways |
 | `lamp` | `x z h size color shade entity`: the shade glows in the light's colour and brightness |
 | `fan` | `x z y radius color blade entity`: a ceiling fan whose blades turn at the fan's speed |
 | `marker` | `x z y color entity`: a device with no furniture (a sensor, a plug): a dot that lights up while it is on |

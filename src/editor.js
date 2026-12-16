@@ -14,7 +14,7 @@ import { xmasMode } from './christmas.js';
 import { t, setLang, isRTL } from './i18n.js';
 import { ZB_VIEWS, ZB_ALERTS, ZB_LQI_MIN } from './zigbee.js';
 import { kioskConfig, kioskStore, kioskPageEnv, kioskHidesAdmins, KIOSK_DEVICES, KIOSK_TOGGLE } from './kiosk.js';
-import { movePiece, buildModel, registry, roomWords, roomIcon, discoverRoom, roleOf, SINGLE_ROLES, roomIdOf, garageOf, autoFurnitureConfig, wallsFromRooms, FURN_TYPES, furnEntities, arr, floorLevels, areaLevel, roomOutline, polyRects, polyArea, lightPlaces, placesClash, placePts, roomBox as lightBox, zonePoint, zoneSpots, tableSpots, LIGHT_ZONES, POINT_KINDS, SPOT_GAP, inPoly, lineOf, extraWalls, cutNear, cleanConfig, VIEW_MODES, CARD_ORDER, HEADER_CHIPS, PHONE_BADGES, PHONE_BADGES_DEFAULT, tabLabels, tabBadge } from './model.js';
+import { movePiece, buildModel, registry, roomWords, roomIcon, discoverRoom, roleOf, SINGLE_ROLES, roomIdOf, garageOf, autoFurnitureConfig, wallsFromRooms, FURN_TYPES, furnEntities, arr, floorLevels, areaLevel, roomOutline, polyRects, polyArea, lightPlaces, GARDEN_FX, placesClash, placePts, roomBox as lightBox, zonePoint, zoneSpots, tableSpots, LIGHT_ZONES, POINT_KINDS, SPOT_GAP, inPoly, lineOf, extraWalls, cutNear, cleanConfig, VIEW_MODES, CARD_ORDER, HEADER_CHIPS, PHONE_BADGES, PHONE_BADGES_DEFAULT, tabLabels, tabBadge } from './model.js';
 
 // a room's shape as the card sees it: its outline (from `points`, bends cut into pieces) or null, and its rectangles
 const shapeOf = r => { const poly = roomOutline(r); return { poly, rects: poly ? polyRects(poly) : arr(r.rects).map(q => q.map(Number)) }; };
@@ -83,7 +83,7 @@ const ROLES = [
   ['plugs', 'Plugs', 'plugs', 'mdi:power-socket-eu'], ['fan', 'Fan', 'fan', 'mdi:fan'], ['media', 'TV / media player', 'media', 'mdi:television'],
   ['entities', 'Other', 'entities', 'mdi:dots-horizontal-circle-outline'],
 ];
-const LIGHT_FX = [['', 'Ceiling light'], ['pendant', 'Hanging light'], ['spots', 'Spots'], ['strip', 'LED strip'], ['tv', 'TV backlight']];
+const LIGHT_FX = [['', 'Ceiling light'], ['pendant', 'Hanging light'], ['spots', 'Spots'], ['strip', 'LED strip'], ['tv', 'TV backlight'], ['pedestal', 'Garden pedestal'], ['wall', 'Wall lantern'], ['uplight', 'In-ground uplight']];
 // entities worth offering in the "not in any room" list
 const USEFUL = id => {
   const d = id.split('.')[0];
@@ -136,14 +136,14 @@ const PIECE_FIELDS = {
   tv: [['w', num()], ['h', num()], ['y', num()], ['facing', sel(DIR_OPTS)]], lamp: [['h', num()], ['size', num(0, 0.1, 0.3, 3, '×')]],
   fan: [['radius', num()], ['y', num()]], marker: [['y', num()]], blinds: [['y', num()], ['h', num()]], curtain: [['side', sel([['both', 'Both sides'], ['start', 'One panel, from the start'], ['end', 'One panel, from the end']])], ['y', num()], ['h', num()], ['inset', num(0, 0.01, 0, 0.5)]],
   car: [['facing', sel(DIR_OPTS)], ['length', num()], ['width', num()]], vacuum: [['facing', sel(DIR_OPTS)]], tree: [['size', num(0, 0.1, 0.3, 4, '×')]], hedge: [['h', num()]], sprinkler: [['radius', num()]], cylinder: [['radius', num()], ['h', num()], ['y', num()]], ball: [['radius', num()], ['y', num()]],
-  stairs: [['axis', sel([['x', 'Along x'], ['z', 'Along z']])], ['mode', sel([['up', 'Up'], ['down', 'Down'], ['split', 'Split']])], ['steps', num(0, 1, 2, 30, '')]],
+  stairs: [['axis', sel([['x', 'Along x'], ['z', 'Along z']])], ['reverse', { boolean: {} }], ['mode', sel([['up', 'Up'], ['down', 'Down'], ['split', 'Split']])], ['steps', num(0, 1, 2, 30, '')]],
 };
 const ENTITY_FILTER = { ac: { domain: 'climate' }, sink: { domain: ['light', 'switch'] }, towel: { domain: ['switch', 'climate', 'input_boolean'] },
   washer: { domain: ['switch', 'sensor', 'binary_sensor', 'input_boolean'] }, shower: { domain: ['switch', 'sensor', 'binary_sensor', 'water_heater', 'input_boolean'] }, lamp: { domain: 'light' }, nightstand: { domain: ['light', 'switch', 'sensor', 'binary_sensor', 'media_player'] }, fan: { domain: 'fan' }, tv: { domain: 'media_player' }, blinds: { domain: 'cover' }, curtain: { domain: 'cover' }, vacuum: { domain: 'vacuum' },
   car: { domain: ['binary_sensor', 'device_tracker', 'person', 'sensor', 'input_boolean'] }, sprinkler: { domain: ['valve', 'switch', 'input_boolean'] } };
 const ENT_LABEL = { sink: 'Mirror light (the mirror glows while it is on)', washer: 'Plug, power sensor or status (the drum turns while it runs)',
   shower: 'Water heater, switch or humidity sensor (steam while it is on, or above 70 %)', towel: 'Switch (the rails glow warm while it is on)' };
-const PIECE_LABELS = { plug: 'Phone charger plug (the phone shows while it charges)', power: 'Charger power sensor (found from the plug when empty)', charging_w: 'Charging above', drawers: 'Drawers', lamp: 'Table lamp on top', trunk: 'Trunk colour', d: 'Depth', h: 'Height', y: 'Height above the floor', width: 'Width', length: 'Length', head: 'Head of the bed', back: 'Back side', arms: 'Arms', face: 'Faces', facing: 'Front faces', size: 'Size', radius: 'Radius', axis: 'Direction', mode: 'Mode', steps: 'Steps', side: 'Curtain panels', inset: 'Distance from the wall' };
+const PIECE_LABELS = { plug: 'Phone charger plug (the phone shows while it charges)', power: 'Charger power sensor (found from the plug when empty)', charging_w: 'Charging above', drawers: 'Drawers', lamp: 'Table lamp on top', trunk: 'Trunk colour', d: 'Depth', h: 'Height', y: 'Height above the floor', width: 'Width', length: 'Length', head: 'Head of the bed', back: 'Back side', arms: 'Arms', face: 'Faces', facing: 'Front faces', size: 'Size', radius: 'Radius', axis: 'Direction', mode: 'Mode', steps: 'Steps', side: 'Curtain panels', inset: 'Distance from the wall', reverse: 'Climbs the other way' };
 
 const clone = o => JSON.parse(JSON.stringify(o || {}));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -188,10 +188,15 @@ function footprint(f) {
 }
 const fpBox = fp => fp.rect || [fp.circle[0] - fp.circle[2], fp.circle[1] - fp.circle[2], fp.circle[0] + fp.circle[2], fp.circle[1] + fp.circle[2]];
 const inBox = ([x, z], [a, b, c, d], pad = 0) => x >= a - pad && x <= c + pad && z >= b - pad && z <= d + pad;
+// stairs written from their top end (`from` past `to` along the climb) climb the other way: before their ends are put in
+// order (resizing, turning), that becomes `reverse`, so the flight keeps its direction
+const stairsUp = f => f.type === 'stairs' && f.from && f.to && (f.from[(f.axis || 'x') === 'x' ? 0 : 1] > f.to[(f.axis || 'x') === 'x' ? 0 : 1]);
+function stairsInOrder(f) { if (!stairsUp(f)) return; if (f.reverse) delete f.reverse; else f.reverse = true; const a = f.from; f.from = f.to; f.to = a; }
 // resize a piece to the rectangle x1,z1 – x2,z2 (or, for round pieces, to the distance from its centre)
 function sizePiece(f, x1, z1, x2, z2) {
   const t = String(f.type || 'box'); const w = r2(Math.abs(x2 - x1)), d = r2(Math.abs(z2 - z1)), cx = r2((x1 + x2) / 2), cz = r2((z1 + z2) / 2);
   if (w < 0.1 || d < 0.1) return;
+  stairsInOrder(f);
   if (['blinds', 'curtain'].includes(t) && f.from && f.to) { // a blind or curtain stays a line: only its length changes
     if (Math.abs(f.to[0] - f.from[0]) >= Math.abs(f.to[1] - f.from[1])) { f.from = [r2(Math.min(x1, x2)), f.from[1]]; f.to = [r2(Math.max(x1, x2)), f.from[1]]; }
     else { f.from = [f.from[0], r2(Math.min(z1, z2))]; f.to = [f.from[0], r2(Math.max(z1, z2))]; }
@@ -213,7 +218,10 @@ function turnPiece(f) {
   const t = String(f.type || 'box').toLowerCase(); if (ROUND.includes(t)) return false;
   const next = (v, d = 'n') => DIRS[(DIRS.indexOf(v || d) + 1) % 4];
   for (const k of ['head', 'back', 'face', 'facing']) if (k in f || (k === 'head' && t === 'bed') || (k === 'back' && t === 'sofa') || (k === 'face' && t === 'chair') || (k === 'facing' && ['tv', 'car', 'vacuum', 'nightstand', 'ac', ...FRONTED].includes(t))) f[k] = next(f[k], t === 'vacuum' ? 's' : 'n');
-  if (t === 'stairs') f.axis = (f.axis || 'x') === 'x' ? 'z' : 'x'; // the flight climbs the other way too
+  if (t === 'stairs') { // the flight turns with it: climbing east → south → west → north
+    stairsInOrder(f); const ax = f.axis || 'x'; f.axis = ax === 'x' ? 'z' : 'x';
+    if (ax === 'z') { if (f.reverse) delete f.reverse; else f.reverse = true; }
+  }
   if (f.from && f.to) {
     const [a, b, c, d] = footprint(f).rect, cx = (a + c) / 2, cz = (b + d) / 2, hw = (c - a) / 2, hd = (d - b) / 2;
     f.from = [r2(cx - hd), r2(cz - hw)]; f.to = [r2(cx + hd), r2(cz + hw)];
@@ -246,6 +254,9 @@ class SweetHomeCardEditor extends HTMLElement {
     const j = JSON.stringify(config || {});
     if (j === this._last) return; // our own change coming back from Home Assistant: nothing to redraw (keeps the focus while typing)
     this._config = cleanConfig(clone(config)); this._last = j; this._render(); // empty or broken list items are left out
+    // View only's older "They can still control" (view_allow) is removed when the editor opens: only the locks count now
+    // (saved with the dashboard's Save, like any change here)
+    if (this._config.view_allow !== undefined) { delete this._config.view_allow; setTimeout(() => { this._emit(); this._render(); }, 0); }
   }
   set hass(h) { const first = !this._hass; this._hass = h; setLang(this._config?.language || h?.locale?.language || h?.language); this._R = null; if (first) this._render(); else this.querySelectorAll('ha-form').forEach(f => { f.hass = h; }); }
   get _reg() { return (this._R ||= registry(this._hass)); }
@@ -846,6 +857,8 @@ class SweetHomeCardEditor extends HTMLElement {
       else h += `<rect x="${X(fp.rect[0])}" y="${Z(fp.rect[1])}" width="${(fp.rect[2] - fp.rect[0]) * S}" height="${(fp.rect[3] - fp.rect[1]) * S}" rx="3" ${st}/>`;
       if (f.type === 'stairs' && fp.rect) { // the steps
         const [a, b2, c, d] = fp.rect, n = Math.max(2, Math.min(30, N(f.steps, 10))), ax = (f.axis || 'x') === 'x';
+        const rev = (f.reverse === true) !== !!stairsUp(f), [tx, tz] = ax ? [rev ? a : c, (b2 + d) / 2] : [(a + c) / 2, rev ? b2 : d]; // a tick on the end the flight climbs to
+        if (fur) h += `<circle cx="${X(tx)}" cy="${Z(tz)}" r="4" fill="var(--primary-text-color)" fill-opacity=".7" pointer-events="none"/>`;
         for (let j = 1; j < n; j++) { const t = j / n; h += ax ? `<line x1="${X(a + (c - a) * t)}" y1="${Z(b2)}" x2="${X(a + (c - a) * t)}" y2="${Z(d)}" stroke="var(--primary-text-color)" stroke-opacity=".45" pointer-events="none"/>` : `<line x1="${X(a)}" y1="${Z(b2 + (d - b2) * t)}" x2="${X(c)}" y2="${Z(b2 + (d - b2) * t)}" stroke="var(--primary-text-color)" stroke-opacity=".45" pointer-events="none"/>`; }
       }
       if (fur) {
@@ -1291,11 +1304,13 @@ class SweetHomeCardEditor extends HTMLElement {
       + srow('Garage', t(garageNow === 'open' ? 'A parking space outside: no walls, just a gate' : garageNow ? 'Walls and a garage door that rolls up' : 'A building with a garage door, or an open parking space with a gate'), seg('data-garage', garageNow, [['', 'No'], ['building', 'Building'], ['open', 'Open (no walls)']]))
       + (garageNow === 'open' ? '' : srow('Walls', t(r.walls === false ? 'None: a garden, a lawn, a yard. Rooms it touches keep their walls.' : 'Turn off for a garden, a lawn or a yard'), `<button class="sh-switch${r.walls !== false ? ' on' : ''}" data-walls role="switch" aria-checked="${r.walls !== false}" aria-label="${t('Walls')}"><i></i></button>`))
       + (garageNow === 'open' ? '' : srow('Outdoor', t('Balcony, garden: no ceiling light, glass railing'), `<button class="sh-switch${r.outdoor ? ' on' : ''}" data-outdoor role="switch" aria-checked="${!!r.outdoor}" aria-label="${t('Outdoor')}"><i></i></button>`))
+      + srow('Label on the 3D view', t(r.label === false ? 'Hidden: the name shows only while the room is selected' : 'Turn off for a small room whose label gets in the way'), `<button class="sh-switch${r.label !== false ? ' on' : ''}" data-label role="switch" aria-checked="${r.label !== false}" aria-label="${t('Label on the 3D view')}"><i></i></button>`)
       + srow('Stairs', t('Auto: only a room named Stairs. Yes: up or down, by the floors.'), seg('data-stairs', stairsNow, [['', 'Auto'], ['auto', 'Yes'], ['up', 'Up'], ['down', 'Down'], ['both', 'Both'], ['none', 'None']]))
       + (L.length > 1 ? srow('Floor', '', seg('data-level', String(this._lvOf(r)), L.map(l => [String(l.level), l.given ? l.name : l.name.startsWith('Floor ') ? t('Floor {0}', l.level) : l.name]))) : ''));
     box.querySelectorAll('[data-surf]').forEach(b => b.addEventListener('click', () => { if (b.dataset.surf) r.floor = b.dataset.surf; else delete r.floor; this._emit(); this._render(); }));
     box.querySelectorAll('[data-garage]').forEach(b => b.addEventListener('click', () => { const v = b.dataset.garage; if (v === garageNow) return; this._setGarage(r, v); this._emit(); this._render(); }));
     box.querySelector('[data-walls]')?.addEventListener('click', () => { if (r.walls === false) delete r.walls; else r.walls = false; this._emit(); this._render(); });
+    box.querySelector('[data-label]')?.addEventListener('click', () => { if (r.label === false) delete r.label; else r.label = false; this._emit(); this._render(); });
     box.querySelector('[data-outdoor]')?.addEventListener('click', () => { if (r.outdoor) delete r.outdoor; else r.outdoor = true; this._emit(); this._render(); });
     box.querySelectorAll('[data-stairs]').forEach(b => b.addEventListener('click', () => { const v = b.dataset.stairs; if (v === stairsNow) return; if (!v) delete r.stairs; else r.stairs = v === 'auto' ? true : v === 'none' ? false : v; this._emit(); this._render(); }));
     box.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => { const l = Number(b.dataset.level); if (l === this._lvOf(r)) return; this._setLv(r, l); this._lvl = l; this._emit(); this._render(); }));
@@ -1522,7 +1537,7 @@ class SweetHomeCardEditor extends HTMLElement {
     if (!ids) { const found = r.area ? discoverRoom(this._reg, r.area) : {}; [ids] = this._roleList(r, 'lights', 'lights', found); }
     const sh = this._shape(r); return lightPlaces(ids, r.light_fx, r.light_place, sh.rects, sh.poly, tableSpots(r.furniture));
   }
-  _lkind(r, id) { return (r.light_fx || {})[id] || 'center'; }
+  _lkind(r, id) { const k = (r.light_fx || {})[id] || 'center'; return GARDEN_FX.includes(k) ? 'center' : k; } // garden lights are placed like ceiling lights
   _lname(r, id) { return (r.names || {})[id] ?? (r.light_names || {})[id] ?? (this._hass.states[id] ? this._reg.name(id) : id); }
   _placeOf(r, id) { return this._roomPlaces(r)[this._lkind(r, id)]?.find(p => p.id === id); }
   // the room's ceiling lights and spots on the plan (Entities, while one is placed): the one being placed stands out
@@ -1578,7 +1593,7 @@ class SweetHomeCardEditor extends HTMLElement {
       if (fx === 'strip') sub = this._stripHtml(r);
       else if (fx === 'tv' && !r.tv_glow && !arr(r.furniture).some(f => f?.type === 'tv')) sub = `<div class="sh-hint">${t('No TV in this room yet: add one in Furniture and this light glows around it.')}</div>`;
       const col = arr(r.color_lights).includes(id), simple = arr(r.simple_lights).includes(id);
-      opts = `<select data-lfx="${id}" title="How it is drawn in 3D">${LIGHT_FX.map(([v, n]) => `<option value="${v}" ${v === fx ? 'selected' : ''}>${t(n)}</option>`).join('')}</select>${this._placeHtml(r, id, fx || 'center')}
+      opts = `<select data-lfx="${id}" title="How it is drawn in 3D">${LIGHT_FX.map(([v, n]) => `<option value="${v}" ${v === fx ? 'selected' : ''}>${t(n)}</option>`).join('')}</select>${this._placeHtml(r, id, GARDEN_FX.includes(fx) ? 'center' : fx || 'center')}
         <label><input type="checkbox" data-lcol="${id}" ${col ? 'checked' : ''}>${t('Colours')}</label><label><input type="checkbox" data-lsim="${id}" ${simple ? 'checked' : ''}>${t('On / off only')}</label>`;
     }
     // The name can be changed right here, for this dashboard only (room `names`); Home Assistant is not changed.
@@ -2640,8 +2655,8 @@ class SweetHomeCardEditor extends HTMLElement {
       this._hass.callWS({ type: 'config/auth/list' }).then(l => { this._users = (l || []).filter(u => !u.system_generated && u.is_active !== false).map(u => ({ value: u.id, label: u.name || u.id })); }, () => { this._users = []; })
         .finally(() => { this._usersBusy = false; if (this._step === 'look') this._render(); });
     }
-    const data = { view_only: voMode, view_users: voMode === 'users' ? arr(C.view_only) : [], view_allow: arr(C.view_allow), view_lock_tabs: arr(C.view_lock_tabs), view_lock_cards: arr(C.view_lock_cards), view_lock_entities: arr(C.view_lock_entities), view_allow_entities: arr(C.view_allow_entities), view_pin: C.view_pin != null ? String(C.view_pin) : '', view_pin_seconds: Number(C.view_pin_seconds) || 30, view_pin_close_seconds: Number(C.view_pin_close_seconds) || 15,
-      kiosk: kOn ? 'on' : '', kiosk_admins: K.admins, kiosk_others: K.others, kiosk_people: Object.keys(K.users), kiosk_people_hide: Object.values(K.users)[0] || 'both', kiosk_devices: K.devices.length ? K.devices : KIOSK_DEVICES, kiosk_entity: K.entity, kiosk_tile: K.tile, view_modes: arr(C.view_modes ?? VIEW_MODES), header_chips: arr(C.header_chips ?? HEADER_CHIPS), phone_badges: arr(C.phone_badges ?? PHONE_BADGES_DEFAULT), title: C.title || '', weather: C.weather || '', language: C.language || '', start_tab: C.start_tab || 'home', tab_labels: tabLabels(C.tab_labels), tab_badge: tabBadge(C.tab_badge), type: H.type === 'gltf' ? 'gltf' : 'floorplan', url: H.url || '', wall_height: H.wall_height ?? 1.35, auto_furniture: !!H.auto_furniture, hide_hint: C.hint === false, room_backdrop: C.room_backdrop !== false, smart_icons: C.smart_icons !== false, height: Number(C.height) || 0, room: C.room || '', appearance: C.appearance || 'dark', theme: ['terracotta', 'winter', 'frieren'].includes(C.theme) ? C.theme : 'classic', christmas: xmasMode(C.christmas) || 'off' };
+    const data = { view_only: voMode, view_users: voMode === 'users' ? arr(C.view_only) : [], view_lock_tabs: arr(C.view_lock_tabs), view_lock_cards: arr(C.view_lock_cards), view_lock_entities: arr(C.view_lock_entities), view_allow_entities: arr(C.view_allow_entities), view_pin: C.view_pin != null ? String(C.view_pin) : '', view_pin_seconds: Number(C.view_pin_seconds) || 30, view_pin_close_seconds: Number(C.view_pin_close_seconds) || 15,
+      kiosk: kOn ? 'on' : '', kiosk_admins: K.admins, kiosk_others: K.others, kiosk_people: Object.keys(K.users), kiosk_people_hide: Object.values(K.users)[0] || 'both', kiosk_devices: K.devices.length ? K.devices : KIOSK_DEVICES, kiosk_entity: K.entity, kiosk_tile: K.tile, view_modes: arr(C.view_modes ?? VIEW_MODES), header_chips: arr(C.header_chips ?? HEADER_CHIPS), phone_badges: arr(C.phone_badges ?? PHONE_BADGES_DEFAULT), title: C.title || '', weather: C.weather || '', language: C.language || '', start_tab: C.start_tab || 'home', tab_labels: tabLabels(C.tab_labels), tab_badge: tabBadge(C.tab_badge), type: H.type === 'gltf' ? 'gltf' : 'floorplan', url: H.url || '', wall_height: H.wall_height ?? 1.35, auto_furniture: !!H.auto_furniture, hide_hint: C.hint === false, fit_view: C.fit_view === true, room_backdrop: C.room_backdrop !== false, smart_icons: C.smart_icons !== false, height: Number(C.height) || 0, room: C.room || '', appearance: C.appearance || 'dark', theme: ['terracotta', 'winter', 'frieren'].includes(C.theme) ? C.theme : 'classic', christmas: xmasMode(C.christmas) || 'off' };
     for (const d of ['phone', 'tablet', 'pc']) { data['view_' + d] = C.default_view?.[d] || 'auto'; data['floor_' + d] = C.default_floor?.[d] != null ? String(C.default_floor[d]) : 'auto'; }
     // the floors to choose from: the ones the house has (Home Assistant floors, or the rooms' own levels)
     let floors = []; try { floors = buildModel(this._config, this._hass).levels || []; } catch (e) { /* not ready */ }
@@ -2663,6 +2678,8 @@ class SweetHomeCardEditor extends HTMLElement {
         { name: 'tab_badge', seg: [['top', 'Top corner'], ['bottom', 'Bottom corner']] }]),
       { name: 'type', seg: [['floorplan', 'Drawn floor plan'], ['gltf', '3D file (.glb)']], help: 'A 3D file goes in /config/www.' },
       ...(data.type === 'gltf' ? [{ name: 'url', selector: { text: {} } }] : [{ name: 'wall_height', selector: { number: { min: 0.4, max: 3, step: 0.05, unit_of_measurement: 'm', mode: 'slider' } } }, { name: 'auto_furniture', selector: { boolean: {} } }]),
+      // the angled view zoomed so the shown floor fills the window (off: the whole plan, as before)
+      { name: 'fit_view', selector: { boolean: {} } },
       // the 3D view's mode buttons; it opens on the first one of them
       { name: 'view_modes', help: 'It opens on the first one; with only one, there are no buttons.', chips: [['lights', 'Lights'], ['climate', 'Climate'], ['presence', 'Presence'], ['zigbee', 'Zigbee']] },
       ...(this.solo ? [] : [{ name: 'header_chips', help: 'Alarm, doors and locks also hide with Security, temperature with Climate, power with Energy.', chips: [['weather', 'Weather'], ['alarm', 'Alarm (while armed)'], ['doors', 'Doors'], ['locks', 'Unlocked locks'], ['lights', 'Lights on'], ['temperature', 'Inside temperature'], ['power', 'Power now'], ['people', 'People']] }]),
@@ -2672,8 +2689,6 @@ class SweetHomeCardEditor extends HTMLElement {
       // View only: who can look but not control, what they may still control, and the PIN that unlocks the rest
       { name: 'view_only', seg: [['', 'Off'], ['non_admins', 'Everyone but admins'], ['users', 'Picked people']], help: 'Off: everyone can control.' },
       ...(voMode === 'users' ? [{ name: 'view_users', selector: { select: { multiple: true, mode: 'list', options: [...(this._users || []), ...arr(C.view_only).filter(x => !(this._users || []).some(u => u.value === x)).map(x => ({ value: x, label: x }))] } } }] : []),
-      // the kinds still allowed: an older setting, shown only while the YAML has it (unticking them all removes it)
-      ...(voMode && C.view_allow != null ? [{ name: 'view_allow', help: 'An older setting: only these kinds can be controlled, the rest needs the PIN. Untick them all to remove it, so only the locks below count.', chips: [['lights', 'Lights'], ['switches', 'Switches and helpers'], ['climate', 'Climate (AC, fans)'], ['media', 'Media (TV, speakers)'], ['covers', 'Blinds, covers and valves'], ['locks', 'Locks'], ['alarm', 'Alarm'], ['scenes', 'Scenes and scripts'], ['buttons', 'Buttons'], ['gates', 'Gates and garage doors'], ['car', 'Car (lock, climate, charging…)'], ['water', 'Water (pumps, irrigation)'], ['vacuums', 'Vacuums and mowers'], ['calendar', 'Calendar and to-do'], ['selectors', 'Selectors and numbers'], ['other', 'Everything else'], ['system', 'System (restart, updates, reboots, Zigbee scan)']] }] : []),
       ...(voMode ? [{ name: 'view_lock_tabs', help: 'The tab still opens and shows everything, but nothing on it can be controlled without the PIN.', chips: TAB_KEYS.map(([k, l]) => [k, l]) },
         { name: 'view_lock_cards', help: 'Every control in these cards, whatever device it is.', chips: LOCK_CARDS() },
         { name: 'view_lock_entities', selector: { entity: { multiple: true } } }, { name: 'view_allow_entities', selector: { entity: { multiple: true } } },
@@ -2704,6 +2719,7 @@ class SweetHomeCardEditor extends HTMLElement {
       if (v.type === 'gltf') { H.type = 'gltf'; if (v.url) H.url = v.url; else delete H.url; } else { delete H.type; delete H.url; }
       if (v.wall_height != null && v.wall_height !== 1.35) H.wall_height = v.wall_height; else delete H.wall_height;
       if (v.auto_furniture) H.auto_furniture = true; else delete H.auto_furniture;
+      if (v.fit_view) C.fit_view = true; else delete C.fit_view;
       if (!this.solo) { if (v.room_backdrop === false) C.room_backdrop = false; else delete C.room_backdrop; } // off = no blur behind a room on phones; a tap switches rooms
       { // View only (the mode field comes and goes with the others)
         const was = voMode, mode = v.view_only || '';
@@ -2711,9 +2727,6 @@ class SweetHomeCardEditor extends HTMLElement {
         else if (mode === 'users') { const u = (Array.isArray(v.view_users) ? v.view_users : String(v.view_users || '').split(',').map(x => x.trim())).filter(Boolean); C.view_only = u.length ? u : []; }
         else delete C.view_only;
         if (mode) {
-          if (C.view_allow != null) { // the older setting: kept while some kind is ticked, removed with the last one
-            const al = (Array.isArray(v.view_allow) ? v.view_allow : String(v.view_allow || '').split(',').map(x => x.trim())).filter(Boolean); if (al.length) C.view_allow = al; else { delete C.view_allow; this._emit(); this._render(); return; }
-          }
           // whole tabs, whole cards, single devices (empty: not stored)
           const nLocked = arr(C.view_lock_entities).length;
           for (const k of ['view_lock_tabs', 'view_lock_cards', 'view_lock_entities', 'view_allow_entities']) { const l = [...new Set((Array.isArray(v[k]) ? v[k] : String(v[k] || '').split(',')).map(x => String(x).trim()).filter(Boolean))]; if (l.length) C[k] = l; else delete C[k]; }
@@ -2755,7 +2768,7 @@ class SweetHomeCardEditor extends HTMLElement {
       this._emit(typing);
       if (was !== H.type) this._render();
     };
-    const labels = { type: 'The 3D house comes from', appearance: 'Appearance', theme: 'Theme', language: 'Language', christmas: 'Christmas decorations', tab_labels: 'Tab bar labels', tab_badge: 'Tab counters', height: 'Height of the 3D view (empty: 420 px; in a sections view, the card’s size is used)', room: 'Zoom on one room (its floor buttons are hidden; closing its pop-up comes back to it)', url: '3D file URL (e.g. /local/home.glb)', wall_height: 'Wall height', auto_furniture: 'Add furniture automatically to rooms without their own (bedrooms, kitchen, living room…)', header_chips: 'Header chips', view_modes: 'Modes on the 3D view', phone_badges: 'Phones: room labels show while', view_only: 'View only (look, don’t control)', view_users: 'People who only view', view_allow: 'They can still control', view_lock_tabs: 'Lock whole tabs', view_lock_cards: 'Lock whole cards', view_lock_entities: 'Always locked devices (on every tab and card)', view_allow_entities: 'Always allowed devices (even in a locked tab or card)', view_pin: 'PIN to unlock the locked controls (digits; empty: no unlocking)', view_pin_seconds: 'Stays unlocked for (seconds after the last tap)', view_pin_close_seconds: 'The PIN pad closes after (seconds without a key)', kiosk: 'Kiosk mode', kiosk_admins: 'For admins', kiosk_others: 'For everyone else', kiosk_people: 'People with their own setting', kiosk_people_hide: 'For them', kiosk_devices: 'Only on', kiosk_entity: 'Only while this is on (empty: always)', kiosk_tile: 'Show this switch in the Modes card (admins only): one tap turns kiosk mode off', hide_hint: 'Hide the “tap a room” tip', room_backdrop: 'Phones: blur the 3D view behind an open room (a tap outside closes it). Off: tap another room to switch to it', smart_icons: 'Automatic icons: pick icons from names (a fan, a heater, a guest mode…). Off: the icons set in Home Assistant', view_phone: 'Start view on phones', view_tablet: 'Start view on tablets', view_pc: 'Start view on computers', floor_phone: 'Start floor on phones', floor_tablet: 'Start floor on tablets', floor_pc: 'Start floor on computers' };
+    const labels = { type: 'The 3D house comes from', appearance: 'Appearance', theme: 'Theme', language: 'Language', christmas: 'Christmas decorations', tab_labels: 'Tab bar labels', tab_badge: 'Tab counters', height: 'Height of the 3D view (empty: 420 px; in a sections view, the card’s size is used)', room: 'Zoom on one room (its floor buttons are hidden; closing its pop-up comes back to it)', url: '3D file URL (e.g. /local/home.glb)', wall_height: 'Wall height', auto_furniture: 'Add furniture automatically to rooms without their own (bedrooms, kitchen, living room…)', fit_view: 'Fill the window: zoom the 3D view so the floor shown fills it (a long, narrow house is turned side-on). Off: the whole plan, as before', header_chips: 'Header chips', view_modes: 'Modes on the 3D view', phone_badges: 'Phones: room labels show while', view_only: 'View only (look, don’t control)', view_users: 'People who only view', view_allow: 'They can still control', view_lock_tabs: 'Lock whole tabs', view_lock_cards: 'Lock whole cards', view_lock_entities: 'Always locked devices (on every tab and card)', view_allow_entities: 'Always allowed devices (even in a locked tab or card)', view_pin: 'PIN to unlock the locked controls (digits; empty: no unlocking)', view_pin_seconds: 'Stays unlocked for (seconds after the last tap)', view_pin_close_seconds: 'The PIN pad closes after (seconds without a key)', kiosk: 'Kiosk mode', kiosk_admins: 'For admins', kiosk_others: 'For everyone else', kiosk_people: 'People with their own setting', kiosk_people_hide: 'For them', kiosk_devices: 'Only on', kiosk_entity: 'Only while this is on (empty: always)', kiosk_tile: 'Show this switch in the Modes card (admins only): one tap turns kiosk mode off', hide_hint: 'Hide the “tap a room” tip', room_backdrop: 'Phones: blur the 3D view behind an open room (a tap outside closes it). Off: tap another room to switch to it', smart_icons: 'Automatic icons: pick icons from names (a fan, a heater, a guest mode…). Off: the icons set in Home Assistant', view_phone: 'Start view on phones', view_tablet: 'Start view on tablets', view_pc: 'Start view on computers', floor_phone: 'Start floor on phones', floor_tablet: 'Start floor on tablets', floor_pc: 'Start floor on computers' };
     const parts = this._lookSections(body, all, data, apply, labels, { voMode, kOn, floors });
     { const h = document.createElement('div'); h.className = 'sh-hint'; parts.house.appendChild(h); h.textContent = t('One phone or tablet can have its own start view or floor: on that device, long press a floor button (or the floor plan / 3D button) in the 3D view. Long press it again to follow these settings.'); }
     if (kOn) { // kiosk mode, in one panel: a warning when admins lose the bars too, the ways back, then who decides
@@ -2806,7 +2819,7 @@ class SweetHomeCardEditor extends HTMLElement {
         parts.access.appendChild(h);
       }
     }
-    if (C.view_only != null) { const h = document.createElement('div'); h.className = 'sh-hint'; const nothing = !['view_lock_tabs', 'view_lock_cards', 'view_lock_entities'].some(k => arr(C[k]).length) && C.view_allow == null;
+    if (C.view_only != null) { const h = document.createElement('div'); h.className = 'sh-hint'; const nothing = !['view_lock_tabs', 'view_lock_cards', 'view_lock_entities'].some(k => arr(C[k]).length);
       h.textContent = (nothing ? t('Nothing is locked yet: they can control everything. Pick tabs, cards or devices to lock.') + ' ' : '') + t('Anything not locked can be controlled. Which rule wins: always allowed devices, then always locked devices, then locked cards, then locked tabs. The PIN unlocks the locked controls for a while.'); parts.access.appendChild(h); }
     if (C.view_only != null) { const h = document.createElement('div'); h.className = 'sh-hint'; h.textContent = t('View only locks the controls of this card only: those people can still control their devices from the Home Assistant app or another dashboard. The PIN is kept in the dashboard’s settings, which any signed-in user can read, so use it to keep little hands off, not as a password.'); parts.access.appendChild(h); }
     this._mNames(parts.names);
@@ -2858,7 +2871,7 @@ class SweetHomeCardEditor extends HTMLElement {
     }
     // words for settings that only show once another is on (the PIN with View only, the kiosk options with Kiosk mode…)
     const MORE = { general: ['Title', 'Weather', 'Language', 'Appearance', 'Dark', 'Light', 'Christmas decorations'], tabs: ['Start tab', 'Tab bar labels', 'Tab counters', 'Header chips'],
-      house: ['Wall height', 'Furniture', 'Start view', 'Start floor', 'Phones', 'Tablets', 'Computers', '3D file'], access: ['View only', 'PIN', 'Kiosk mode', 'Admins', 'People who only view', 'They can still control', 'Lock whole tabs', 'Lock whole cards', 'Always locked devices', 'Always allowed devices'],
+      house: ['Wall height', 'Furniture', 'Fill the window', 'Zoom', 'Start view', 'Start floor', 'Phones', 'Tablets', 'Computers', '3D file'], access: ['View only', 'PIN', 'Kiosk mode', 'Admins', 'People who only view', 'They can still control', 'Lock whole tabs', 'Lock whole cards', 'Always locked devices', 'Always allowed devices'],
       names: ['Rename'], advanced: ['Automatic icons', 'Hide the “tap a room” tip', ...(this.solo ? [] : ['Home Assistant Repairs', 'Spook'])] };
     for (const k in MORE) words[k] += ' ' + MORE[k].flatMap(w => [w, t(w)]).join(' ').toLowerCase();
     const none = document.createElement('div'); none.className = 'sh-hint'; none.hidden = true; none.textContent = t('No setting matches. Try another word.'); body.appendChild(none);

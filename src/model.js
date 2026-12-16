@@ -318,6 +318,8 @@ export const LIGHT_ZONES = ['c', 'n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'];
 export const LIGHT_KINDS = ['center', 'pendant', 'spots', 'strip'];
 // kinds that hang at one point (a ceiling light, a hanging light): they keep clear of each other
 export const POINT_KINDS = ['center', 'pendant'];
+// garden lights (`light_fx`): placed like ceiling lights (`light_place`), drawn as a short post, a wall lantern or a light set in the ground
+export const GARDEN_FX = ['pedestal', 'wall', 'uplight'];
 export const LAMP_GAP = 0.6, SPOT_GAP = 0.35;
 export function zoneBox(z) { // [u0, v0, u1, v1]: the zone as fractions of the room's width (x) and depth (z)
   const u = z.includes('w') ? [0, 0.5] : z.includes('e') ? [0.5, 1] : [0, 1], v = z.includes('n') ? [0, 0.5] : z.includes('s') ? [0.5, 1] : [0, 1];
@@ -388,14 +390,15 @@ export function placesClash(kind, a, b, bb) {
 export function lightPlaces(lights, fx, place, rects, poly, anchors) {
   fx = fx || {}; place = place && typeof place === 'object' ? place : {};
   const bb0 = roomBox(rects, poly), bb = isFinite(bb0[0]) ? bb0 : [0, 0, 1, 1], wide = !(bb[3] - bb[1] > bb[2] - bb[0]);
-  const out = {}, kindOf = l => fx[l] || 'center';
+  const out = {}, kindOf = l => (GARDEN_FX.includes(fx[l]) ? 'center' : fx[l] || 'center');
   // ceiling lights and hanging lights keep clear of each other: one list of taken places for both
   const lamps = [];
   for (const kind of LIGHT_KINDS) {
     const ids = arr(lights).filter(l => kindOf(l) === kind), point = POINT_KINDS.includes(kind);
     const given = id => { const v = place[id]; if (LIGHT_ZONES.includes(v)) return { zone: v }; const pts = kind !== 'strip' && placePts(v); return pts ? { zone: 'pt', pts: point ? pts.slice(0, 1) : pts } : null; };
     // a kind is placed with two or more lights, or one with a place; hanging lights always (they need a point)
-    if (!ids.length || (ids.length < 2 && kind !== 'pendant' && (kind === 'strip' || !given(ids[0])))) continue;
+    // (a garden light always: it is drawn at its place, never as the room's own lamp)
+    if (!ids.length || (ids.length < 2 && kind !== 'pendant' && !GARDEN_FX.includes(fx[ids[0]]) && (kind === 'strip' || !given(ids[0])))) continue;
     const halves = wide ? ['w', 'e', 'n', 's'] : ['n', 's', 'w', 'e'], quarters = ['nw', 'ne', 'sw', 'se'];
     const order = kind === 'strip' ? (ids.length === 2 ? (wide ? ['nw', 'se', 'ne', 'sw'] : ['ne', 'sw', 'nw', 'se']) : []).concat(wide ? ['n', 's', 'w', 'e'] : ['w', 'e', 'n', 's'])
       : ids.length === 1 ? ['c', ...halves, ...quarters] : point ? (ids.length === 2 ? [...halves, 'c'] : [...quarters, ...halves, 'c'])
@@ -759,7 +762,10 @@ export function buildModel(cfg = {}, hass) {
     const rects = poly ? polyRects(poly) : arr(rc.rects || (rc.rect ? [rc.rect] : [])).map(r => r.map(Number));
     const found = rc.area ? discoverRoom(R, rc.area) : {};
     const pick = (k, key) => (rc[k] !== undefined ? rc[k] : found[key ?? k]);
-    const lightFx = rc.light_fx || rc.lightFx || null;
+    // garden kinds are ceiling lights to everything but the 3D view, which draws them their own way (`lightStyle`)
+    const fx0 = rc.light_fx || rc.lightFx || null;
+    const lightStyle = fx0 ? Object.fromEntries(Object.entries(fx0).filter(([, v]) => GARDEN_FX.includes(v))) : {};
+    const lightFx = fx0 ? Object.fromEntries(Object.entries(fx0).map(([k, v]) => [k, GARDEN_FX.includes(v) ? 'center' : v])) : null;
     const lvl = rc.level != null && rc.level !== '' && !isNaN(Number(rc.level)) ? Number(rc.level) : 0;
     // a garage (`garage`): 'building' (walls, a garage door) or 'open' (a parking space outside: no walls, a gate if any)
     const garage = garageOf(rc);
@@ -779,11 +785,11 @@ export function buildModel(cfg = {}, hass) {
       // the order of the room sheet's rows (set with Reorder in edit mode): the room's `order`, or for a room found from an area
       // the card's `room_order: { <room id>: [...] }`; rows not listed keep their place after the listed ones
       order: arr(rc.order ?? (isObj(cfg.room_order) ? cfg.room_order[roomIdOf(rc, i, R)] : null)).filter(x => typeof x === 'string'),
-      lightFx: lightFx || undefined, lightNames: { ...(rc.light_names || rc.lightNames || {}), ...(rc.names || {}) },
+      lightFx: lightFx || undefined, lightStyle, lightNames: { ...(rc.light_names || rc.lightNames || {}), ...(rc.names || {}) },
       motionNames: { ...(rc.names || {}), ...(rc.motion_names || rc.motionNames || {}) }, stripSides: rc.strip_sides ?? rc.stripSides, stripMode: rc.strip_mode || rc.stripMode || 'full',
       lightPlace: rc.light_place || undefined,
       tvGlow: rc.tv_glow || rc.tvGlow || undefined, colorLights: arr(rc.color_lights || rc.colorLights),
-      simpleLights: arr(rc.simple_lights || rc.simpleLights), labelY: rc.label_height, zoom: rc.zoom,
+      simpleLights: arr(rc.simple_lights || rc.simpleLights), labelY: rc.label_height, noLabel: rc.label === false, zoom: rc.zoom,
       ac: rc.ac, auto: !!rc.auto, furniture: rc.furniture,
       // anything else to show in the room popup ("Other"): `entity_id` or {entity, name, icon}
       entities: arr(rc.entities !== undefined ? rc.entities : found.entities).map(e => (typeof e === 'string' ? { id: e } : { id: e.entity || e.id, name: e.name, icon: e.icon })).filter(e => e.id),
@@ -912,6 +918,12 @@ export function buildModel(cfg = {}, hass) {
     if (o.to) { o.x1 = sx(o.to[0]); o.z1 = sz(o.to[1]); }
     // centre + size → extents for the extent-based pieces
     if (['sofa', 'block', 'stairs', 'counter'].includes(o.type) && o.x0 == null && o.x != null) { o.x0 = o.x - num(o.w, 1) / 2; o.x1 = o.x + num(o.w, 1) / 2; o.z0 = o.z - num(o.d, 1) / 2; o.z1 = o.z + num(o.d, 1) / 2; }
+    // stairs: `reverse: true` climbs toward -x / -z; `from` past `to` along the climb means the same (the extents are put in order)
+    if (o.type === 'stairs') {
+      const ax = (o.axis || 'x') === 'x'; o.reverse = o.reverse === true || o.reverse === 'true';
+      if (o.x0 != null && o.x1 != null && o.x1 < o.x0) { [o.x0, o.x1] = [o.x1, o.x0]; if (ax) o.reverse = !o.reverse; }
+      if (o.z0 != null && o.z1 != null && o.z1 < o.z0) { [o.z0, o.z1] = [o.z1, o.z0]; if (!ax) o.reverse = !o.reverse; }
+    }
     if (!o.room) { const px = o.x ?? ((o.x0 + o.x1) / 2), pz = o.z ?? ((o.z0 + o.z1) / 2); o.room = roomAt(px, pz, f.level != null ? lvOf(f.level) : null); }
     for (const k of ['color', 'cushion', 'pillow', 'top', 'leg', 'frame', 'duvet', 'headboard', 'seat', 'emissive', 'shade', 'handle', 'phone_color', 'rod']) if (o[k] != null) o[k] = toColor(o[k], undefined);
     o.entities = furnEntities(f);
@@ -1005,7 +1017,7 @@ export function buildModel(cfg = {}, hass) {
   // where each light goes (exact points shifted like the rest of the plan); hanging lights go over the room's tables
   for (const r of rooms) {
     const lp = r.lightPlace ? Object.fromEntries(Object.entries(r.lightPlace).map(([k, v]) => { const pts = placePts(v); return [k, pts ? pts.map(([x, z]) => [sx(x), sz(z)]) : v]; })) : {};
-    r.places = lightPlaces(r.lights, r.lightFx, lp, r.rects, r.poly, tableSpots(furniture.filter(f => f.room === r.id)));
+    r.places = lightPlaces(r.lights, { ...r.lightFx, ...r.lightStyle }, lp, r.rects, r.poly, tableSpots(furniture.filter(f => f.room === r.id)));
   }
   // TV backlight: a room light set as the TV's backlight (light_fx: tv) glows around the room's TV piece, unless the
   // glow is placed by hand (tv_glow). Same place, size and facing as the TV (coordinates are shifted already).

@@ -178,7 +178,73 @@ try {
   await p.evaluate(() => card._selectFurn(card._model.furniture.find(f => f.type === 'car').idx));
   check('the car in the popup: Away', await p.evaluate(() => card.shadowRoot.querySelector('.fgrp.focus')?.textContent.includes('Away')));
   await p.evaluate(() => card._select(null));
+  { // garden lights: a pedestal, a wall lantern and an uplight are drawn at their places, the uplight with a beam that lights up
+    const r = await p.evaluate(async () => {
+      const c = JSON.parse(JSON.stringify(card._config)), rc = c.house.rooms.find(x => x.area && card._model.rooms.find(m => m.area === x.area)?.lights?.length);
+      const id = card._model.rooms.find(m => m.area === rc.area).id, lights = card._model.rooms.find(m => m.area === rc.area).lights, keep = JSON.stringify(c);
+      rc.lights = [lights[0], 'light.garden_up']; rc.light_fx = { [lights[0]]: 'pedestal', 'light.garden_up': 'uplight' };
+      const h = window.hassObj; h.states['light.garden_up'] = { entity_id: 'light.garden_up', state: 'on', attributes: { friendly_name: 'Uplight', brightness: 255, rgb_color: [80, 160, 255] } };
+      card.hass = { ...h, states: { ...h.states } }; card.setConfig(c); await new Promise(res => setTimeout(res, 2500));
+      const R = card._three.rooms[id], cl = R?.cl || [], ped = cl.find(L => L.id === lights[0]), up = cl.find(L => L.id === 'light.garden_up');
+      const out = { n: cl.length, pedY: ped?.lamp.position.y, upY: up?.lamp.position.y, beam: !!up?.beam, beamOn: up?.beam?.material.opacity, ownLamp: R?.lamp.visible };
+      card.setConfig(JSON.parse(keep)); await new Promise(res => setTimeout(res, 1500));
+      return out;
+    });
+    check('garden lights: a pedestal and an uplight at their places (low, not at the ceiling), the uplight\'s beam lit while it is on', r.n === 2 && r.pedY > 0.5 && r.pedY < 0.8 && r.upY < 0.2 && r.beam && r.beamOn > 0.2 && r.ownLamp === false, JSON.stringify(r));
+  }
+  { // the angled view frames the shown floor to fill the 3D window (clear of the buttons), and each floor on its own
+    const fit = () => p.evaluate(() => {
+      const t = card._three, T = t.T, v = new T.Vector3(); let lx = 9, hx = -9, ly = 9, hy = -9;
+      for (const R of Object.values(t.rooms)) { if ((R.r.level ?? 0) !== t.level) continue; const [a, b, c, d] = R.box; for (const x of [a, c]) for (const z of [b, d]) { v.set(x, 0, z).project(t.cam); lx = Math.min(lx, v.x); hx = Math.max(hx, v.x); ly = Math.min(ly, v.y); hy = Math.max(hy, v.y); } }
+      return { inside: lx > -1 && hx < 1 && ly > -1 && hy < 1, fill: Math.max((hx - lx) / 2, (hy - ly) / 2), level: t.level };
+    });
+    // off (the default): the whole plan as before (no fitted target); on: fitted
+    const off = await p.evaluate(() => ({ fit: card._three.fitView, baseT: !!card._three.baseT, tx: card._three.goal.target.x }));
+    await p.evaluate(async () => { card.setConfig({ ...card._config, fit_view: true }); await new Promise(r => setTimeout(r, 1500)); });
+    await p.waitForTimeout(2500);
+    const levels = await p.evaluate(() => [...new Set(Object.values(card._three.rooms).map(R => R.r.level ?? 0))]);
+    const g = await fit();
+    let up = null;
+    if (levels.length > 1) { await p.evaluate(l => card._three.setLevel(l), levels.find(l => l !== 0)); await p.waitForTimeout(2500); up = await fit(); await p.evaluate(() => card._three.setLevel(0)); await p.waitForTimeout(2500); }
+    check('view fit: off by default (the view as before); with fit_view the shown floor fills the 3D view and stays inside it, on each floor', !off.fit && !off.baseT && g.inside && g.fill > 0.6 && (!up || (up.inside && up.fill > 0.5)), JSON.stringify({ off, g, up }));
+    await p.evaluate(async () => { const c = { ...card._config }; delete c.fit_view; card.setConfig(c); await new Promise(r => setTimeout(r, 1500)); });
+    check('view fit: turned off again, the view goes back as before', await p.evaluate(() => !card._three.fitView && !card._three.baseT));
+  }
   check('stairs going up and down, with a stairwell', await p.evaluate(() => card._model.furniture.find(f => f.room === 'stairs' && f.type === 'stairs')?.mode === 'split' && !!card._model.rooms.find(r => r.id === 'stairs').floorRects));
+  { // a flight climbing the other way (`reverse`): its first, lowest step is at the +x end, the arrow turns round
+    const r = await p.evaluate(() => {
+      const T3 = card._three, g = T3._at(), out = {};
+      for (const reverse of [false, true]) {
+        const n0 = g.children.length, p0 = T3.pick.length;
+        T3._stairs({ x0: 0, z0: 0, x1: 2, z1: 1, axis: 'x', mode: 'up', steps: 4, motion: [], reverse });
+        const added = g.children.slice(n0), steps = added.filter(m => m.geometry?.type === 'BoxGeometry' && Math.abs(m.geometry.parameters.width - 0.5) < 1e-6).sort((a, b) => a.position.y - b.position.y);
+        const arrow = added.find(m => m.geometry?.type === 'ShapeGeometry');
+        out[reverse] = { first: steps[0].position.x, last: steps[steps.length - 1].position.x, arrow: arrow.rotation.z };
+        added.forEach(m => g.remove(m)); T3.pick.length = p0;
+      }
+      return out;
+    });
+    check('stairs with reverse: true climb the other way (first step at the other end, the arrow turned round)', r.false.first < r.false.last && r.true.first > r.true.last && Math.abs(Math.abs(r.true.arrow - r.false.arrow) - Math.PI) < 1e-6, JSON.stringify(r));
+  }
+  { // room labels: one that overlaps a more important one fades back; `label: false` shows only while the room is selected
+    const r = await p.evaluate(async () => {
+      const t = card._three, wait = ms => new Promise(res => setTimeout(res, ms)), frame = async () => { t._dirty = true; await wait(700); };
+      const ids = Object.keys(t.rooms).filter(id => t.lbls[id]?.style.display !== 'none' && (t.rooms[id].r.level ?? 0) === t.level);
+      const [a, b] = ids, A = t.rooms[a], B = t.rooms[b], keep = [B.cx, B.cz];
+      await frame(); const before = [a, b].map(id => t.lbls[id].classList.contains('dim'));
+      B.cx = A.cx; B.cz = A.cz; await frame(); // b's label now sits right on a's
+      const dims = [a, b].filter(id => t.lbls[id].classList.contains('dim'));
+      [B.cx, B.cz] = keep; await frame(); const after = [a, b].map(id => t.lbls[id].classList.contains('dim'));
+      const c = JSON.parse(JSON.stringify(card._config)), rc = c.house.rooms.find(x => x.area === a) || c.house.rooms[0], hid = card._model.rooms.find(x => x.area === rc.area)?.id || a;
+      rc.label = false; card.setConfig(c); await wait(1500); await frame();
+      const hidden = card._three.lbls[hid]?.style.display === 'none';
+      card._select(hid); await frame(); const whenSel = card._three.lbls[hid]?.style.display !== 'none';
+      card._select(null); delete rc.label; card.setConfig(c); await wait(1500);
+      return { before, dims: dims.length, after, hidden, whenSel };
+    });
+    check('room labels: one sitting on another fades back (only one of the two), and comes back when apart', !r.before.some(Boolean) && r.dims === 1 && !r.after.some(Boolean), JSON.stringify(r));
+    check('room labels: label: false hides a room\'s label until the room is selected', r.hidden && r.whenSel, JSON.stringify(r));
+  }
   check('a name given in the card replaces the entity name everywhere on the dashboard', await p.evaluate(() => card._hass.states['sensor.living_room_temperature'].attributes.friendly_name === 'Lounge Temp' && window.hassObj.states['sensor.living_room_temperature'].attributes.friendly_name !== 'Lounge Temp'));
   await p.evaluate(() => card._setTab('energy')); await p.waitForTimeout(300);
   { const r = await p.evaluate(() => {
@@ -1124,6 +1190,9 @@ try {
     const no = (await room0()).stairs;
     await p.evaluate(() => editor.querySelector('[data-stairs=""]').click());
     check('…Stairs as a segmented choice: Up, Yes (by the floors), None, Auto', up === 'up' && yes === true && no === false && (await room0()).stairs === undefined);
+    await p.evaluate(() => editor.querySelector('[data-label]').click()); const lblOff = (await room0()).label;
+    await p.evaluate(() => editor.querySelector('[data-label]').click());
+    check('…Label on the 3D view: a switch, off writes label: false, on removes it', lblOff === false && !('label' in (await room0())));
     await p.evaluate(() => editor.querySelector('[data-level="1"]').click());
     check('…Floor moves the room to another floor (and the editor follows it)', await p.evaluate(() => editor._config.house.rooms[0].level === 1 && editor._lvl === 1));
     await p.evaluate(k => { editor._config.house.rooms = JSON.parse(k); editor._goLevel(0); editor._sel = 0; editor._emit(); editor._render(); }, keep);
@@ -1792,6 +1861,14 @@ try {
   }).then(o => { const ok = o[0].includes('"facing":"w"') && o[1].includes('"w":0.5') && o[2].includes('"axis":"z"') && o[2].includes('"w":1') && o[2].includes('"d":2') && o[3].includes('"w":0.8') && o[3].includes('"d":1.2') && o[4] === 'no turn'; if (!ok) console.log('      got', o); return ok; }));
   await p.waitForTimeout(1500);
   check('…the robot vacuum sits beside its dock on the side it faces', await p.evaluate(() => { const v = card._three.vacuums[0]; return !!v; }));
+  check('Turn: stairs climb east, south, west, north and back to east (reverse from the second turn); written from their top end, they turn the same way', await p.evaluate(() => {
+    const r = editor._config.house.rooms[0], seq = start => { r.furniture = [start]; editor._sel = 0; editor._mode = 'furniture'; editor._fsel = 0; const out = [];
+      for (let i = 0; i < 4; i++) { editor._render(); editor.querySelector('[data-turn]').click(); const f = editor._config.house.rooms[0].furniture[0]; out.push(f.axis + (f.reverse ? 'r' : '')); }
+      return out.join(','); };
+    const a = seq({ type: 'stairs', x: 3, z: 2, w: 2, d: 1, axis: 'x' }), b = seq({ type: 'stairs', from: [4, 2], to: [2, 1], axis: 'x' });
+    if (a !== 'z,xr,zr,x' || b !== 'zr,x,z,xr') console.log('      got', a, b);
+    return a === 'z,xr,zr,x' && b === 'zr,x,z,xr';
+  }));
   await p.evaluate(() => { editor._mode = 'shape'; editor._fsel = null; editor._render(); });
   // resizing a turned sofa: only the side dragged changes, the other keeps its exact size
   check('editor: a toilet put near the bottom wall turns to face into the room and sits flat against it', await p.evaluate(() => { const r = editor._config.house.rooms[0]; r.furniture = []; editor._addPiece(0, 'toilet', 3, 4.8); const f = r.furniture[0]; return f.facing === 'n' && Math.abs(f.z + f.d / 2 - (5 - 0.06)) < 0.011 && f.d === 0.65; }));
@@ -2598,7 +2675,7 @@ try {
       return Object.values(out).every(Boolean) || JSON.stringify(out);
     }); check('editor: panels grouped by tab (move a tab, badges, search); Look in sections (changes in two keep both, search, no match)', r === true, r); }
   { const r = await p.evaluate(async () => {
-      // Look → View only: who, the locks (the older allowed kinds only from YAML), the PIN (digits only) and its times; defaults not stored
+      // Look → View only: who, the locks (the older allowed kinds removed on opening), the PIN (digits only) and its times; defaults not stored
       const f = n => editor.querySelector(`ha-form [name=${n}], [data-seg=${n}], [data-chips=${n}]`), put = (n, v) => { // a field, a row of buttons or of chips
         const s = f(n); if (s.dataset.seg) return s.querySelector(`[data-v="${v}"]`).click();
         if (s.dataset.chips) { const want = String(v).split(',').filter(Boolean); for (const x of [...s.querySelectorAll('[data-v]')].map(b => b.dataset.v)) { const b = f(n)?.querySelector(`[data-v="${x}"]`); if (b && b.classList.contains('on') !== want.includes(x)) b.click(); } return; }
@@ -2606,11 +2683,14 @@ try {
       editor._step = 'look'; editor._render(); await new Promise(r => setTimeout(r, 50));
       out.off = !f('view_allow') && !f('view_pin');
       put('view_only', 'non_admins'); await new Promise(r => setTimeout(r, 50));
-      // "They can still control" is gone: only an older YAML that has view_allow shows it (unticking all removes it)
+      // "They can still control" is gone
       out.on = editor._config.view_only === 'non_admins' && !f('view_allow') && !!f('view_pin') && !!f('view_pin_close_seconds') && !f('view_users') && !!f('view_lock_tabs');
-      editor._config.view_allow = ['lights', 'locks']; editor._render(); await new Promise(r => setTimeout(r, 50)); out.legacyShown = !!f('view_allow');
-      put('view_allow', 'lights'); put('view_pin', '12a34'); put('view_pin_seconds', '60'); put('view_pin_close_seconds', '15');
-      const C = editor._config; out.saved = JSON.stringify([C.view_allow, C.view_pin, C.view_pin_seconds, C.view_pin_close_seconds]) === '[["lights"],"1234",60,null]';
+      { // an older config with view_allow: removed as the editor opens it, and Home Assistant told (config-changed)
+        let sent = null; const h = e => { sent = e.detail.config; }; editor.addEventListener('config-changed', h);
+        editor.setConfig({ ...editor._config, view_allow: ['lights', 'locks'] }); await new Promise(r => setTimeout(r, 50)); editor.removeEventListener('config-changed', h);
+        out.legacyRemoved = !('view_allow' in editor._config) && !!sent && !('view_allow' in sent) && sent.view_only === 'non_admins' && !f('view_allow'); }
+      put('view_pin', '12a34'); put('view_pin_seconds', '60'); put('view_pin_close_seconds', '15');
+      const C = editor._config; out.saved = JSON.stringify([C.view_allow, C.view_pin, C.view_pin_seconds, C.view_pin_close_seconds]) === '[null,"1234",60,null]';
       // whole tabs, whole cards (the 3D house among them), single devices locked or allowed; emptied: not stored
       out.lockFields = !!f('view_lock_tabs') && !!f('view_lock_cards')?.querySelector('[data-v=stage]') && !!f('view_lock_entities') && !!f('view_allow_entities');
       put('view_lock_tabs', 'security'); put('view_lock_cards', 'stage,irrigation'); put('view_lock_entities', 'lock.front_door'); put('view_allow_entities', 'light.kids, light.porch');
@@ -2618,11 +2698,11 @@ try {
         ; const sum = editor.querySelector('details.sh-sec[data-sec=access] summary')?.textContent || ''; out.summary = /1 tabs locked · 2 cards locked · 1 devices locked/.test(sum) || ('no: ' + sum).length < 0; window.__voSum = sum; }
       put('view_lock_tabs', ''); put('view_lock_cards', ''); put('view_lock_entities', ''); put('view_allow_entities', '');
       out.locksCleared = !['view_lock_tabs', 'view_lock_cards', 'view_lock_entities', 'view_allow_entities'].some(k => k in editor._config);
-      put('view_allow', ''); await new Promise(r => setTimeout(r, 50)); out.legacyRemoved = !('view_allow' in editor._config) && !f('view_allow');
+
       put('view_only', 'users'); await new Promise(r => setTimeout(r, 50)); out.users = Array.isArray(editor._config.view_only) && !!f('view_users');
       put('view_only', ''); await new Promise(r => setTimeout(r, 50)); out.cleared = !('view_only' in editor._config) && !f('view_pin');
       return Object.values(out).every(Boolean) || JSON.stringify(out);
-    }); check('card editor: Look → View only (who, locked tabs / cards / devices, the older allowed kinds only from YAML, PIN digits only, its times)', r === true, r === true ? r : r + ' ' + await p.evaluate(() => window.__voSum)); }
+    }); check('card editor: Look → View only (who, locked tabs / cards / devices, the older allowed kinds removed on opening, PIN digits only, its times)', r === true, r === true ? r : r + ' ' + await p.evaluate(() => window.__voSum)); }
   { const r = await p.evaluate(async () => {
       // Look → Kiosk mode: on (everyone but admins), per admins / others, devices, entity; YAML with several per-person values is kept
       const f = n => editor.querySelector(`ha-form [name=${n}], [data-seg=${n}], [data-chips=${n}]`), put = (n, v) => { // a field, a row of buttons or of chips
@@ -2811,6 +2891,16 @@ try {
       card._cfOpen(); await wait(100); out.newEventGated = !!R.querySelector('#sheet .keypad') && card._info !== 'caladd'; card._voCancel();
       const tdIn = R.querySelector('#todo [data-todof=text]');
       if (tdIn) { tap(tdIn); tdIn.focus(); await wait(100); out.todoGated = !!R.querySelector('#sheet .keypad'); card._voCancel(); }
+      // the car's Climate & comfort pop-up: the PIN before it opens in a locked place, opens at once elsewhere
+      if (card._carHasClim?.()) {
+        card.setConfig({ ...c0, view_only: 'non_admins', view_pin: '1234', view_lock_tabs: ['car'] }); await wait(1300); card.hass = { ...H, user: { id: 'u1', name: 'Kids', is_admin: false } }; await wait(200);
+        card._setTab('car'); await wait(300); const ac = R.querySelector('#vehicle [data-kind=carclim]');
+        if (ac) { tap(ac); ac.click(); await wait(450); out.carClimGated = !!R.querySelector('#sheet .keypad') && card._info !== 'carclim'; card._voCancel(); }
+        else out.carClimButton = false;
+        card.setConfig({ ...c0, view_only: 'non_admins', view_pin: '1234' }); await wait(1300); card.hass = { ...H, user: { id: 'u1', name: 'Kids', is_admin: false } }; await wait(200);
+        card._setTab('car'); await wait(300); const ac2 = R.querySelector('#vehicle [data-kind=carclim]');
+        if (ac2) { tap(ac2); ac2.click(); await wait(450); out.carClimOpens = card._info === 'carclim'; card._closeSheet(); }
+      }
       card.setConfig(c0); await wait(1300); card.hass = H;
       return Object.values(out).every(Boolean) || JSON.stringify(out);
     }); check('view only: locked tabs and cards open but need the PIN, locked / allowed devices, the 3D view, pop-ups keep their card, the rest works, selectors ask first', r === true, r); }

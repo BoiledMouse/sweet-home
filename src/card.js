@@ -532,6 +532,7 @@ export class SweetHomeCard extends HTMLElement {
       this._three = K.scene;
       // a new start view / floor picked in Look: shown right away
       const defs = JSON.stringify([this._config?.default_view, this._config?.default_floor]);
+      { const fit = this._config?.fit_view === true; if (this._three._fitWas != null && this._three._fitWas !== fit) this._three.refit(); this._three._fitWas = fit; } // Fill the window turned on / off: framed the new way at once
       if (this._defsJSON != null && defs !== this._defsJSON) { this._three.view(this._defView()); const L = MODEL.levels || [{ level: 0 }]; this._setLevel(this._focus ? ROOM[this._focus].level : this._defFloor(L)); if (ROOM[this._reselect]?.level !== this._level) this._reselect = null; }
       if (this._three._focusWas !== this._focus) { // Sweet Home 3D: another room picked (or none): frame it, on its floor
         this._three._focusWas = this._focus;
@@ -1091,7 +1092,7 @@ export class SweetHomeCard extends HTMLElement {
       }
       case 'cal': this._cwAct(t, e); break; // the Calendar tab and its sheets: views, days, calendars, events (panels/calendar.js)
       case 'todo': this._todoAct(t, e); break; // the to-do lists: tick, add, clear
-      case 'info': this._openInfo(t.dataset.kind); { const sh = this.$('sheet')?.querySelector('.sheet'); if (sh && t.closest('.sheet')) sh.scrollTop = 0; } break;
+      case 'info': if (t.dataset.kind === 'carclim') { this._carClimOpen(); break; } this._openInfo(t.dataset.kind); { const sh = this.$('sheet')?.querySelector('.sheet'); if (sh && t.closest('.sheet')) sh.scrollTop = 0; } break;
       case 'jfplay': this._jfPlay(t.dataset.item, t.dataset.mk, t.dataset.title); break;
       case 'jfreconnect': this._jfReconnect?.(); break;
       case 'jfcancel': this._jfCancel = true; break;
