@@ -11,6 +11,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+- 3D view: "Open doors flash red" can be turned off (`door_flash: false`, Card editor → Look → 3D house). An open door is then shown open without the red pulse, and the 3D view goes back to its idle frame rate once the door has swung open. On by default, as before.
+
 ## v0.6.83-beta.4 — 2026-12-16
 
 ### Added

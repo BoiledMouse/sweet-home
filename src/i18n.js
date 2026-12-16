@@ -488,6 +488,8 @@ const AR = {
   'Save 3D angle: turn and zoom the 3D view in the preview the way you like (no room open), then tap it on a row. That kind of device opens the 3D view like that.': 'حفظ زاوية العرض: أدِر العرض ثلاثي الأبعاد في المعاينة وكبّره كما تحب (دون غرفة مفتوحة)، ثم اضغط الزر في الصف المطلوب. سيفتح هذا النوع من الأجهزة العرض ثلاثي الأبعاد بهذا الشكل.',
   'Show the 3D view in the preview first (not the floor plan, no room open), then turn it the way you like.': 'اعرض العرض ثلاثي الأبعاد في المعاينة أولًا (وليس المخطط، ودون غرفة مفتوحة)، ثم أدِره كما تحب.',
   'The preview’s 3D view isn’t ready: wait for it to show, then try again.': 'العرض ثلاثي الأبعاد في المعاينة غير جاهز بعد: انتظر حتى يظهر ثم حاول مرة أخرى.',
+  // open doors flash red (an option)
+  'Open doors flash red: a door whose sensor says it is open pulses red in 3D. Off: open doors are only shown open': 'الأبواب المفتوحة تومض بالأحمر: الباب الذي يقول حسّاسه إنه مفتوح ينبض بالأحمر في العرض ثلاثي الأبعاد. عند الإيقاف: تظهر الأبواب المفتوحة مفتوحة فقط',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -975,6 +977,8 @@ const FR = {
   'Save 3D angle: turn and zoom the 3D view in the preview the way you like (no room open), then tap it on a row. That kind of device opens the 3D view like that.': 'Enregistrer l’angle 3D : tournez et zoomez la vue 3D de l’aperçu comme vous le souhaitez (aucune pièce ouverte), puis touchez le bouton sur une ligne. Ce type d’appareil ouvrira la vue 3D ainsi.',
   'Show the 3D view in the preview first (not the floor plan, no room open), then turn it the way you like.': 'Affichez d’abord la vue 3D dans l’aperçu (pas le plan, aucune pièce ouverte), puis tournez-la comme vous le souhaitez.',
   'The preview’s 3D view isn’t ready: wait for it to show, then try again.': 'La vue 3D de l’aperçu n’est pas prête : attendez qu’elle s’affiche, puis réessayez.',
+  // open doors flash red (an option)
+  'Open doors flash red: a door whose sensor says it is open pulses red in 3D. Off: open doors are only shown open': 'Portes ouvertes en rouge clignotant : une porte dont le capteur indique qu’elle est ouverte clignote en rouge en 3D. Désactivé : les portes ouvertes sont seulement montrées ouvertes',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';
