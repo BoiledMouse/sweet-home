@@ -14,6 +14,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 - View only: the older "They can still control" setting is removed automatically when the card editor opens (it takes effect when you Save), so only the locked tabs, cards and devices need the PIN.
 - 3D view: softer lighting. A ceiling light is a small glowing bulb with a soft glow round it, and lights the floor with a soft pool that fades out toward the walls, instead of a flat disc with a hard-edged halo. Pools add up where they overlap, so the colours of neighbouring lights blend.
+- 3D view: the angled view frames the shown floor so it fills the window, clear of the view buttons and the floor buttons, instead of a fixed square around the whole plan. Switching floors frames the new one. A long, narrow house in a wide window is turned side-on.
 
 ### Added
 
