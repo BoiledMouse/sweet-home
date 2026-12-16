@@ -178,6 +178,25 @@ try {
   await p.evaluate(() => card._selectFurn(card._model.furniture.find(f => f.type === 'car').idx));
   check('the car in the popup: Away', await p.evaluate(() => card.shadowRoot.querySelector('.fgrp.focus')?.textContent.includes('Away')));
   await p.evaluate(() => card._select(null));
+  { // light colours: rgb_color is read as sRGB (converted to linear light); a ceiling lamp's level follows the brightness;
+    // TV lights are mixed (not just the first one)
+    const r = await p.evaluate(async () => {
+      const c = JSON.parse(JSON.stringify(card._config)), keep = JSON.stringify(card._config), rc = c.house.rooms.find(x => x.area && card._model.rooms.find(m => m.area === x.area)?.lights?.length);
+      const id = card._model.rooms.find(m => m.area === rc.area).id, h = window.hassObj, S = h.states;
+      rc.lights = ['light.cl_a', 'light.tv_a', 'light.tv_b']; rc.light_fx = { 'light.cl_a': 'center', 'light.tv_a': 'tv', 'light.tv_b': 'tv' }; rc.light_place = { 'light.cl_a': [1, 1] };
+      S['light.cl_a'] = { entity_id: 'light.cl_a', state: 'on', attributes: { friendly_name: 'A', brightness: 26, rgb_color: [128, 128, 255] } };
+      S['light.tv_a'] = { entity_id: 'light.tv_a', state: 'on', attributes: { friendly_name: 'TV A', brightness: 255, rgb_color: [255, 0, 0] } };
+      S['light.tv_b'] = { entity_id: 'light.tv_b', state: 'on', attributes: { friendly_name: 'TV B', brightness: 255, rgb_color: [0, 0, 255] } };
+      card.hass = { ...h, states: { ...S } }; card.setConfig(c); await new Promise(res => setTimeout(res, 1500));
+      const R = card._three.rooms[id], L = (R.cl || []).find(x => x.id === 'light.cl_a');
+      const out = { colR: L?.colT.r, colB: L?.colT.b, t: L?.t, tvR: R.tvCol.r, tvB: R.tvCol.b, tintR: R.tintT.r };
+      for (const k of ['light.cl_a', 'light.tv_a', 'light.tv_b']) delete S[k];
+      card.hass = { ...h, states: { ...S } }; card.setConfig(JSON.parse(keep)); await new Promise(res => setTimeout(res, 800));
+      return out;
+    });
+    const near = (a, b) => Math.abs(a - b) < 0.01;
+    check('light colours: rgb_color read as sRGB (128 → 0.216 linear), a ceiling lamp at 10 % brightness is dim, and two TV lights mix', near(r.colR, 0.2158) && near(r.colB, 1) && near(r.t, 0.15 + 0.85 * 26 / 255) && r.tvR > 0.3 && r.tvB > 0.3 && near(r.tintR, 0.2158), JSON.stringify(r));
+  }
   { // garden lights: a pedestal, a wall lantern and an uplight are drawn at their places, the uplight with a beam that lights up
     const r = await p.evaluate(async () => {
       const c = JSON.parse(JSON.stringify(card._config)), rc = c.house.rooms.find(x => x.area && card._model.rooms.find(m => m.area === x.area)?.lights?.length);

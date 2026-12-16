@@ -9,6 +9,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 - Energy: the grid and solar statistics are only asked for the meters that are set. With no grid export (or solar) meter set, the card no longer asks Home Assistant for a missing statistic id on every refresh, which Home Assistant rejects with an error; with no meter set at all, it doesn't ask.
 - 3D view: a sofa's cushion colour, when one is picked, is drawn as picked. A picked cushion colour close to the frame's was lightened like the default one, so an all-orange sofa showed pale seats under orange pillows; only an unpicked cushion colour is lightened now.
+- 3D view: light colours are read as what they are, sRGB. A light's `rgb_color` was used as linear light, so colours came out washed out and too light (a mid blue looked pale lavender); they are converted now, and the room glow mixes them in linear light.
+- 3D view: a ceiling light's lamp, glow and floor pool follow its brightness (15 % at the lowest, full at 100 %) instead of showing every light that is on at full strength, and table lamps and strips dim the same way. All the TV backlight lights of a room are mixed for its TV glow, not only the first one.
 
 ### Changed
 
