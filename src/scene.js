@@ -734,9 +734,9 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
         const sill = Math.min(WALL_H - 0.15, win?.sill ?? 0.75); // each window's own sill (0: down to the floor)
         const top = win?.top != null ? Math.min(WALL_H, Math.max(sill + 0.1, win.top)) : WALL_H; // and its top (a lintel above it)
         if (sill > 0.02) add(wallMat, x1, z1, x2, z2, 0, sill, t);
-        add(frameMat, x1, z1, x2, z2, sill, 0.04, t + 0.02);
+        add(frameMat, x1, z1, x2, z2, sill, 0.04, t + 0.02, true, 0); // as long as the glass (a longer one showed past it on the wall)
         add(glassMat, x1, z1, x2, z2, sill + 0.04, top - sill - 0.04, 0.04, false);
-        if (top < WALL_H - 0.02) { add(frameMat, x1, z1, x2, z2, top - 0.04, 0.04, t + 0.02); add(wallMat, x1, z1, x2, z2, top, WALL_H - top, t); }
+        if (top < WALL_H - 0.02) { add(frameMat, x1, z1, x2, z2, top - 0.04, 0.04, t + 0.02, true, 0); add(wallMat, x1, z1, x2, z2, top, WALL_H - top, t); }
         add(capMat, x1, z1, x2, z2, WALL_H, 0.04, t);
       } else {
         const h = o?.h ? Math.min(WALL_H, o.h) : WALL_H;
