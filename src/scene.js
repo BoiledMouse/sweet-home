@@ -1582,9 +1582,8 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     this._dirty = true;
     this.vmode = v === 'top' ? 'top' : '3d';
     this.card._select(null);
-    if (v === 'top') Object.assign(this.goal, { phi: 0.08, radius: this._topR(), theta: this._topTheta() });
-    else Object.assign(this.goal, { phi: this.homePhi ?? 0.92, radius: this.baseR || 27, theta: this.defTheta ?? -0.55 });
-    this.goal.target.set(0, 0, 0);
+    if (v === 'top') { const P = this._planHome(); Object.assign(this.goal, { phi: 0.08, radius: P.radius, theta: P.theta }); this.goal.target.copy(P.target); }
+    else { Object.assign(this.goal, { phi: this.homePhi ?? 0.92, radius: this.baseR || 27, theta: this.defTheta ?? -0.55 }); this.goal.target.set(0, 0, 0); }
     if ((this.fitView || this._startA()) && v !== 'top' && this._home()) { this.goal.radius = this.baseR; this.goal.target.copy(this.baseT); }
     this._goFocus(false);
   }
@@ -1599,6 +1598,19 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     if (top) Object.assign(this.goal, { phi: 0.08, theta: this._topTheta() });
     if (snap) { Object.assign(this.orbit, { theta: this.goal.theta, phi: this.goal.phi, radius: this.goal.radius }); this.orbit.target.copy(this.goal.target); }
     this._dirty = true; return true;
+  }
+  // the floor plan's home: My view's saved turn, zoom and centre (the card's _startPlan), else north up (or turned to fill
+  // the window), fitted and centred
+  _planHome() {
+    const P = this.card?._startPlan?.(), T = this.T;
+    if (!P) return { theta: this._topTheta(), radius: this._topR(), target: new T.Vector3(0, 0, 0) };
+    return { theta: P.theta, radius: clamp(this._topR() * P.zoom, 3, SPAN * 5), target: new T.Vector3(P.x, 0, P.z) };
+  }
+  // the floor plan as it is now, to save with My view (null when not looking from above)
+  planAngleNow() {
+    if (!this.planNow()) return null;
+    const g = this.goal, r3 = x => Math.round(x * 1000) / 1000;
+    return { theta: r3(Math.atan2(Math.sin(g.theta), Math.cos(g.theta))), zoom: r3(g.radius / this._topR()), x: r3(g.target.x), z: r3(g.target.z) };
   }
   _topR() {
     const tv = Math.tan(this.cam.fov * Math.PI / 360), th = tv * this.cam.aspect, side = this._topTheta() !== 0; // turned: the plan's width runs up the screen
@@ -1724,7 +1736,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     this.sel = id;
     if (id) { const R = this.rooms[id]; this.goal.target.set(R.cx, 0, R.cz); this.goal.radius = (this.baseR || 27) * (R.r.zoom || 0.62); this.goal.phi = Math.min(this.goal.phi, 0.95); }
     else if (this._goFocus(false)) { /* closed: back to the card's room */ }
-    else if (this.vmode === 'top') { this.goal.target.set(0, 0, 0); this.goal.radius = this._topR(); }
+    else if (this.vmode === 'top') { const P = this._planHome(); this.goal.target.copy(P.target); this.goal.radius = P.radius; }
     else if (this.baseT) { this.goal.target.copy(this.baseT); this.goal.radius = this.baseR; } // fitted or a saved angle
     else { this.goal.target.set(0, 0, 0.5); this.goal.radius = this.baseR || 27; }
   }
@@ -1874,7 +1886,9 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     this.homePhi = ang.phi; const A = this._startA();
     if (top) {
       // keep the floor plan framed while the user hasn't moved the camera away from it
-      if (!this.sel && (first || (Math.abs(this.goal.phi - 0.08) < 0.01 && (Math.abs(this.goal.theta) < 0.01 || Math.abs(this.goal.theta + Math.PI / 2) < 0.01)))) Object.assign(this.goal, { phi: 0.08, theta: this._topTheta(), radius: this._topR() });
+      const P = this._planHome(), sp = this.card?._startPlan?.(), d = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+      const home = Math.abs(this.goal.phi - 0.08) < 0.01 && (sp ? d(this.goal.theta - P.theta) < 0.01 : d(this.goal.theta) < 0.01 || d(this.goal.theta + Math.PI / 2) < 0.01);
+      if (!this.sel && (first || home)) { Object.assign(this.goal, { phi: 0.08, theta: P.theta, radius: P.radius }); if (first || sp) this.goal.target.copy(P.target); }
     } else if (A) { /* a saved 3D angle: below */
     } else if (first) {
       Object.assign(this.goal, { phi: ang.phi, theta: nt, radius: nb });

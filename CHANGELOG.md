@@ -6,8 +6,10 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ## Unreleased
 
 ### Fixed
+- My view: the floor plan's own turn, zoom and centre are saved with it. A plan turned (or zoomed) from above and saved opened north up again.
 
 ### Changed
+- Room pop-ups: All on / All off is a button (with a light bulb icon) instead of a switch.
 
 ### Added
 

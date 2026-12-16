@@ -32,6 +32,7 @@ export class StartViewPanels {
   }
   // the 3D angle the view opens on (scene.js), from My view
   _startAngle() { return this._myView()?.angle || null; }
+  _startPlan() { const m = this._myView(); return m?.view === 'top' ? m.plan || null : null; } // the floor plan's saved turn and zoom
   // what the 3D view's start depends on: changed → shown again the new way (_startReframe)
   _startSig() { return JSON.stringify([this._config?.fit_view === true, this._myView()]); }
   _startReframe() {
@@ -43,14 +44,14 @@ export class StartViewPanels {
   _viewNow() {
     const T = this._three; if (!T) return null;
     const top = T.planNow ? T.planNow() : T.vmode === 'top'; // a plan tilted by a drag is saved as the 3D view it shows
-    return myViewOk({ view: top ? 'top' : '3d', floor: (MODEL?.levels?.length || 0) > 1 ? this._level : undefined, angle: top ? null : T.angleNow?.() });
+    return myViewOk({ view: top ? 'top' : '3d', floor: (MODEL?.levels?.length || 0) > 1 ? this._level : undefined, angle: top ? null : T.angleNow?.(), plan: top ? T.planAngleNow?.() : null });
   }
   // a saved view in words: "3D · Ground floor · your angle and zoom"
   _viewWords(m) {
     if (!m) return tr('Automatic');
     const l = m.floor != null ? (MODEL?.levels || []).find(x => x.level === m.floor) : null;
     const fl = l ? (l.name.startsWith('Floor ') ? tr('Floor {0}', l.level) : tr(l.name)) : null;
-    return [m.view === 'top' ? tr('Floor plan') : '3D', fl, m.angle ? tr('your angle and zoom') : null].filter(Boolean).join(' · ');
+    return [m.view === 'top' ? tr('Floor plan') : '3D', fl, m.angle || m.plan ? tr('your angle and zoom') : null].filter(Boolean).join(' · ');
   }
   // the 3D view as a small picture for the sheet ('' when the browser can't)
   _viewShot() {

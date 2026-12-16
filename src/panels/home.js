@@ -340,8 +340,8 @@ export class HomePanels {
   _allLightsHead(r) {
     const ids = (r.lights || []).filter(l => this.s(l) && !['unavailable', 'unknown'].includes(this.v(l))), on = ids.some(l => this.v(l) === 'on');
     const hid = this._allLightsHidden(r), eye = this._allLightsEdit()
-      ? `<button class="ibtn edit-only dalleye" data-act="rlhide" data-room="${esc(r.id)}" title="${tr(hid ? 'Show the All on / All off switch in this room' : 'Hide the All on / All off switch in this room')}" aria-label="${tr(hid ? 'Show the All on / All off switch in this room' : 'Hide the All on / All off switch in this room')}">${ic(hid ? 'mdi:eye-off-outline' : 'mdi:eye-outline')}</button>` : '';
-    return `<div class="dallh${hid ? ' hid' : ''}"><div class="dsec">${tr('Lights')}</div>${eye}<button class="dall ${on ? 'on' : ''}" data-act="roomlights" data-room="${esc(r.id)}" data-on="${on ? 1 : 0}" role="switch" aria-checked="${on}" aria-label="${esc(tr(on ? 'Turn all off' : 'Turn all on'))}"><span>${tr(on ? 'All off' : 'All on')}</span><i></i></button></div>`;
+      ? `<button class="ibtn edit-only dalleye" data-act="rlhide" data-room="${esc(r.id)}" title="${tr(hid ? 'Show the All on / All off button in this room' : 'Hide the All on / All off button in this room')}" aria-label="${tr(hid ? 'Show the All on / All off button in this room' : 'Hide the All on / All off button in this room')}">${ic(hid ? 'mdi:eye-off-outline' : 'mdi:eye-outline')}</button>` : '';
+    return `<div class="dallh${hid ? ' hid' : ''}"><div class="dsec">${tr('Lights')}</div>${eye}<button class="dall ${on ? 'on' : ''}" data-act="roomlights" data-room="${esc(r.id)}" data-on="${on ? 1 : 0}" aria-label="${esc(tr(on ? 'Turn all off' : 'Turn all on'))}">${ic(on ? 'mdi:lightbulb-group-off-outline' : 'mdi:lightbulb-group-outline')}<span>${tr(on ? 'All off' : 'All on')}</span></button></div>`;
   }
   // edit mode, the eye by the switch: hide it in this room, or show it again (in the room's config, else in lights_switch_hide)
   async _allLightsToggle(id) {

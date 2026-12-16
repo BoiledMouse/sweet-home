@@ -339,6 +339,13 @@ try {
       // the floor plan saved: the card opens on it
       t().view('top'); await wait(50); btn().click(); await wait(50); card.shadowRoot.querySelector('#sheet [data-do="save"]').click(); await wait(300);
       out.top = card._defView() === 'top' && !card._myView().angle;
+      // the floor plan turned upside down, zoomed in and moved: saved with it, and the plan opens like that again
+      { const g = t().goal, R0 = t()._topR(); Object.assign(g, { theta: 3.1, radius: R0 * 0.7 }); g.target.set(1.5, 0, -1); btn().click(); await wait(50);
+        out.planWords = /angle/.test(card.shadowRoot.querySelector('#sheet .svshot span')?.textContent || '');
+        card.shadowRoot.querySelector('#sheet [data-do="save"]').click(); await wait(300);
+        const P = card._myView()?.plan; out.planSaved = card._defView() === 'top' && near(P?.theta, 3.1) && near(P?.zoom, 0.7) && near(P?.x, 1.5);
+        t().view('reset'); await wait(50); t().view('top'); await wait(50);
+        out.planBack = near(t().goal.theta, 3.1) && near(t().goal.radius / t()._topR(), 0.7) && near(t().goal.target.x, 1.5) && near(t().goal.target.z, -1); }
       // the floor plan tilted by a drag (the mode stays 'top'): saved as the angled view it shows, with its angle
       t().view('top'); await wait(50); Object.assign(t().goal, { theta: 0.7, phi: 0.65 }); btn().click(); await wait(50);
       out.tiltWords = !/Floor plan/.test(card.shadowRoot.querySelector('#sheet .svshot span')?.textContent || '');

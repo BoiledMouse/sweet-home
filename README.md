@@ -288,7 +288,7 @@ Each 3D view uses the device's graphics. One or two on a dashboard is fine; it p
 | `label_fade` | `true`: on a crowded plan, a room label that overlaps a more important one (the selected room, motion, lights on, a bigger room; outdoor rooms rank lower) fades back; hovering it brings it up. Default off: every label as it is. Card editor: Look → 3D house |
 | `door_flash` | `false`: an open door (its sensor says open) is shown open without pulsing red. Default `true`. Card editor: Look → 3D house → Open doors flash red |
 | `room_backdrop` | Phones: the 3D view behind an open room is dimmed and blurred, and a tap outside the room closes it (default). `false`: no blur, and a tap on another room switches to it. Card editor: Look |
-| `lights_switch` | `true`: an **All on / All off** switch next to Lights in the room pop-up of each room with 2 or more lights (one call for all of the room's lights; View only still applies). Off by default. To hide it in one room: on the dashboard, tap Edit, open the room and tap the eye by the switch (it writes the room's `lights_switch: false`, or `lights_switch_hide: [room id]` for a room found from an area). Card editor: Look. |
+| `lights_switch` | `true`: an **All on / All off** button next to Lights in the room pop-up of each room with 2 or more lights (one call for all of the room's lights; View only still applies). Off by default. To hide it in one room: on the dashboard, tap Edit, open the room and tap the eye by the button (it writes the room's `lights_switch: false`, or `lights_switch_hide: [room id]` for a room found from an area). Card editor: Look. |
 | `language` | Language of the card, such as `fr` or `ar` (default: your Home Assistant language). French and Arabic are translated, Arabic laid out right to left; other languages fall back to English. Card editor: Look & access → Language. |
 | `house` | The 3D model, described below |
 | `panels` | The panels, described below. `panels.<name>: false` hides one. |
@@ -384,7 +384,7 @@ shifted so that it starts at 0.
   label: false                           # no label on the 3D view (it shows only while the room is selected;
                                          # card editor: room → Label on the 3D view). Labels that overlap a more
                                          # important one (selected, motion, lit, bigger room) fade back on their own
-  lights_switch: false                   # with the top-level lights_switch on: no All on / All off switch in this
+  lights_switch: false                   # with the top-level lights_switch on: no All on / All off button in this
                                          # room's pop-up (or, in edit mode, the eye by Lights in the room)
 ```
 
