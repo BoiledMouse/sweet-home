@@ -9,6 +9,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Changed
 
+- 3D view: with "Fill the window" (`fit_view`) on, the floor plan seen from above is turned like the angled view: a long, narrow house lies along the window's long side (turned a quarter when its long side runs across a wide window, or along a tall one), and the plan is zoomed for that. Off, the plan keeps north up, as before.
+
 ### Added
 
 ## v0.6.83-beta.4 — 2026-12-16

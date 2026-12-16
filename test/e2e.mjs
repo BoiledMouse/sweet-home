@@ -209,6 +209,10 @@ try {
     check('view fit: off by default (the view as before); with fit_view the shown floor fills the 3D view and stays inside it, on each floor', !off.fit && !off.baseT && g.inside && g.fill > 0.6 && (!up || (up.inside && up.fill > 0.5)), JSON.stringify({ off, g, up }));
     await p.evaluate(async () => { const c = { ...card._config }; delete c.fit_view; card.setConfig(c); await new Promise(r => setTimeout(r, 1500)); });
     check('view fit: turned off again, the view goes back as before', await p.evaluate(() => !card._three.fitView && !card._three.baseT));
+    check('view fit: the floor plan from above turns like the 3D view (a long house across a wide window), north up without fit_view', await p.evaluate(() => {
+      const f = card._three._topTheta, at = (fit, box, aspect) => f.call({ fitView: fit, rooms: { a: { box } }, cam: { aspect } });
+      return at(true, [0, 0, 4, 12], 1.6) === -Math.PI / 2 && at(true, [0, 0, 12, 4], 1.6) === 0 && at(true, [0, 0, 12, 4], 0.6) === -Math.PI / 2 && at(true, [0, 0, 4, 12], 0.6) === 0 && at(false, [0, 0, 4, 12], 1.6) === 0;
+    }));
   }
   { // a 3D angle saved for this kind of device: the 3D view opens there (this device's own first, then the config's); forgotten: automatic again
     const r = await p.evaluate(async () => {
