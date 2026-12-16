@@ -67,7 +67,8 @@ try {
   check('lights switched on make the house brighter', lit.lum > dark.lum + 1, JSON.stringify({ dark: dark.lum, lit: lit.lum }));
   // colour lights: the rooms glow in the colour the lights report (rgb_color), and the fade to a new colour finishes
   // promptly (the view keeps drawing at full speed while a colour is still changing, not at the idle 2 fps)
-  { const paint = rgb => p.evaluate(async rgb => {
+  { const orig = await p.evaluate(() => JSON.stringify((card._hass._raw || card._hass).states)); // the lights as they were: put back after
+    const paint = rgb => p.evaluate(async rgb => {
       const h = card._hass._raw || card._hass, states = { ...h.states };
       for (const id of Object.keys(states)) if (id.startsWith('light.')) states[id] = { ...states[id], state: 'on', attributes: { ...states[id].attributes, brightness: 255, color_mode: 'rgb', rgb_color: rgb } };
       card.hass = { ...h, states };
@@ -98,7 +99,10 @@ try {
     for (let i = 0; i < 40 && await settled() > 0.01; i++) await p.waitForTimeout(250);
     const left = await settled();
     check('while a light\'s colour fades to a new one, the view keeps drawing at full speed, and the fade finishes', midway === true && fading > 0.01 && left <= 0.01, JSON.stringify({ midway, fading, left }));
-    await setLights(p, true); }
+    // the lights back as they were (their own colours, not the last blue / green): the light pool test below measures
+    // the warm light a room has, and a blue pool barely brightens the floor
+    await p.evaluate(async orig => { const h = card._hass._raw || card._hass; card.hass = { ...h, states: JSON.parse(orig) }; await new Promise(r => setTimeout(r, 300)); }, orig);
+    await setLights(p, true); for (let i = 0; i < 40 && await settled() > 0.01; i++) await p.waitForTimeout(250); }
   await p.evaluate(() => card._three.view('top')); await p.waitForTimeout(2500);
   // the camera may still be gliding to the plan on a slow machine (CI): put it there, so the spots measured stay put
   await p.evaluate(async () => { const t = card._three, g = t.goal; Object.assign(t.orbit, { theta: g.theta, phi: g.phi, radius: g.radius }); t.orbit.target.copy(g.target); t._dirty = true; await new Promise(r => setTimeout(r, 600)); });
