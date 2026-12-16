@@ -210,6 +210,33 @@ try {
     await p.evaluate(async () => { const c = { ...card._config }; delete c.fit_view; card.setConfig(c); await new Promise(r => setTimeout(r, 1500)); });
     check('view fit: turned off again, the view goes back as before', await p.evaluate(() => !card._three.fitView && !card._three.baseT));
   }
+  { // a 3D angle saved for this kind of device: the 3D view opens there (this device's own first, then the config's); forgotten: automatic again
+    const r = await p.evaluate(async () => {
+      const wait = ms => new Promise(res => setTimeout(res, ms)), t = () => card._three, near = (a, b) => Math.abs(a - b) < 0.02;
+      localStorage.removeItem(Object.keys(localStorage).find(k => k.endsWith(':angle')) || 'x');
+      t().view('reset'); await wait(300);
+      const auto = { theta: t().goal.theta, phi: t().goal.phi };
+      Object.assign(t().goal, { theta: 1.1, phi: 0.6, radius: t().goal.radius * 0.8 }); t().goal.target.set(1, 0, -0.5);
+      card._openInfo('startview'); await wait(100);
+      const sheet = card.shadowRoot.querySelector('#sheet');
+      const rows = [...sheet.querySelectorAll('[data-act="sv"]')].map(b => b.dataset.do);
+      sheet.querySelector('[data-do="angle:own"]').click(); await wait(300);
+      const saved = card._startAngle();
+      t().view('top'); await wait(100); t().view('reset'); await wait(100);
+      const back = { theta: t().goal.theta, phi: t().goal.phi, tx: t().goal.target.x };
+      card._closeSheet?.();
+      // the config's angle (all computers) is used when this device has none of its own
+      localStorage.removeItem(Object.keys(localStorage).find(k => k.endsWith(':angle')));
+      card.setConfig({ ...card._config, default_angle: { pc: { theta: -2, phi: 0.7, zoom: 1, x: 0, z: 0 } } }); await wait(1500);
+      t().view('reset'); await wait(100);
+      const cfg = { theta: t().goal.theta, phi: t().goal.phi };
+      const c = { ...card._config }; delete c.default_angle; card.setConfig(c); await wait(1500);
+      t().view('reset'); await wait(100);
+      const after = { theta: t().goal.theta, phi: t().goal.phi };
+      return { ok: rows.includes('angle:own') && rows.includes('view:3d') && near(saved?.theta, 1.1) && near(back.theta, 1.1) && near(back.phi, 0.6) && near(back.tx, 1) && near(cfg.theta, -2) && near(cfg.phi, 0.7) && near(after.theta, auto.theta) && near(after.phi, auto.phi), rows, saved, back, cfg, after, auto };
+    });
+    check('start angle: saved on this device from the Start view sheet, the 3D view opens there; the config\'s angle per kind of device; forgotten: automatic again', r.ok, JSON.stringify(r));
+  }
   check('stairs going up and down, with a stairwell', await p.evaluate(() => card._model.furniture.find(f => f.room === 'stairs' && f.type === 'stairs')?.mode === 'split' && !!card._model.rooms.find(r => r.id === 'stairs').floorRects));
   { // a flight climbing the other way (`reverse`): its first, lowest step is at the +x end, the arrow turns round
     const r = await p.evaluate(() => {

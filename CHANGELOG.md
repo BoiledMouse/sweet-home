@@ -11,6 +11,14 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+## v0.6.83-beta.3 — 2026-12-16
+
+### Changed
+- 3D view, "Fill the window" (`fit_view`): the house now fills more of the window and adapts to its shape: on a tall phone screen a wide house is turned so its long side runs up the screen and seen a little more from above, a long house in a wide window is turned side-on, and with a single floor the space kept for floor buttons is used too.
+
+### Added
+- 3D view: a saved start angle for phones, tablets and computers. Turn the 3D view the way you like, long press its 3D button (or the floor plan button) and save the angle on this device only or, for admins, for all phones, tablets or computers; the same sheet picks whether the view opens on the floor plan or in 3D. A saved angle can be cleared in Card editor → Look → 3D house.
+
 ## v0.6.83-beta.2 — 2026-12-16
 
 ### Changed
