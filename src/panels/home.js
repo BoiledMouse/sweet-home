@@ -1,7 +1,7 @@
 // Sweet Home — Header, tabs, At a glance, Climate, Modes, the room panel.
 // Methods of the card (installed on SweetHomeCard.prototype in card.js): `this` is the card.
 import { t as tr } from '../i18n.js';
-import { E, MODEL, ROOMS, ROOM, DOOR_INFO, FURN, tc, ago, agoShort, esc, ic, BAD, FAHR, tempRGB, rgb, skl, pretty, TOGGLE_DOMAINS, BIN_LABEL, DC_ICON, NAMED_DOMAINS, SMART, nameIcon, plugCharger, plugIcon, domIcon, furnName, furnIcon, fmtW, wxName, WEATHER_ICON, HVAC_ICON, HVAC_COLOR, ALARM, alarmInfo, bidi } from '../core.js';
+import { E, MODEL, ROOMS, ROOM, DOOR_INFO, FURN, tc, ago, agoShort, esc, ic, BAD, FAHR, tempRGB, rgb, skl, pretty, TOGGLE_DOMAINS, BIN_LABEL, DC_ICON, NAMED_DOMAINS, SMART, nameIcon, plugCharger, plugIcon, domIcon, furnName, furnIcon, fmtW, wxName, WEATHER_ICON, HVAC_ICON, HVAC_COLOR, ALARM, alarmInfo, bidi, lightCss } from '../core.js';
 
 export class HomePanels {
   // Weather sheet: replaces HA's weather more-info (still on long press). Daily + hourly forecasts
@@ -233,8 +233,10 @@ export class HomePanels {
       const lname = r.lightNames?.[l] || tc((st.attributes.friendly_name || l).replace(/^Shelly\s*/i, ''));
       // a dimmable light that is on: its % shows once, on the row (the slider under it moves that number)
       const slid = !simple && dim && on;
-      return [l, `<div class="lwrap ${on ? 'on' : ''}"><button class="lrow ${on ? 'on' : ''}" data-act="toggle" data-id="${l}">${ic(icon)}<span>${esc(lname)}</span><b${slid ? ` id="${this.sliderLabel(l, 'bright')}"` : ''}>${esc(br)}</b></button>
-        ${simple ? '' : `${slid ? this.slider(l, 'bright', pct, '#fbbf24', false) : ''}${on && (fx === 'strip' || r.colorLights?.includes(l)) ? this.colorRow(l) : ''}${on ? this.pickChip(l, 'effect', 'Effect', 'mdi:auto-fix') : ''}`}</div>`];
+      // the row, its icon, % and slider take the bulb's real colour
+      const lc = lightCss(st), tint = lc ? ` tint" style="--lc:${lc}` : '';
+      return [l, `<div class="lwrap ${on ? 'on' : ''}${tint}"><button class="lrow ${on ? 'on' : ''}${tint}" data-act="toggle" data-id="${l}">${ic(icon)}<span>${esc(lname)}</span><b${slid ? ` id="${this.sliderLabel(l, 'bright')}"` : ''}>${esc(br)}</b></button>
+        ${simple ? '' : `${slid ? this.slider(l, 'bright', pct, lc || '#fbbf24', false) : ''}${on && (fx === 'strip' || r.colorLights?.includes(l)) ? this.colorRow(l) : ''}${on ? this.pickChip(l, 'effect', 'Effect', 'mdi:auto-fix') : ''}`}</div>`];
     });
     const motion = (r.motion || []).filter(m => this.s(m)).map(m => {
       const on = this.v(m) === 'on';

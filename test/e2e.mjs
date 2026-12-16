@@ -197,6 +197,16 @@ try {
     const near = (a, b) => Math.abs(a - b) < 0.01;
     check('light colours: rgb_color read as sRGB (128 → 0.216 linear), a ceiling lamp at 10 % brightness is dim, and two TV lights mix', near(r.colR, 0.2158) && near(r.colB, 1) && near(r.t, 0.15 + 0.85 * 26 / 255) && r.tvR > 0.3 && r.tvB > 0.3 && near(r.tintR, 0.2158), JSON.stringify(r));
   }
+  { // a light that is on shows its row in its own colour (rgb_color), in the room pop-up and in the Lights sheet
+    const r = await p.evaluate(async () => {
+      const id = card._model.rooms.find(m => (m.lights || []).includes('light.bedside_lamp')).id;
+      card._select(id); await new Promise(res => setTimeout(res, 300));
+      const row = card.shadowRoot.querySelector('#drawer .lrow[data-id="light.bedside_lamp"]'), off = [...card.shadowRoot.querySelectorAll('#drawer .lrow')].find(b => !b.classList.contains('on'));
+      const out = { tint: row?.classList.contains('tint'), lc: row?.style.getPropertyValue('--lc'), offTint: off ? off.classList.contains('tint') : false };
+      card._select(null); return out;
+    });
+    check('a light\'s row takes the bulb\'s colour while it is on (rows of lights that are off stay plain)', r.tint && r.lc === 'rgb(255,170,90)' && !r.offTint, JSON.stringify(r));
+  }
   { // garden lights: a pedestal, a wall lantern and an uplight are drawn at their places, the uplight with a beam that lights up
     const r = await p.evaluate(async () => {
       const c = JSON.parse(JSON.stringify(card._config)), rc = c.house.rooms.find(x => x.area && card._model.rooms.find(m => m.area === x.area)?.lights?.length);

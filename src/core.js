@@ -117,6 +117,8 @@ export function tempRGB(t) {
   return TEMP_STOPS[TEMP_STOPS.length - 1][1];
 }
 export const rgb = a => `rgb(${a.join(',')})`;
+// a light that is on, in its own colour (HA gives rgb_color for colour-temp whites too), for its row's tint
+export const lightCss = st => { const rc = st?.state === 'on' && st.attributes?.rgb_color; return rc && rc.length === 3 ? rgb(rc) : null; };
 // Patch `oldP` in place to match `newP` so existing nodes (buttons, sliders, camera images, animations) survive updates.
 export function morph(oldP, newP, skip) {
   const oldK = [...oldP.childNodes], newK = [...newP.childNodes];
