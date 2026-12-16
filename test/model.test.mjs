@@ -142,6 +142,14 @@ test('windows: a 6th item sets the bottom of the glass (sill); without it the wi
   assert.ok(win(4) && win(4)[6]?.sill == null, 'no sill given: none set (drawn at the usual 0.75 m)');
   assert.equal(side?.[6]?.sill, 0, 'sill 0: a floor-length window');
 });
+test('windows: a 7th item sets the top of the glass, so a window can end below the top of the wall (a lintel above it)', () => {
+  const m = buildModel({ house: { wall_height: 2.4, windows: [[1, 0, 3, 0, 0, 1.0, 2.0], [1, 4, 3, 4, 0, null, 1.9], [0, 1, 0, 3, 0, 0, 0.05]], rooms: [{ name: 'A', rects: [[0, 0, 4, 4]] }] } }, hass);
+  const win = z => m.walls.find(w => w[4] === 'win' && w[1] === z && w[3] === z), side = m.walls.find(w => w[4] === 'win' && w[0] === 0 && w[2] === 0);
+  assert.deepEqual(win(0)?.[6], { sill: 1, top: 2 }, 'a small window: from 1.0 m to 2.0 m');
+  assert.deepEqual(win(4)?.[6], { top: 1.9 }, 'only a top: the usual sill');
+  assert.deepEqual(side?.[6], { sill: 0, top: 0.1 }, 'a top below the sill is lifted to just above it');
+  assert.equal(win(0)?.[5], 0, 'the level stays the 6th item');
+});
 test('outlines: L, slanted and bent edges make walls in any direction; shared edges become one wall', () => {
   const L = [[0, 0], [6, 0], [6, 3], [3, 3], [3, 5], [0, 5]];
   assert.deepEqual(polyRects(L), [[0, 0, 6, 3], [0, 3, 3, 5]], 'an L is two rectangles');

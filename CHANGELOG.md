@@ -6,10 +6,13 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ## Unreleased
 
 ### Fixed
+- 3D view: a window with its own sill is drawn as part of the outer wall again. It was taken for a separate wall, so its wall pieces came out thinner than the wall around it.
 
 ### Changed
 
 ### Added
+- Windows: each window can also have its own top, where the glass ends, as a 7th item of its `windows` entry (`[x1, z1, x2, z2, level, sill, top]`, metres above the floor; default: up to the top of the wall). A window that ends lower gets a lintel above it, for small windows in a dormer or under a sloped ceiling. In the card editor: Doors & windows → tap a window → "Top of the glass".
+- 3D view: see-through walls (`wall_fade: true`, card editor → Look → 3D house). The outer walls whose outside faces the camera fade, so you look into the rooms from any side, and they come back as you turn the view; seen from above nothing fades. Off by default.
 
 ## v0.6.83-beta.6 — 2026-12-16
 

@@ -492,6 +492,8 @@ const AR = {
   'All on / All off shows in this room': 'يظهر مفتاح تشغيل الكل / إطفاء الكل في هذه الغرفة', 'All on / All off hidden in this room': 'أُخفي مفتاح تشغيل الكل / إطفاء الكل في هذه الغرفة',
   // a window's sill
   'Bottom of the glass, above the floor (0 = a floor-length window; usual 0.75 m)': 'أسفل الزجاج فوق الأرض (0 = نافذة حتى الأرض؛ عادةً 0.75 م)',
+  'Top of the glass, above the floor (at the wall height: up to the top, as usual)': 'أعلى الزجاج فوق الأرض (عند ارتفاع الجدار: حتى الأعلى كالمعتاد)',
+  'See-through walls: the outer walls turned towards you fade, so you look into the rooms from any side; they come back as you turn the view. Off: every wall as it is': 'جدران شفافة: تبهت الجدران الخارجية المواجهة لك فترى داخل الغرف من أي جهة، وتعود عند تدوير العرض. إيقاف: كل جدار كما هو',
   // glass and sliding glass doors
   'Glass door': 'باب زجاجي',
   'Sliding glass door': 'باب زجاجي منزلق',
@@ -1035,6 +1037,8 @@ const FR = {
   'All on / All off shows in this room': 'Tout allumer / Tout éteindre s’affiche dans cette pièce', 'All on / All off hidden in this room': 'Tout allumer / Tout éteindre masqué dans cette pièce',
   // a window's sill
   'Bottom of the glass, above the floor (0 = a floor-length window; usual 0.75 m)': 'Bas de la vitre, au-dessus du sol (0 = une fenêtre jusqu’au sol ; habituellement 0,75 m)',
+  'Top of the glass, above the floor (at the wall height: up to the top, as usual)': 'Haut de la vitre, au-dessus du sol (à la hauteur du mur : jusqu’en haut, comme d’habitude)',
+  'See-through walls: the outer walls turned towards you fade, so you look into the rooms from any side; they come back as you turn the view. Off: every wall as it is': 'Murs transparents : les murs extérieurs tournés vers vous s’estompent, pour voir dans les pièces de n’importe quel côté ; ils reviennent quand vous tournez la vue. Désactivé : chaque mur tel quel',
   // glass and sliding glass doors
   'Glass door': 'Porte vitrée',
   'Sliding glass door': 'Baie vitrée coulissante',
