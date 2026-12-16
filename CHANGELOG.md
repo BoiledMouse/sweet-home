@@ -11,6 +11,11 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+## v0.6.83-beta.4 — 2026-12-16
+
+### Added
+- Card editor → Look → 3D house → Start on: a **Save 3D angle** button on each row (phones, tablets, computers) saves the 3D angle the preview shows now as that kind of device's start; the ✕ next to it forgets it.
+
 ## v0.6.83-beta.3 — 2026-12-16
 
 ### Changed

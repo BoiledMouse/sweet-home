@@ -211,6 +211,7 @@ export class SweetHomeCard extends HTMLElement {
   get hass() { return this._hass; }
 
   connectedCallback() {
+    (window.__sweetHomeCards ||= new Set()).add(this); // the card editor finds its preview here (Save 3D angle)
     this._syncEditing(); setTimeout(() => this._syncEditing(), 300); // the edit-mode wrappers can arrive just after
     this._kioskTries = 0; this._kiosk(); setTimeout(() => this._kiosk(), 300); // kiosk mode: Home Assistant's bars
     this._clockT = setInterval(() => this._tick(), 1000);
@@ -232,6 +233,7 @@ export class SweetHomeCard extends HTMLElement {
     else if (this._gaveAway && this._built) { this._gaveAway = false; this._rebuild(false); } // its 3D view was handed over and is gone: build it again
   }
   disconnectedCallback() {
+    window.__sweetHomeCards?.delete(this);
     this._kioskOff(); // another view or dashboard: Home Assistant's bars come back
     if (this._edH) window.removeEventListener('sweet-home-editor', this._edH);
     this._three?.hold?.(false);
