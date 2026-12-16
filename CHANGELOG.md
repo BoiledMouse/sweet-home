@@ -7,9 +7,25 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+- Energy: the grid and solar statistics are only asked for the meters that are set. With no grid export (or solar) meter set, the card no longer asks Home Assistant for a missing statistic id on every refresh, which Home Assistant rejects with an error; with no meter set at all, it doesn't ask.
+- 3D view: a sofa's cushion colour, when one is picked, is drawn as picked. A picked cushion colour close to the frame's was lightened like the default one, so an all-orange sofa showed pale seats under orange pillows; only an unpicked cushion colour is lightened now.
+- 3D view: light colours are read as what they are, sRGB. A light's `rgb_color` was used as linear light, so colours came out washed out and too light (a mid blue looked pale lavender); they are converted now, and the room glow mixes them in linear light.
+- 3D view: a ceiling light's lamp, glow and floor pool follow its brightness (15 % at the lowest, full at 100 %) instead of showing every light that is on at full strength, and table lamps and strips dim the same way. All the TV backlight lights of a room are mixed for its TV glow, not only the first one.
+
 ### Changed
 
+- A light that is on shows its row in its own colour (from its `rgb_color`): the room pop-up's light rows, their icon, level and brightness slider, and the rows of the Lights sheet are tinted in the bulb's colour instead of the same amber for every light. Lights that report no colour look as before.
+- 3D view: with "Fill the window" (`fit_view`) on, the floor plan seen from above is turned like the angled view: a long, narrow house lies along the window's long side (turned a quarter when its long side runs across a wide window, or along a tall one), and the plan is zoomed for that. Off, the plan keeps north up, as before.
+
 ### Added
+- Room pop-ups: an optional **All on / All off** switch next to the Lights heading (`lights_switch: true`, card editor → Look; off by default), in rooms with two or more lights. With any light on it turns them all off, otherwise all on, in one call. It can be hidden room by room: in edit mode, open the room and tap the eye by the switch (or the room's "All-lights switch" in the card editor).
+- Windows: each window can have its own sill, the height where the glass starts, as a 6th item of its `windows` entry (`[x1, z1, x2, z2, level, sill]`, default 0.75 m; 0 makes a floor-length window). In the card editor: Doors & windows → tap a window → "Bottom of the glass".
+- Glass doors: a door's `style` can be `glass` (a framed glass door that swings open) or `sliding` (a sliding glass door: two framed panes on two tracks, the one at `to` slides in front of the other while its sensor says open). A lit room's glow shows through them even while they are shut. In the card editor: Doors & windows → tap a door → Type; glass doors are drawn light blue on the plan, and a sliding one has no swing arc.
+- LED strips can run along one stretch instead of the room's walls: `strip_runs: {light.x: {from: [x, z], to: [x, z], height}}` on a room draws that strip as a glowing line `height` m up (default 0.9) with its glow on what is behind it and on the floor, for a strip behind a sofa, under a bench or along a shelf. In the card editor: Devices → the strip → Runs along → One stretch drawn on the plan, then drag on the plan (drag an end to change its length, the middle to move it).
+- Garden pieces: `path` (a path, paving or patio in a surface: patio tiles, paving slabs, stone, gravel, bark, soil, decking or grass), `planter` (a raised bed: a timber border round a bed of bark, soil or gravel; plants and garden lights put in it sit on top), `bench`, `picnic` (a picnic table), `shed` and `bbq`. An outdoor room's Furniture step in the card editor lists them first, with a tip and a Fences & trellis button. The garden surfaces are room floors too, and a `plant` takes a `color` and a `y`.
+- Separate walls: a `trellis` kind (a square lattice between posts with a top rail, 1.8 m high, in its own `color`). The card editor's separate-wall tool lists the walls of the floor as buttons (kind and length), so a thin fence can be picked without hitting it on the plan.
+- Plant kinds: a `plant`'s `kind` can be `palm` (a fan palm; `stems` above 1 makes a clump), `banana`, `fern`, `shrub` or `grass` (ornamental grass), besides the potted plant (`pot`, the default). Each is built from a few merged meshes with leaf-shaped textures, so a plant costs two or three draw calls and casts leaf-shaped shadows. In the card editor: the plant's Kind of plant (and Stems for a palm).
+- 3D view: "Open doors flash red" can be turned off (`door_flash: false`, Card editor → Look → 3D house). An open door is then shown open without the red pulse, and the 3D view goes back to its idle frame rate once the door has swung open. On by default, as before.
 
 ## v0.6.83-beta.5 — 2026-12-16
 

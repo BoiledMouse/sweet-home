@@ -708,6 +708,8 @@ main{scroll-margin-top:84px}
 .dfold{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;padding:8px;margin-bottom:6px;border-radius:10px;font-size:12px;color:var(--mu);border:1px dashed var(--line)}
 .mrow.na{opacity:.6}.mrow.na b{color:var(--rose)}
 @media (pointer:coarse){.lrow,.mrow{min-height:48px;padding:12px 14px;font-size:13.5px}.dfold{min-height:44px}.lbl{padding:7px 11px;font-size:12.5px}.drawer .ibtn{min-width:44px;min-height:44px}.fb.big{width:32px;height:32px}}
+.dallh{display:flex;align-items:center;gap:6px;margin:12px 0 6px;min-height:28px}.dallh .dsec{margin:0;flex:1}.dallh.hid .dall{opacity:.45}.dallh .dalleye{width:30px;height:30px}
+.dall{display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:var(--mu);font:inherit;font-size:12px;cursor:pointer;padding:4px 0}.dall i{width:34px;height:20px;border-radius:10px;background:rgba(127,127,127,.35);position:relative;transition:background .2s}.dall i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}.dall.on{color:var(--tx,inherit)}.dall.on i{background:var(--amber,#fbbf24)}.dall.on i::after{transform:translateX(14px)}
 .dsec{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mu);margin:12px 0 6px}
 .svbtn{color:var(--amber);border-color:rgba(251,191,36,.55)}
 .svshot{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--panel2);border:1px solid var(--line)}
@@ -726,6 +728,11 @@ main{scroll-margin-top:84px}
 .lrow ha-icon,.mrow ha-icon{color:var(--mu)}
 .lrow.on{background:linear-gradient(100deg,rgba(251,191,36,.25),rgba(251,191,36,.05));border-color:rgba(251,191,36,.5)}.lrow.on ha-icon{color:var(--amber);filter:drop-shadow(0 0 6px var(--amber))}.lrow.on b{color:var(--amber)}
 .lrow.on.cool{background:linear-gradient(100deg,rgba(96,165,250,.25),transparent);border-color:rgba(96,165,250,.5)}.lrow.on.cool ha-icon{color:var(--blue);filter:none}
+/* a light's row in its real colour */
+.lwrap.on.tint{background:color-mix(in srgb,var(--lc) 9%,transparent)}
+.lrow.on.tint{background:linear-gradient(100deg,color-mix(in srgb,var(--lc) 34%,transparent),color-mix(in srgb,var(--lc) 7%,transparent));border-color:color-mix(in srgb,var(--lc) 60%,transparent)}
+.lrow.on.tint ha-icon{color:color-mix(in srgb,var(--lc) 80%,#fff);filter:drop-shadow(0 0 6px var(--lc))}.lrow.on.tint b{color:color-mix(in srgb,var(--lc) 60%,#fff)}
+:host([look=light]) .lrow.on.tint :is(ha-icon,b){color:color-mix(in srgb,var(--lc) 75%,#000)}
 .mrow .m2 small{display:block;font-size:10.5px;color:var(--mu);margin-top:1px;font-weight:400}.mrow.on .m2 small{color:color-mix(in srgb,var(--teal) 70%,var(--mu))}
 .mrow.on{border-color:rgba(45,212,191,.5);background:rgba(45,212,191,.12)}.mrow.on ha-icon,.mrow.on b{color:var(--teal)}
 ha-icon.spin{animation:spin 1.2s linear infinite}

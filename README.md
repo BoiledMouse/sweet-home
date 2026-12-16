@@ -175,7 +175,7 @@ The dashboard is generated for you until you take control of it:
           corners first. In the room-by-room guide, **Turn** turns the ready-made shape before it is added.
         - **Separate walls**: drag on the plan to draw a wall that stands on its own, in any direction. Use it for a
           partition, a kitchen half wall, a glass screen, a garden fence or a curved garden wall. Tap one to set its kind
-          (wall, half wall, glass or fence), height and bend, or drag it to move it. Doors, gates and openings cut
+          (wall, half wall, glass, fence or trellis fence), height and bend, or drag it to move it. Doors, gates and openings cut
           separate walls too.
       - **Devices**: what each room shows in its popup. Devices in the room's area are found on their own. Remove
         what you don't want, add other devices from the area, or add any entity. Edit a name to rename the entity on this
@@ -283,9 +283,11 @@ Each 3D view uses the device's graphics. One or two on a dashboard is fine; it p
 | `modes` | Mode buttons on the Home tab, under At a glance (`entity_id` or `{entity, name, icon}`): switches, helpers, lights and automations light up while on; scenes, scripts and buttons run with one tap. Pick them in the card editor: Tabs & panels → Modes. |
 | `devices` | Phones and tablets with battery and charging state (default: every Companion app battery sensor) |
 | `hint` | `false` hides the "tap a room" tip shown on first use |
-| `fit_view` | `true`: the angled 3D view zooms so the floor shown fills the window, clear of its buttons, each floor framed on its own; the house is turned (and, in a tall window, seen more from above) so its long side runs along the window's long side. Default off: the whole plan, as before. Card editor: Look → 3D house |
+| `fit_view` | `true`: the angled 3D view zooms so the floor shown fills the window, clear of its buttons, each floor framed on its own; the house is turned (and, in a tall window, seen more from above) so its long side runs along the window's long side, and the floor plan from above is turned the same way. Default off: the whole plan, north up, as before. Card editor: Look → 3D house |
 | `label_fade` | `true`: on a crowded plan, a room label that overlaps a more important one (the selected room, motion, lights on, a bigger room; outdoor rooms rank lower) fades back; hovering it brings it up. Default off: every label as it is. Card editor: Look → 3D house |
+| `door_flash` | `false`: an open door (its sensor says open) is shown open without pulsing red. Default `true`. Card editor: Look → 3D house → Open doors flash red |
 | `room_backdrop` | Phones: the 3D view behind an open room is dimmed and blurred, and a tap outside the room closes it (default). `false`: no blur, and a tap on another room switches to it. Card editor: Look |
+| `lights_switch` | `true`: an **All on / All off** switch next to Lights in the room pop-up of each room with 2 or more lights (one call for all of the room's lights; View only still applies). Off by default. To hide it in one room: on the dashboard, tap Edit, open the room and tap the eye by the switch (it writes the room's `lights_switch: false`, or `lights_switch_hide: [room id]` for a room found from an area). Card editor: Look. |
 | `language` | Language of the card, such as `fr` or `ar` (default: your Home Assistant language). French and Arabic are translated, Arabic laid out right to left; other languages fall back to English. Card editor: Look & access → Language. |
 | `house` | The 3D model, described below |
 | `panels` | The panels, described below. `panels.<name>: false` hides one. |
@@ -306,10 +308,12 @@ tablets, computers: `my_view`). **Back to automatic** in the same sheet forgets 
 | `auto_furniture` | Add furniture to every room based on its name, in English, French (*Cuisine*, *Salle de bain*, *Chambre*…) or Arabic (*المطبخ*, *الحمام*, *غرفة النوم*…) |
 | `wall_height` | In metres (default 1.35, a cut-away dollhouse height) |
 | `walls` | Your own wall segments `[x1, z1, x2, z2, type]`, where type is `w` (wall), `win` (window) or `rail` (glass railing). By default, walls are drawn around the rooms. |
-| `extra_walls` | Walls that stand on their own, on top of the room walls: `from: [x, z]`, `to: [x, z]`, `type` (`wall`, `half`, `glass` or `fence`; a fence is 1.2 m high unless `height` says otherwise), `height` (m), `bow` (bends the wall into an arc: how many metres its middle moves to one side, negative for the other side), `level`. A plain `[x1, z1, x2, z2]` works too. Doors and openings cut them. |
+| `extra_walls` | Walls that stand on their own, on top of the room walls: `from: [x, z]`, `to: [x, z]`, `type` (`wall`, `half`, `glass`, `fence` or `trellis`; a fence is 1.2 m high unless `height` says otherwise; a trellis is a square lattice between posts with a top rail, 1.8 m high, in `color`), `height` (m), `bow` (bends the wall into an arc: how many metres its middle moves to one side, negative for the other side), `level`. A plain `[x1, z1, x2, z2]` works too. Doors and openings cut them. |
 | `openings` | Gaps in the automatic walls `[x1, z1, x2, z2]`, plus the floor as a 5th item when it isn't the ground floor |
-| `windows` | Window segments on the automatic outer walls (`[x1, z1, x2, z2, level]`) |
+| `windows` | Window segments on the automatic outer walls (`[x1, z1, x2, z2, level, sill]`). `sill` (optional) is the height of the bottom of the glass in metres, default 0.75; 0 is a floor-length window (card editor: Doors & windows → tap the window → Bottom of the glass) |
 | `doors` | Doors: `from: [x, z]`, `to: [x, z]`, `entity` (contact sensor: the door swings open while it is open; without one the door stays shut), `side` (1 / −1: which way it swings), `main`, `level`, `gate: true` (a gate leaf instead of a door; `height`, default 1.25 m; `entity` can be a cover too). A door cuts its own gap in the wall; one placed up to 0.4 m off a wall is moved onto it. |
+| `windows` | Window segments on the automatic outer walls (`[x1, z1, x2, z2, level]`) |
+| `doors` | Doors: `from: [x, z]`, `to: [x, z]`, `entity` (contact sensor: the door swings open while it is open; without one the door stays shut), `side` (1 / −1: which way it swings), `main`, `level`, `gate: true` (a gate leaf instead of a door; `height`, default 1.25 m; `entity` can be a cover too), `style`: `glass` (a framed glass door that swings) or `sliding` (a sliding glass door: two glass panes, the one at `to` slides in front of the one at `from` while it is open; card editor: tap the door → Type). Light from a lit room shows through a glass door even while it is shut. A door cuts its own gap in the wall; one placed up to 0.4 m off a wall is moved onto it. |
 | `door_info` | Names and timeout sensors for doors in the room popup (`entity`, `name`, `timeout`) |
 | `lock_badges` | Small 3D badges for locks: `lock`, `x`, `z`, `y`, `axis`, `level`, `name` (shown above the badge; default the lock's name), `label: false` (no name). Tap the name for the lock's details; while the dashboard is edited, its pencil renames the badge (this dashboard only). |
 | `furniture` | Furniture anywhere in the house (the same pieces as in rooms) |
@@ -329,7 +333,8 @@ shifted so that it starts at 0.
   # points: [[0, 5], [5, 5], [5, 9], [1.2, 9], [0, 7.8, 0.7]]   # a cut corner and a curved wall
   # points: [[0, 7, 2], [4, 7, 2]]                              # two bent corners make a round room
   icon: mdi:bed
-  floor: carpet               # wood, tile, marble, carpet, stone, grass, asphalt (parking)
+  floor: carpet               # wood, tile, marble, carpet, stone, grass, asphalt (parking), and for gardens patio,
+                              # slabs, gravel, bark, soil, decking
   outdoor: false
   level: 1                    # the floor (default 0, the ground floor)
   stairs: true                # a flight of stairs, set by the floors: up from the lowest floor, down from the top
@@ -363,6 +368,10 @@ shifted so that it starts at 0.
   simple_lights: [light.tv_backlight]    # on/off only
   strip_sides: nes                       # walls that have the LED strip (an outline room: all of its walls)
   strip_mode: walls                      # stop the strip where a wall is missing (doors, openings); default: full side
+  strip_runs: {light.bench_led: {from: [1, 4.6], to: [4, 4.6], height: 0.5}}
+                                         # a strip along one stretch instead of the walls (behind a sofa, under a bench,
+                                         # along a shelf), `height` m up (default 0.9). Card editor: Devices → the strip
+                                         # → Runs along → One stretch drawn on the plan, then drag on the plan
   light_place: {light.spots_a: w, light.ceiling: [2, 3], light.spots_b: [[4, 1], [5, 1]]}
                                          # where a light goes: c (middle / whole room / all walls), n, s, e, w (a half;
                                          # a strip: that wall), nw, ne, sw, se (a quarter; a strip: those two walls), or
@@ -374,6 +383,8 @@ shifted so that it starts at 0.
   label: false                           # no label on the 3D view (it shows only while the room is selected;
                                          # card editor: room → Label on the 3D view). Labels that overlap a more
                                          # important one (selected, motion, lit, bigger room) fade back on their own
+  lights_switch: false                   # with the top-level lights_switch on: no All on / All off switch in this
+                                         # room's pop-up (or, in edit mode, the eye by Lights in the room)
 ```
 
 ### Furniture
@@ -403,7 +414,7 @@ furniture:
 | `sofa` | `from to back (n/s/e/w) color cushion pillow arms (both/start/end/none)` |
 | `bed` | `x z width length head (n/s/e/w) frame duvet headboard pillow house_headboard` |
 | `nightstand` | `x z w d h facing (n/s/e/w: where the drawers look) drawers (1-4) lamp (false hides it) color top handle shade entity plug power charging_w`: a bedside table with a table lamp that glows with its light. With `plug` (a phone charger's smart plug), a phone lies on top while it charges: while the plug draws more than `charging_w` (1.5 W) on `power`. `power` is found from the plug's own device when left out; with no power sensor, plug on means charging. Automatic bedrooms get one each side of the bed. |
-| `plant` | `x z size` |
+| `plant` | `x z size kind y color stems`: `kind` is `pot` (a potted plant, the default), `palm` (a fan palm; `stems` above 1 makes a clump), `banana`, `fern`, `shrub` or `grass` (ornamental grass); `color` tints the leaves; `y` lifts it, and a plant in a raised bed (no `y`) sits on the bed's fill |
 | `cylinder`, `ball` | `x z radius h y color` |
 | `tv` | `x z w h y facing entity`: the screen flickers while the player plays |
 | `charger` | `x z y plug power charging_w color phone_color`: a charging pad; the phone on it shows (and glows) only while it charges, as for `nightstand` |
@@ -426,6 +437,12 @@ furniture:
 | `hedge` | `from to h color` |
 | `pool` | `from to color` |
 | `sprinkler` | `x z radius entity`: sprays water in 3D while its valve or switch is on |
+| `path` | `from to` (or `x z w d`) `surface h`: a path, paving or a patio, a thin slab of its `surface`: `patio`, `slabs`, `stone`, `gravel`, `bark`, `soil`, `decking` or `grass` |
+| `planter` | `from to` (or `x z w d`) `h edge fill color`: a raised bed, a timber border (`color`, `edge` thick) round a bed of `fill` (a surface, default bark), `h` high (0.45 m). Plants and garden lights in it sit on top |
+| `bench` | `from to` (or `x z w d`) `h back (n/s/e/w/none) back_h color`: a built-in timber bench with slats, its back on the `back` side |
+| `picnic` | `from to` (or `x z w d`) `color`: a picnic table with a bench along each long side |
+| `shed` | `from to` (or `x z w d`) `h facing (n/s/e/w: the door's side) color roof door`: a timber garden shed with an overhanging roof |
+| `bbq` | `x z color`: a kettle barbecue on a stand |
 | all types | `entity` / `entities`, `name`, `badge` |
 
 **Icons.** Switches, fans, plugs, modes, scripts and phone buttons get an icon that suits their name (a fan, a water heater,
@@ -446,7 +463,9 @@ dashboard. Pieces from the automatic set can be moved once their room has its ow
   as its floor). Add a **Car** in the card editor (Furniture), pick its colour, and link the sensor that says the car
   is home: an occupancy or presence binary sensor from a camera, a `device_tracker` of the car, or a template sensor.
 - **Garden**: draw a room for it, tick *Outdoor* and pick the *Grass* floor (rooms named Garden or Yard do this on
-  their own). Add trees, hedges, a pool, plants and **sprinklers** in the card editor. Link each sprinkler to its
+  their own). Add trees, hedges, a pool, plants and **sprinklers** in the card editor, and paths and patios (*Path /
+  paving*, with its surface), raised beds, a bench, a picnic table, a shed and a BBQ: an outdoor room's Furniture step lists
+  them first. Fences and trellis fences are separate walls (Shape → Draw with: Separate walls). Link each sprinkler to its
   irrigation valve or switch: it sprays water in 3D while the valve is open. The valves, their schedule and the water
   tank are on the **Water & Garden** tab (Tabs & panels → Irrigation and Water in the card editor).
 

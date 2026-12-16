@@ -15,7 +15,7 @@ import { myViewOk, angleOk } from './myview.js';
 import { t, setLang, isRTL } from './i18n.js';
 import { ZB_VIEWS, ZB_ALERTS, ZB_LQI_MIN } from './zigbee.js';
 import { kioskConfig, kioskStore, kioskPageEnv, kioskHidesAdmins, KIOSK_DEVICES, KIOSK_TOGGLE } from './kiosk.js';
-import { movePiece, buildModel, registry, roomWords, roomIcon, discoverRoom, roleOf, SINGLE_ROLES, roomIdOf, garageOf, autoFurnitureConfig, wallsFromRooms, FURN_TYPES, furnEntities, arr, floorLevels, areaLevel, roomOutline, polyRects, polyArea, lightPlaces, GARDEN_FX, placesClash, placePts, roomBox as lightBox, zonePoint, zoneSpots, tableSpots, LIGHT_ZONES, POINT_KINDS, SPOT_GAP, inPoly, lineOf, extraWalls, cutNear, cleanConfig, VIEW_MODES, CARD_ORDER, HEADER_CHIPS, PHONE_BADGES, PHONE_BADGES_DEFAULT, tabLabels, tabBadge } from './model.js';
+import { movePiece, buildModel, registry, roomWords, roomIcon, discoverRoom, roleOf, SINGLE_ROLES, roomIdOf, garageOf, autoFurnitureConfig, wallsFromRooms, FURN_TYPES, furnEntities, arr, floorLevels, areaLevel, roomOutline, polyRects, polyArea, lightPlaces, GARDEN_FX, SURFACES, placesClash, placePts, roomBox as lightBox, zonePoint, zoneSpots, tableSpots, LIGHT_ZONES, POINT_KINDS, SPOT_GAP, inPoly, lineOf, extraWalls, cutNear, cleanConfig, VIEW_MODES, CARD_ORDER, HEADER_CHIPS, PHONE_BADGES, PHONE_BADGES_DEFAULT, tabLabels, tabBadge } from './model.js';
 
 // a room's shape as the card sees it: its outline (from `points`, bends cut into pieces) or null, and its rectangles
 const shapeOf = r => { const poly = roomOutline(r); return { poly, rects: poly ? polyRects(poly) : arr(r.rects).map(q => q.map(Number)) }; };
@@ -39,7 +39,7 @@ function shapePoints(kind, x0, z0, w, d) {
 }
 // the box a room takes (outline or rectangles)
 const roomBox = r => { const { poly, rects } = shapeOf(r), xs = [], zs = []; for (const [x, z] of poly || []) { xs.push(x); zs.push(z); } for (const q of rects) { xs.push(q[0], q[2]); zs.push(q[1], q[3]); } return xs.length ? [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] : null; };
-const WALL_TYPES = [['wall', 'Wall'], ['half', 'Half wall'], ['glass', 'Glass'], ['fence', 'Fence']];
+const WALL_TYPES = [['wall', 'Wall'], ['half', 'Half wall'], ['glass', 'Glass'], ['fence', 'Fence'], ['trellis', 'Trellis fence']];
 
 const STEPS = [['rooms', 'Rooms', 'mdi:floor-plan'], ['panels', 'Tabs & panels', 'mdi:view-dashboard-outline'], ['look', 'Look & access', 'mdi:palette-outline']];
 const MODES = [['shape', 'Shape', 'mdi:vector-square'], ['entities', 'Devices', 'mdi:lightbulb-group-outline'], ['furniture', 'Furniture', 'mdi:sofa-outline'], ['doors', 'Doors & windows', 'mdi:door']];
@@ -98,17 +98,20 @@ const NEW_PIECE = {
   bathtub: { w: 1.7, d: 0.75, facing: 's' }, washer: { w: 0.6, d: 0.6, h: 0.85, facing: 's' }, towel: { w: 0.5, d: 0.08, y: 0.4, facing: 's' }, ac: { facing: 's', style: 'wall' }, charger: { y: 0.75 }, nightstand: { w: 0.5, d: 0.4, h: 0.55, facing: 's' }, box: { w: 0.8, d: 0.5, h: 0.9 }, block: { w: 2, d: 0.6, h: 0.9 }, vacuum: {},
   car: { facing: 'n', color: '#2563eb' }, tree: { size: 1 }, sprinkler: { radius: 2 },
   hedge: { _span: [1, 0.2], h: 0.9 }, pool: { _span: [1.5, 1] },
+  // garden pieces
+  path: { w: 1, d: 3, surface: 'stone' }, planter: { w: 2, d: 0.8, h: 0.45, fill: 'bark' }, bench: { w: 1.6, d: 0.6, back: 'n' }, picnic: { w: 1.6, d: 1.8 },
+  shed: { w: 2, d: 1.2, h: 2, facing: 's' }, bbq: {},
   // pieces given by corners: [half width, half depth] around the tap
   stairs: { _span: [1, 0.5], axis: 'x', steps: 8 }, blinds: { _span: [0.6, 0] }, curtain: { _span: [0.8, 0] },
 };
-const PALETTE = ['bed', 'sofa', 'table', 'chair', 'tv', 'ac', 'lamp', 'fan', 'blinds', 'curtain', 'vacuum', 'marker', 'plant', 'rug', 'nightstand', 'charger', 'toilet', 'sink', 'shower', 'bathtub', 'towel', 'washer', 'box', 'block', 'stairs', 'car', 'tree', 'hedge', 'pool', 'sprinkler'];
+const PALETTE = ['bed', 'sofa', 'table', 'chair', 'tv', 'ac', 'lamp', 'fan', 'blinds', 'curtain', 'vacuum', 'marker', 'plant', 'rug', 'nightstand', 'charger', 'toilet', 'sink', 'shower', 'bathtub', 'towel', 'washer', 'box', 'block', 'stairs', 'car', 'tree', 'hedge', 'pool', 'sprinkler', 'path', 'planter', 'bench', 'picnic', 'shed', 'bbq'];
 const COLOR_KEY = { table: 'top', bed: 'duvet', lamp: 'shade', fan: 'blade', blinds: 'shade', curtain: 'color' };
 // pieces made of several parts: a colour for each of the other parts too, with the colour the 3D view uses by default
 const PART_COLORS = {
   sofa: [['cushion', 'Seat cushions', '#64748b'], ['pillow', 'Pillows', '#e2e8f0']],
   bed: [['frame', 'Frame', '#7c5a3c'], ['headboard', 'Headboard', '#e8dcc8'], ['pillow', 'Pillows', '#ffffff']],
   table: [['leg', 'Legs', '#b7a684']], sink: [['top', 'Countertop', '#f8fafc']], nightstand: [['top', 'Top', '#7c5a3c'], ['handle', 'Handles', '#d4b483']], chair: [['seat', 'Seat', '#334155']],
-  curtain: [['rod', 'Rod', '#6b7280']],
+  curtain: [['rod', 'Rod', '#6b7280']], shed: [['roof', 'Roof', '#3f3f46'], ['door', 'Door', '#614a37']],
 };
 const DIRS = ['n', 'e', 's', 'w'];
 // Security: what a gate / entrance is (its icon), and what a lock locks ('': found from its name)
@@ -130,10 +133,13 @@ const PIECE_FIELDS = {
   toilet: [['facing', sel(DIR_OPTS)]], sink: [['w', num()], ['d', num()], ['h', num()], ['facing', sel(DIR_OPTS)]], shower: [['w', num()], ['d', num()], ['facing', sel(DIR_OPTS)]],
   bathtub: [['w', num()], ['d', num()], ['facing', sel(DIR_OPTS)]], washer: [['w', num()], ['d', num()], ['h', num()], ['facing', sel(DIR_OPTS)]], towel: [['w', num()], ['y', num()], ['facing', sel(DIR_OPTS)]],
   ac: [['style', sel([['wall', 'Wall split'], ['cassette', 'Ceiling cassette'], ['floor', 'Floor standing']])], ['facing', sel(DIR_OPTS)]],
-  box: [['w', num()], ['d', num()], ['h', num()], ['y', num()]], nightstand: [['w', num()], ['d', num()], ['h', num()], ['facing', sel(DIR_OPTS)], ['drawers', num(0, 1, 1, 4, '')], ['lamp', { boolean: {} }], ['plug', { entity: { filter: { domain: ['switch', 'input_boolean'] } } }], ['power', { entity: { filter: { domain: 'sensor' } } }]], charger: [['y', num()], ['plug', { entity: { filter: { domain: ['switch', 'input_boolean'] } } }], ['power', { entity: { filter: { domain: 'sensor' } } }], ['charging_w', num(0, 0.5, 0, 50, 'W')]], block: [['h', num()], ['y', num()]], rug: [['w', num()], ['d', num()]],
+  box: [['w', num()], ['d', num()], ['h', num()], ['y', num()]], nightstand: [['w', num()], ['d', num()], ['h', num()], ['facing', sel(DIR_OPTS)], ['drawers', num(0, 1, 1, 4, '')], ['lamp', { boolean: {} }], ['plug', { entity: { filter: { domain: ['switch', 'input_boolean'] } } }], ['power', { entity: { filter: { domain: 'sensor' } } }]], charger: [['y', num()], ['plug', { entity: { filter: { domain: ['switch', 'input_boolean'] } } }], ['power', { entity: { filter: { domain: 'sensor' } } }], ['charging_w', num(0, 0.5, 0, 50, 'W')]], block: [['h', num()], ['y', num()], ['opacity', num(0, 0.05, 0.1, 1, '')]], rug: [['w', num()], ['d', num()]],
   table: [['w', num()], ['d', num()], ['h', num()]], chair: [['face', sel(DIR_OPTS)]],
   sofa: [['back', sel(DIR_OPTS)], ['arms', sel([['both', 'Both'], ['start', 'Start'], ['end', 'End'], ['none', 'None']])]],
-  bed: [['width', num()], ['length', num()], ['head', sel(DIR_OPTS)]], plant: [['size', num(0, 0.1, 0.2, 3, '×')]],
+  bed: [['width', num()], ['length', num()], ['head', sel(DIR_OPTS)]], plant: [['kind', sel([['pot', 'Pot plant'], ['palm', 'Palm (fan palm)'], ['banana', 'Banana'], ['fern', 'Fern'], ['shrub', 'Shrub'], ['grass', 'Ornamental grass']])], ['size', num(0, 0.1, 0.2, 3, '×')], ['stems', num(0, 1, 1, 7, '')], ['y', num()]],
+  // garden pieces
+  path: [['surface', sel(SURFACES.map(([v, l]) => [v, l]))], ['w', num()], ['d', num()]], planter: [['fill', sel(SURFACES.map(([v, l]) => [v, l]))], ['h', num()], ['edge', num(0, 0.01, 0.02, 0.4)], ['w', num()], ['d', num()]],
+  bench: [['back', sel([...DIR_OPTS, ['none', 'No back']])], ['w', num()], ['d', num()], ['h', num()]], picnic: [['w', num()], ['d', num()]], shed: [['facing', sel(DIR_OPTS)], ['w', num()], ['d', num()], ['h', num()]],
   tv: [['w', num()], ['h', num()], ['y', num()], ['facing', sel(DIR_OPTS)]], lamp: [['h', num()], ['size', num(0, 0.1, 0.3, 3, '×')]],
   fan: [['radius', num()], ['y', num()]], marker: [['y', num()]], blinds: [['y', num()], ['h', num()]], curtain: [['side', sel([['both', 'Both sides'], ['start', 'One panel, from the start'], ['end', 'One panel, from the end']])], ['y', num()], ['h', num()], ['inset', num(0, 0.01, 0, 0.5)]],
   car: [['facing', sel(DIR_OPTS)], ['length', num()], ['width', num()]], vacuum: [['facing', sel(DIR_OPTS)]], tree: [['size', num(0, 0.1, 0.3, 4, '×')]], hedge: [['h', num()]], sprinkler: [['radius', num()]], cylinder: [['radius', num()], ['h', num()], ['y', num()]], ball: [['radius', num()], ['y', num()]],
@@ -144,8 +150,13 @@ const ENTITY_FILTER = { ac: { domain: 'climate' }, sink: { domain: ['light', 'sw
   car: { domain: ['binary_sensor', 'device_tracker', 'person', 'sensor', 'input_boolean'] }, sprinkler: { domain: ['valve', 'switch', 'input_boolean'] } };
 const ENT_LABEL = { sink: 'Mirror light (the mirror glows while it is on)', washer: 'Plug, power sensor or status (the drum turns while it runs)',
   shower: 'Water heater, switch or humidity sensor (steam while it is on, or above 70 %)', towel: 'Switch (the rails glow warm while it is on)' };
-const PIECE_LABELS = { plug: 'Phone charger plug (the phone shows while it charges)', power: 'Charger power sensor (found from the plug when empty)', charging_w: 'Charging above', drawers: 'Drawers', lamp: 'Table lamp on top', trunk: 'Trunk colour', d: 'Depth', h: 'Height', y: 'Height above the floor', width: 'Width', length: 'Length', head: 'Head of the bed', back: 'Back side', arms: 'Arms', face: 'Faces', facing: 'Front faces', size: 'Size', radius: 'Radius', axis: 'Direction', mode: 'Mode', steps: 'Steps', side: 'Curtain panels', inset: 'Distance from the wall', reverse: 'Climbs the other way' };
+const PIECE_LABELS = { w: 'Width', surface: 'Surface', fill: 'Filled with', edge: 'Border thickness', plug: 'Phone charger plug (the phone shows while it charges)', power: 'Charger power sensor (found from the plug when empty)', charging_w: 'Charging above', drawers: 'Drawers', lamp: 'Table lamp on top', trunk: 'Trunk colour', d: 'Depth', h: 'Height', y: 'Height above the floor', width: 'Width', length: 'Length', head: 'Head of the bed', back: 'Back side', arms: 'Arms', face: 'Faces', facing: 'Front faces', size: 'Size', radius: 'Radius', axis: 'Direction', mode: 'Mode', steps: 'Steps', side: 'Curtain panels', inset: 'Distance from the wall', reverse: 'Climbs the other way' };
 
+// garden pieces. Clearer labels for their fields and main colour; the palette of an outdoor room starts with them
+const GARDEN_LABELS = { planter: { h: 'Height', edge: 'Border thickness', fill: 'Filled with' }, bench: { h: 'Seat height', back: 'Back side' }, shed: { facing: 'Door faces', h: 'Wall height' },
+  plant: { kind: 'Kind of plant', stems: 'Stems (more than 1: a clump, palms)', y: 'Raised by (empty: sits on a raised bed by itself)' }, path: { surface: 'Surface' } };
+const MAIN_LABEL = { sofa: 'Colour (frame and back)', planter: 'Border colour', bench: 'Timber colour', picnic: 'Timber colour', shed: 'Wall colour', plant: 'Leaf colour' };
+const GARDEN_PAL = ['path', 'planter', 'plant', 'tree', 'hedge', 'bench', 'picnic', 'shed', 'bbq', 'pool', 'sprinkler', 'lamp', 'table', 'chair'];
 const clone = o => JSON.parse(JSON.stringify(o || {}));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const r2 = v => Math.round(v * 100) / 100;
@@ -178,13 +189,14 @@ function footprint(f) {
   if (t === 'sprinkler') return circ(0.15);
   if (t === 'car') { const L = N(f.length, 4.3), W = N(f.width, 1.8), ew = ['e', 'w'].includes(f.facing); return { rect: ew ? [x - L / 2, z - W / 2, x + L / 2, z + W / 2] : [x - W / 2, z - L / 2, x + W / 2, z + L / 2] }; }
   if (t === 'plant') return circ(0.4 * N(f.size, 1));
+  if (t === 'bbq') return circ(0.35);
   if (t === 'cylinder' || t === 'ball') return circ(N(f.radius, 0.2));
   let w, d;
   if (t === 'bed') { const across = N(f.width, 1.4), along = N(f.length, 2); [w, d] = ['e', 'w'].includes(f.head) ? [along, across] : [across, along]; }
   else if (t === 'chair') { w = d = 0.46; }
   else if (t === 'tv') { const s = N(f.w, 1.6); [w, d] = ['e', 'w'].includes(f.facing) ? [0.1, s] : [s, 0.1]; }
   else if (t === 'charger') { w = 0.1; d = 0.17; }
-  else { const D = { table: [1.2, 0.8], rug: [2, 1.5], sofa: [2, 0.9], nightstand: [0.5, 0.4], toilet: [0.4, 0.65], sink: [0.8, 0.5], shower: [0.9, 0.9], bathtub: [1.7, 0.75], washer: [0.6, 0.6], towel: [0.5, 0.08] }[t] || [t === 'box' ? 0.5 : 1, t === 'box' ? 0.5 : 1]; w = N(f.w, D[0]); d = N(f.d, D[1]); }
+  else { const D = { table: [1.2, 0.8], rug: [2, 1.5], sofa: [2, 0.9], nightstand: [0.5, 0.4], toilet: [0.4, 0.65], sink: [0.8, 0.5], shower: [0.9, 0.9], bathtub: [1.7, 0.75], washer: [0.6, 0.6], towel: [0.5, 0.08], path: [1, 3], planter: [2, 0.8], bench: [1.6, 0.6], picnic: [1.6, 1.8], shed: [2, 1.2] }[t] || [t === 'box' ? 0.5 : 1, t === 'box' ? 0.5 : 1]; w = N(f.w, D[0]); d = N(f.d, D[1]); }
   return { rect: [x - w / 2, z - d / 2, x + w / 2, z + d / 2] };
 }
 const fpBox = fp => fp.rect || [fp.circle[0] - fp.circle[2], fp.circle[1] - fp.circle[2], fp.circle[0] + fp.circle[2], fp.circle[1] + fp.circle[2]];
@@ -204,7 +216,7 @@ function sizePiece(f, x1, z1, x2, z2) {
     return;
   }
   if (f.from && f.to) { f.from = [r2(Math.min(x1, x2)), r2(Math.min(z1, z2))]; f.to = [r2(Math.max(x1, x2)), r2(Math.max(z1, z2))]; return; }
-  if (['lamp', 'fan', 'marker', 'plant', 'cylinder', 'ball', 'chair', 'charger', 'vacuum', 'tree', 'sprinkler', 'ac'].includes(t)) return;
+  if (['lamp', 'fan', 'marker', 'plant', 'cylinder', 'ball', 'chair', 'charger', 'vacuum', 'tree', 'sprinkler', 'ac', 'bbq'].includes(t)) return;
   if (t === 'car') { const ew = ['e', 'w'].includes(f.facing); f.x = cx; f.z = cz; f.length = ew ? w : d; f.width = ew ? d : w; return; } // fixed size (or set in the form)
   f.x = cx; f.z = cz;
   if (t === 'bed') { const ew = ['e', 'w'].includes(f.head); f.width = ew ? d : w; f.length = ew ? w : d; }
@@ -213,12 +225,12 @@ function sizePiece(f, x1, z1, x2, z2) {
 }
 // turn a piece a quarter to the right
 // round pieces look the same whichever way they face: there is nothing to turn
-const ROUND = ['lamp', 'fan', 'marker', 'plant', 'tree', 'sprinkler', 'cylinder', 'ball'];
+const ROUND = ['lamp', 'fan', 'marker', 'plant', 'tree', 'sprinkler', 'cylinder', 'ball', 'bbq'];
 // a quarter turn clockwise: the side a piece faces moves on (n → e → s → w), its footprint swaps width and depth
 function turnPiece(f) {
   const t = String(f.type || 'box').toLowerCase(); if (ROUND.includes(t)) return false;
   const next = (v, d = 'n') => DIRS[(DIRS.indexOf(v || d) + 1) % 4];
-  for (const k of ['head', 'back', 'face', 'facing']) if (k in f || (k === 'head' && t === 'bed') || (k === 'back' && t === 'sofa') || (k === 'face' && t === 'chair') || (k === 'facing' && ['tv', 'car', 'vacuum', 'nightstand', 'ac', ...FRONTED].includes(t))) f[k] = next(f[k], t === 'vacuum' ? 's' : 'n');
+  for (const k of ['head', 'back', 'face', 'facing']) if (k in f || (k === 'head' && t === 'bed') || (k === 'back' && t === 'sofa') || (k === 'face' && t === 'chair') || (k === 'facing' && ['tv', 'car', 'vacuum', 'nightstand', 'ac', 'shed', ...FRONTED].includes(t))) { if (f[k] !== 'none') f[k] = next(f[k], t === 'vacuum' || t === 'shed' ? 's' : 'n'); } // a bench with no back stays without one
   if (t === 'stairs') { // the flight turns with it: climbing east → south → west → north
     stairsInOrder(f); const ax = f.axis || 'x'; f.axis = ax === 'x' ? 'z' : 'x';
     if (ax === 'z') { if (f.reverse) delete f.reverse; else f.reverse = true; }
@@ -226,7 +238,7 @@ function turnPiece(f) {
   if (f.from && f.to) {
     const [a, b, c, d] = footprint(f).rect, cx = (a + c) / 2, cz = (b + d) / 2, hw = (c - a) / 2, hd = (d - b) / 2;
     f.from = [r2(cx - hd), r2(cz - hw)]; f.to = [r2(cx + hd), r2(cz + hw)];
-  } else if (['box', 'nightstand', ...FRONTED, 'table', 'rug', 'block', 'sofa', 'stairs', 'counter', 'hedge', 'pool'].includes(t)) {
+  } else if (['box', 'nightstand', ...FRONTED, 'table', 'rug', 'block', 'sofa', 'stairs', 'counter', 'hedge', 'pool', 'path', 'planter', 'bench', 'picnic', 'shed'].includes(t)) {
     const [a, b, c, d] = footprint(f).rect; f.w = r2(d - b); f.d = r2(c - a); // its size as drawn, also when it was the default size
   }
   return true;
@@ -596,7 +608,7 @@ class SweetHomeCardEditor extends HTMLElement {
         : this._stool === 'draw' ? t('Drawing the walls of {0}: tap each corner on the plan (one square = {1} m).', rn, this._grid)
         : r.points ? t('Drag the corners of {0} to reshape it, drag inside it to move it. Pick a ready-made shape below to start over.', rn)
         : t('Drag on an empty part of the grid to draw {0} (one square = {1} m). Drag again to add another rectangle (L-shapes). Drag a rectangle to move it, its corner dots to resize it. Tap another room to switch.', rn, this._grid),
-      entities: this._lpick ? t(this._lkind(r, this._lpick) === 'spots' ? 'Tap the plan to add a spot of {0}, drag a spot to move it, tap it again to remove it.' : 'Tap the plan where {0} hangs, or drag it.', this._lname(r, this._lpick))
+      entities: this._lpick ? t(this._lkind(r, this._lpick) === 'strip' ? 'Drag on the plan along where {0} runs. Drag an end to make it longer or shorter, or the middle to move it.' : this._lkind(r, this._lpick) === 'spots' ? 'Tap the plan to add a spot of {0}, drag a spot to move it, tap it again to remove it.' : 'Tap the plan where {0} hangs, or drag it.', this._lname(r, this._lpick))
         : t("What {0} shows in its popup. Devices in its Home Assistant area are found on their own; remove what you don't want or add anything else.", rn),
       furniture: this._place ? t('Tap the plan where it goes: {0}.', t(FURN_TYPES[this._place][0])) : t('Pick a piece below, then tap the plan to place it. Drag a piece to move it and its corner dot to resize it. Link it to an entity so it can be tapped in the 3D view.'),
       doors: t({ door: 'Drag along a wall to add a door. Pick its contact sensor to make it swing open in 3D.', gate: 'Drag along a fence or an outer wall to add a gate. Pick its sensor to make it swing open in 3D.', garage: 'Drag along a wall of the garage to add its garage door. Pick its sensor or cover to make it roll up in 3D.', window: 'Drag along an outer wall to add a window.', opening: 'Drag along a wall between two rooms to open it (no wall, no doorway).', badge: 'Tap where a small lock badge should float.' }[this._dtool]),
@@ -857,7 +869,10 @@ class SweetHomeCardEditor extends HTMLElement {
       const st = `fill="${linked ? 'var(--primary-color)' : 'var(--primary-text-color)'}" fill-opacity="${on ? 0.5 : fur ? (linked ? 0.32 : 0.16) : 0.08}" stroke="${on ? 'var(--primary-color)' : 'var(--primary-text-color)'}" stroke-opacity="${fur ? 0.7 : 0.25}" stroke-width="${on ? 3 : 1}" ${f.type === 'fan' ? 'stroke-dasharray="5 4"' : ''}`;
       if (f.type === 'sprinkler') h += `<circle cx="${X(fp.circle[0])}" cy="${Z(fp.circle[1])}" r="${N(f.radius, 2) * S}" fill="#38bdf8" fill-opacity=".08" stroke="#38bdf8" stroke-opacity=".5" stroke-dasharray="4 4" pointer-events="none"/>`;
       if (fp.circle) h += `<circle cx="${X(fp.circle[0])}" cy="${Z(fp.circle[1])}" r="${fp.circle[2] * S}" ${st}/>`;
-      else h += `<rect x="${X(fp.rect[0])}" y="${Z(fp.rect[1])}" width="${(fp.rect[2] - fp.rect[0]) * S}" height="${(fp.rect[3] - fp.rect[1]) * S}" rx="3" ${st}/>`;
+      else { // paths and raised beds show their surface's colour
+        const sw = (f.type === 'path' ? SURFACES.find(x => x[0] === (f.surface || 'stone')) : f.type === 'planter' ? SURFACES.find(x => x[0] === (f.fill || 'bark')) : null)?.[2];
+        h += `<rect x="${X(fp.rect[0])}" y="${Z(fp.rect[1])}" width="${(fp.rect[2] - fp.rect[0]) * S}" height="${(fp.rect[3] - fp.rect[1]) * S}" rx="3" ${sw ? st.replace(/fill="[^"]*" fill-opacity="[^"]*"/, `fill="${sw}" fill-opacity="${on ? 0.85 : 0.6}"`) : st}/>`;
+      }
       if (f.type === 'stairs' && fp.rect) { // the steps
         const [a, b2, c, d] = fp.rect, n = Math.max(2, Math.min(30, N(f.steps, 10))), ax = (f.axis || 'x') === 'x';
         const rev = (f.reverse === true) !== !!stairsUp(f), [tx, tz] = ax ? [rev ? a : c, (b2 + d) / 2] : [(a + c) / 2, rev ? b2 : d]; // a tick on the end the flight climbs to
@@ -866,7 +881,7 @@ class SweetHomeCardEditor extends HTMLElement {
       }
       if (fur) {
         const b = fpBox(fp), dir = f.head || f.back || f.face || f.facing;
-        if ((dir || f.type === 'car' || f.type === 'vacuum') && ['bed', 'sofa', 'chair', 'tv', 'car', 'vacuum', 'nightstand', 'ac', ...FRONTED].includes(f.type)) { // a tick on the side the piece's back / head / screen / front is on
+        if ((dir || f.type === 'car' || f.type === 'vacuum') && ['bed', 'sofa', 'chair', 'tv', 'car', 'vacuum', 'nightstand', 'ac', 'bench', 'shed', ...FRONTED].includes(f.type)) { // a tick on the side the piece's back / head / screen / front is on
           const [cx, cz] = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], e = { n: [cx, b[1]], s: [cx, b[3]], e: [b[2], cz], w: [b[0], cz] }[f.type === 'tv' ? { n: 's', s: 'n', e: 'w', w: 'e' }[dir] : dir || (f.type === 'vacuum' ? 's' : 'n')];
           if (e) h += `<circle cx="${X(e[0])}" cy="${Z(e[1])}" r="4" fill="var(--primary-text-color)" fill-opacity=".7" pointer-events="none"/>`;
         }
@@ -881,9 +896,9 @@ class SweetHomeCardEditor extends HTMLElement {
     if (Array.isArray(H.windows)) H.windows.forEach((w, i) => { if (dOn('window', i) && this._onLv(w)) h += `<line x1="${X(w[0])}" y1="${Z(w[1])}" x2="${X(w[2])}" y2="${Z(w[3])}" stroke="#38bdf8" stroke-width="10" stroke-opacity=".5" stroke-linecap="round"/>`; });
     arr(H.doors).forEach((d, i) => {
       if (!d.from || !d.to || !this._onLv(d)) return; const on = dOn('door', i);
-      const dc = d.gate ? '#ca8a04' : d.garage ? '#94a3b8' : '#fb923c'; // a gate: amber; a garage door: grey
+      const dc = d.gate ? '#ca8a04' : d.garage ? '#94a3b8' : d.style ? '#38bdf8' : '#fb923c'; // a gate: amber; a garage door: grey; a glass door: light blue
       h += `<line x1="${X(d.from[0])}" y1="${Z(d.from[1])}" x2="${X(d.to[0])}" y2="${Z(d.to[1])}" stroke="${dc}" stroke-width="${on ? 9 : 6}" stroke-linecap="round" ${d.entity ? '' : 'stroke-dasharray="10 4"'}/>`;
-      if (d.garage) return; // a garage door rolls up: no swing to draw
+      if (d.garage || d.style === 'sliding') return; // a garage door rolls up, a sliding door slides: no swing to draw
       const L = Math.hypot(d.to[0] - d.from[0], d.to[1] - d.from[1]) * S, sw = (d.side ?? 1) > 0 ? 1 : 0;
       h += `<path d="M ${X(d.to[0])} ${Z(d.to[1])} A ${L} ${L} 0 0 ${sw} ${X(d.from[0]) + (Z(d.to[1]) - Z(d.from[1])) * (sw ? -1 : 1)} ${Z(d.from[1]) + (X(d.to[0]) - X(d.from[0])) * (sw ? 1 : -1)}" fill="none" stroke="${dc}" stroke-opacity=".5" stroke-dasharray="4 4" pointer-events="none"/>`;
     });
@@ -1298,7 +1313,7 @@ class SweetHomeCardEditor extends HTMLElement {
       const h = this.querySelector('.sh-rpname'); if (h) h.textContent = n;
     }, {}, true));
     box.appendChild(nameRow);
-    const FLOORS = [['', 'Automatic', ''], ['wood', 'Wood', '#8a5a34'], ['tile', 'Tiles', '#cbd5e1'], ['marble', 'Marble', '#e7e5e4'], ['carpet', 'Carpet', '#6b7280'], ['stone', 'Stone', '#a8a29e'], ['grass', 'Grass', '#3f7d3a'], ['asphalt', 'Parking (asphalt)', '#3f444c']];
+    const FLOORS = [['', 'Automatic', ''], ['wood', 'Wood', '#8a5a34'], ['tile', 'Tiles', '#cbd5e1'], ['marble', 'Marble', '#e7e5e4'], ['carpet', 'Carpet', '#6b7280'], ['stone', 'Stone', '#a8a29e'], ['grass', 'Grass', '#3f7d3a'], ['asphalt', 'Parking (asphalt)', '#3f444c'], ['patio', 'Patio tiles', '#8b8f94'], ['slabs', 'Paving slabs', '#c9bba4'], ['gravel', 'Gravel', '#b9ae9c'], ['bark', 'Bark', '#7a4f36'], ['decking', 'Decking', '#a0714b']];
     const fl = FLOORS.find(f => f[0] === (r.floor || '')) || FLOORS[0];
     const garageNow = garageOf(r) || '';
     const stairsNow = r.stairs === true || (r.stairs && typeof r.stairs === 'object') ? 'auto' : r.stairs === false ? 'none' : ['both', 'up', 'down'].includes(r.stairs) ? r.stairs : '';
@@ -1308,6 +1323,7 @@ class SweetHomeCardEditor extends HTMLElement {
       + (garageNow === 'open' ? '' : srow('Walls', t(r.walls === false ? 'None: a garden, a lawn, a yard. Rooms it touches keep their walls.' : 'Turn off for a garden, a lawn or a yard'), `<button class="sh-switch${r.walls !== false ? ' on' : ''}" data-walls role="switch" aria-checked="${r.walls !== false}" aria-label="${t('Walls')}"><i></i></button>`))
       + (garageNow === 'open' ? '' : srow('Outdoor', t('Balcony, garden: no ceiling light, glass railing'), `<button class="sh-switch${r.outdoor ? ' on' : ''}" data-outdoor role="switch" aria-checked="${!!r.outdoor}" aria-label="${t('Outdoor')}"><i></i></button>`))
       + srow('Label on the 3D view', t(r.label === false ? 'Hidden: the name shows only while the room is selected' : 'Turn off for a small room whose label gets in the way'), `<button class="sh-switch${r.label !== false ? ' on' : ''}" data-label role="switch" aria-checked="${r.label !== false}" aria-label="${t('Label on the 3D view')}"><i></i></button>`)
+      + (this._config?.lights_switch !== true ? '' : srow('All-lights switch', t('A switch by Lights in the room’s pop-up turns every light in the room on or off (rooms with 2 or more lights)'), `<button class="sh-switch${r.lights_switch !== false ? ' on' : ''}" data-rlsw role="switch" aria-checked="${r.lights_switch !== false}" aria-label="${t('All-lights switch')}"><i></i></button>`))
       + srow('Stairs', t('Auto: only a room named Stairs. Yes: up or down, by the floors.'), seg('data-stairs', stairsNow, [['', 'Auto'], ['auto', 'Yes'], ['up', 'Up'], ['down', 'Down'], ['both', 'Both'], ['none', 'None']]))
       + (L.length > 1 ? srow('Floor', '', seg('data-level', String(this._lvOf(r)), L.map(l => [String(l.level), l.given ? l.name : l.name.startsWith('Floor ') ? t('Floor {0}', l.level) : l.name]))) : ''));
     box.querySelectorAll('[data-surf]').forEach(b => b.addEventListener('click', () => { if (b.dataset.surf) r.floor = b.dataset.surf; else delete r.floor; this._emit(); this._render(); }));
@@ -1315,6 +1331,7 @@ class SweetHomeCardEditor extends HTMLElement {
     box.querySelector('[data-walls]')?.addEventListener('click', () => { if (r.walls === false) delete r.walls; else r.walls = false; this._emit(); this._render(); });
     box.querySelector('[data-label]')?.addEventListener('click', () => { if (r.label === false) delete r.label; else r.label = false; this._emit(); this._render(); });
     box.querySelector('[data-outdoor]')?.addEventListener('click', () => { if (r.outdoor) delete r.outdoor; else r.outdoor = true; this._emit(); this._render(); });
+    box.querySelector('[data-rlsw]')?.addEventListener('click', () => { if (r.lights_switch === false) delete r.lights_switch; else r.lights_switch = false; this._emit(); this._render(); });
     box.querySelectorAll('[data-stairs]').forEach(b => b.addEventListener('click', () => { const v = b.dataset.stairs; if (v === stairsNow) return; if (!v) delete r.stairs; else r.stairs = v === 'auto' ? true : v === 'none' ? false : v; this._emit(); this._render(); }));
     box.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => { const l = Number(b.dataset.level); if (l === this._lvOf(r)) return; this._setLv(r, l); this._lvl = l; this._emit(); this._render(); }));
   }
@@ -1389,15 +1406,24 @@ class SweetHomeCardEditor extends HTMLElement {
     const n = arr(H.extra_walls).filter(x => this._onLv(Array.isArray(x) ? x : x || {})).length;
     const d = document.createElement('div'); d.className = 'sh-ed';
     d.innerHTML = `<div class="sh-hint">${t('Drag on the plan to draw a wall that stands on its own: a partition, a kitchen half wall, a glass screen, a curved garden wall. Tap a wall to change it, drag it or its ends to move it. Doors and openings cut it too.')}</div>
-      <div class="sh-hint">${t('For a garden fence, pick Fence under Kind; add its gate in the Doors & windows step (Gate).')}</div>
-      <div class="sh-hint">${t('{0} separate wall(s) on this floor', n)}</div>
+      <div class="sh-hint">${t('For a garden fence, pick Fence or Trellis fence under Kind; add its gate in the Doors & windows step (Gate).')}</div>
+      <div class="sh-hint">${t('{0} separate wall(s) on this floor', n)}${n ? ' · ' + t('tap one below (or on the plan) to change it') : ''}</div>
+      ${n ? `<div class="sh-pal">${arr(H.extra_walls).map((x, i) => { // the separate walls as a list, so a thin fence needn't be hit on the plan
+        if (!this._onLv(Array.isArray(x) ? x : x || {})) return '';
+        const q = Array.isArray(x) ? { from: [x[0], x[1]], to: [x[2], x[3]], type: x[4] } : x || {}, ty = WALL_TYPES.find(([v]) => v === (q.type || 'wall')) || WALL_TYPES[0];
+        const len = q.from && q.to ? r2(Math.hypot(q.to[0] - q.from[0], q.to[1] - q.from[1])) : 0;
+        return `<button data-wpick="${i}" class="${this._wsel === i ? 'on' : ''}"><ha-icon icon="${q.type === 'trellis' || q.type === 'fence' ? 'mdi:fence' : q.type === 'glass' ? 'mdi:window-closed-variant' : 'mdi:wall'}"></ha-icon>${t(ty[1])} · ${len} m</button>`;
+      }).join('')}</div>` : ''}
       ${o ? `<div class="sh-ent"><span class="nm">${t('Kind')}</span><select data-wt>${WALL_TYPES.map(([v, l]) => `<option value="${v}" ${(o.type || 'wall') === v ? 'selected' : ''}>${t(l)}</option>`).join('')}</select></div>
       <div class="sh-ent"><span class="nm">${t('Height (m, empty: automatic)')}</span><input data-wh type="number" min="0.2" max="3" step="0.05" value="${o.height ?? ''}"></div>
+      ${o.type === 'trellis' ? `<div class="sh-ent"><span class="nm">${t('Colour')}</span><input data-wc type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#1f1f22')}"></div>` : ''}
       <div class="sh-ent"><span class="nm">${t('Bend (m, + one side, − the other)')}</span><input data-wb type="number" min="-5" max="5" step="0.1" value="${o.bow ?? ''}"></div>
       <div class="sh-row"><span class="sh-hint">${t('Length')}: ${r2(Math.hypot(o.to[0] - o.from[0], o.to[1] - o.from[1]))} m</span><span style="flex:1"></span><button data-wdel class="del"><ha-icon icon="mdi:delete-outline"></ha-icon>${t('Delete wall')}</button></div>` : ''}`;
     box.appendChild(d);
+    d.querySelectorAll('[data-wpick]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.wpick; this._wsel = this._wsel === i ? null : i; this._render(); }));
     if (!o) return;
-    const set = (k, v) => { if (v === '' || v == null || (k === 'type' && v === 'wall')) delete o[k]; else o[k] = k === 'type' ? v : Number(v); this._emit(); this._render(); };
+    const set = (k, v) => { if (v === '' || v == null || (k === 'type' && v === 'wall')) delete o[k]; else o[k] = k === 'type' || k === 'color' ? v : Number(v); this._emit(); this._render(); };
+    d.querySelector('[data-wc]')?.addEventListener('change', e => set('color', e.target.value));
     d.querySelector('[data-wt]').addEventListener('change', e => set('type', e.target.value));
     d.querySelector('[data-wh]').addEventListener('change', e => set('height', e.target.value));
     d.querySelector('[data-wb]').addEventListener('change', e => set('bow', e.target.value === '' || Number(e.target.value) === 0 ? '' : e.target.value));
@@ -1495,6 +1521,15 @@ class SweetHomeCardEditor extends HTMLElement {
       const v = [...box.querySelectorAll('[data-sside]')].filter(x => x.checked).map(x => x.dataset.sside).join('');
       if (v === 'nesw') delete r.strip_sides; else r.strip_sides = v; this._emit();
     }));
+    box.querySelectorAll('[data-srmode]').forEach(sel => sel.addEventListener('change', () => { // strip along walls / along one stretch
+      const id = sel.dataset.srmode;
+      if (sel.value === 'run') {
+        const sh = this._shape(r), bb = lightBox(sh.rects, sh.poly), z = r2(bb[1] + 0.3), x0 = r2(bb[0] + 0.3);
+        (r.strip_runs ||= {})[id] = { from: [x0, z], to: [r2(Math.min(bb[2] - 0.3, x0 + 1.5)), z], height: 0.9 };
+        this._lpick = id; this._lmsg = ''; this._emit(); this._render(); this.querySelector('.sh-plan')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      } else { if (r.strip_runs) { delete r.strip_runs[id]; if (!Object.keys(r.strip_runs).length) delete r.strip_runs; } if (this._lpick === id) this._lpick = null; this._emit(); this._render(); }
+    }));
+    box.querySelectorAll('[data-srh]').forEach(inp => inp.addEventListener('change', () => { const run = r.strip_runs?.[inp.dataset.srh]; if (!run) return; const v = Number(inp.value); if (inp.value === '' || isNaN(v)) delete run.height; else run.height = Math.max(0, Math.min(3, v)); this._emit(); }));
     box.querySelectorAll('[data-smode]').forEach(m => m.addEventListener('change', e => { if (e.target.value === 'walls') r.strip_mode = 'walls'; else delete r.strip_mode; box.querySelectorAll('[data-smode]').forEach(o => { o.value = e.target.value; }); this._emit(); }));
     box.querySelectorAll('[data-lcol]').forEach(c => c.addEventListener('change', () => { this._lightOpt(r, c.dataset.lcol, { color: c.checked }); this._emit(); }));
     box.querySelectorAll('[data-lsim]').forEach(c => c.addEventListener('change', () => { this._lightOpt(r, c.dataset.lsim, { simple: c.checked }); this._emit(); }));
@@ -1511,13 +1546,21 @@ class SweetHomeCardEditor extends HTMLElement {
   }
   // the LED strip's own settings, shown inside its light's card: which walls it runs along (one strip; with two or more,
   // the place picker above chooses each one's walls), and what it does where a wall is missing (an opening, a door)
-  _stripHtml(r) {
+  _stripHtml(r, id) {
+    // a strip can run along one stretch drawn on the plan (behind a sofa, under a bench) instead of the room's walls
+    const run = id ? r.strip_runs?.[id] : null;
+    const how = id ? `<div class="sh-subrow"><span>${t('Runs along')}</span><select data-srmode="${id}"><option value="walls" ${run ? '' : 'selected'}>${t("The room's walls")}</option><option value="run" ${run ? 'selected' : ''}>${t('One stretch drawn on the plan')}</option></select></div>` : '';
+    if (run) {
+      const L = r2(Math.hypot(run.to[0] - run.from[0], run.to[1] - run.from[1]));
+      return `${how}<div class="sh-subrow"><span>${t('Height above the ground (m)')}</span><input type="number" data-srh="${id}" min="0" max="3" step="0.05" value="${run.height ?? 0.9}" style="width:80px"></div>
+        <div class="sh-subrow"><span>${t('Length')}: ${L} m</span><button class="sh-chip ${this._lpick === id ? 'on' : ''}" data-lpedit="${id}"><ha-icon icon="mdi:vector-line"></ha-icon>${t(this._lpick === id ? 'Editing on the plan' : 'Draw or move it on the plan')}</button></div>`;
+    }
     const mode = r.strip_mode === 'walls' ? 'walls' : 'full';
     const gap = `<div class="sh-subrow"><span>${t('Where there is no wall')}</span><select data-smode><option value="full" ${mode === 'full' ? 'selected' : ''}>${t('Keep going')}</option><option value="walls" ${mode === 'walls' ? 'selected' : ''}>${t('Stop at the gap')}</option></select></div>`;
-    if (this._places?.strip) return gap;
-    if (Array.isArray(r.strip_sides)) return `<div class="sh-hint">${t('Strip on more than one rectangle: set its sides in YAML (strip_sides)')}</div>${gap}`;
+    if (this._places?.strip) return how + gap;
+    if (Array.isArray(r.strip_sides)) return `${how}<div class="sh-hint">${t('Strip on more than one rectangle: set its sides in YAML (strip_sides)')}</div>${gap}`;
     const sides = r.strip_sides ?? 'nesw';
-    return `<div class="sh-subrow"><span>${t('LED strip on')}</span><span class="sh-checks">${[['n', 'North'], ['e', 'East'], ['s', 'South'], ['w', 'West']].map(([k, n]) => `<label><input type="checkbox" data-sside="${k}" ${sides.includes(k) ? 'checked' : ''}>${t(n)}</label>`).join('')}</span></div>${gap}`;
+    return `${how}<div class="sh-subrow"><span>${t('LED strip on')}</span><span class="sh-checks">${[['n', 'North'], ['e', 'East'], ['s', 'South'], ['w', 'West']].map(([k, n]) => `<label><input type="checkbox" data-sside="${k}" ${sides.includes(k) ? 'checked' : ''}>${t(n)}</label>`).join('')}</span></div>${gap}`;
   }
   // where this light is: a zone of the room (for a strip, its walls) or, for a ceiling light or a spot group, exact
   // points set on the plan. A place another light of that kind has chosen is greyed out, so two lights never end up on
@@ -1547,6 +1590,11 @@ class SweetHomeCardEditor extends HTMLElement {
   _lightMarks(X, Z) {
     const r = this._rooms[this._sel]; if (!r) return '';
     const P = this._roomPlaces(r); let h = '';
+    for (const [lid, run] of Object.entries(r.strip_runs || {})) { // strips along a stretch
+      if (!run?.from || !run?.to) continue; const on = lid === this._lpick, col = on ? 'var(--primary-color)' : '#fbbf24';
+      h += `<line x1="${X(run.from[0])}" y1="${Z(run.from[1])}" x2="${X(run.to[0])}" y2="${Z(run.to[1])}" stroke="${col}" stroke-width="${on ? 7 : 5}" stroke-opacity="${on ? 1 : 0.6}" stroke-linecap="round"/>`;
+      if (on) for (const q of [run.from, run.to]) h += `<circle cx="${X(q[0])}" cy="${Z(q[1])}" r="8" fill="var(--card-background-color)" stroke="${col}" stroke-width="3"/>`;
+    }
     for (const kind of ['center', 'pendant', 'spots']) for (const q of P[kind] || []) {
       const on = q.id === this._lpick, col = on ? 'var(--primary-color)' : '#fbbf24';
       for (const [x, z] of q.pts || []) h += kind === 'pendant' // a hanging light: a shade seen from above (a dome with its bulb)
@@ -1561,6 +1609,14 @@ class SweetHomeCardEditor extends HTMLElement {
   // tap, a spot moves when dragged and goes when tapped again. Not outside the room, nor on another light of its kind.
   _lightOp(r, p, tol) {
     const id = this._lpick; if (!r || !id) return null;
+    if (r.strip_runs?.[id]) { // a strip's stretch: drag to draw it, drag an end to change it, drag the middle to move it
+      const run = r.strip_runs[id], sn = v => Math.round(v * 20) / 20, f0 = [...run.from], t0 = [...run.to];
+      const endAt = ['from', 'to'].find(k => Math.hypot(p[0] - run[k][0], p[1] - run[k][1]) <= tol);
+      if (endAt) return { move: m => { run[endAt] = [sn(m[0]), sn(m[1])]; }, end: moved => moved };
+      if (segDist(p, [...run.from, ...run.to]) <= tol * 0.7) return { move: m => { const dx = sn(m[0] - p[0]), dz = sn(m[1] - p[1]); run.from = [r2(f0[0] + dx), r2(f0[1] + dz)]; run.to = [r2(t0[0] + dx), r2(t0[1] + dz)]; }, end: moved => moved };
+      const a = [sn(p[0]), sn(p[1])];
+      return { move: m => { run.from = a; run.to = [sn(m[0]), sn(m[1])]; }, end: moved => { if (!moved || Math.hypot(run.to[0] - run.from[0], run.to[1] - run.from[1]) < 0.1) { run.from = f0; run.to = t0; return false; } return true; } };
+    }
     const kind = this._lkind(r, id), sh = this._shape(r), bb = lightBox(sh.rects, sh.poly), snap = v => Math.round(v * 20) / 20;
     const inside = ([x, z]) => sh.poly ? inPoly(x, z, sh.poly) : sh.rects.some(([a, b, c, d]) => x > a + 0.05 && x < c - 0.05 && z > b + 0.05 && z < d - 0.05);
     const PL = this._roomPlaces(r), others = (POINT_KINDS.includes(kind) ? POINT_KINDS.flatMap(k => PL[k] || []) : PL[kind] || []).filter(q => q.id !== id && !q.auto);
@@ -1593,7 +1649,7 @@ class SweetHomeCardEditor extends HTMLElement {
     if (key === 'lights') {
       const fx = (r.light_fx || {})[id] || '';
       // settings that belong to this kind of light sit in its own card, under its options
-      if (fx === 'strip') sub = this._stripHtml(r);
+      if (fx === 'strip') sub = this._stripHtml(r, id);
       else if (fx === 'tv' && !r.tv_glow && !arr(r.furniture).some(f => f?.type === 'tv')) sub = `<div class="sh-hint">${t('No TV in this room yet: add one in Furniture and this light glows around it.')}</div>`;
       const col = arr(r.color_lights).includes(id), simple = arr(r.simple_lights).includes(id);
       opts = `<select data-lfx="${id}" title="How it is drawn in 3D">${LIGHT_FX.map(([v, n]) => `<option value="${v}" ${v === fx ? 'selected' : ''}>${t(n)}</option>`).join('')}</select>${this._placeHtml(r, id, GARDEN_FX.includes(fx) ? 'center' : fx || 'center')}
@@ -2014,7 +2070,8 @@ class SweetHomeCardEditor extends HTMLElement {
     const f = list[this._fsel];
     box.innerHTML = `<div class="sh-ed">
       ${auto ? '<div class="sh-hint">This room uses automatic furniture (from its name). Placing, moving or suggesting a piece turns it into pieces you can change.</div>' : ''}
-      <div class="sh-pal">${PALETTE.map(k => `<button data-pal="${k}" class="${this._place === k ? 'on' : ''}"><ha-icon icon="${FURN_TYPES[k][1]}"></ha-icon>${t(FURN_TYPES[k][0])}</button>`).join('')}</div>
+      ${r.outdoor ? `<div class="sh-hint">${t('Garden: lay paths, paving and patios with Path / paving and pick the surface; Raised bed makes a bordered bed of bark, soil or gravel. Plants and garden lights put in a raised bed sit on top of it. For fences, go to Shape, Draw with: Separate walls, then pick Fence or Trellis fence as its kind.')} <br><button class="sh-btn" data-gofence style="margin-top:6px"><ha-icon icon="mdi:fence"></ha-icon>${t('Fences & trellis')}</button></div>` : ''}
+      <div class="sh-pal">${(r.outdoor ? [...GARDEN_PAL, ...PALETTE.filter(k => !GARDEN_PAL.includes(k))] : PALETTE).map(k => `<button data-pal="${k}" class="${this._place === k ? 'on' : ''}"><ha-icon icon="${FURN_TYPES[k][1]}"></ha-icon>${t(FURN_TYPES[k][0])}</button>`).join('')}</div>
       <div class="sh-row"><button data-suggest><ha-icon icon="mdi:auto-fix"></ha-icon>${t(list.length ? 'Replace with a suggested set' : 'Suggest furniture')}</button>
         ${list.length ? `<button data-clear class="del"><ha-icon icon="mdi:delete-sweep-outline"></ha-icon>${t('Remove all')}</button>` : ''}
         ${r.furniture === false ? '' : `<button data-none><ha-icon icon="mdi:cancel"></ha-icon>${t('No furniture')}</button>`}</div>
@@ -2026,10 +2083,11 @@ class SweetHomeCardEditor extends HTMLElement {
     box.querySelector('[data-clear]')?.addEventListener('click', () => { r.furniture = []; this._fsel = null; this._emit(); this._render(); });
     box.querySelector('[data-none]')?.addEventListener('click', () => { r.furniture = false; this._fsel = null; this._emit(); this._render(); });
     box.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => { this._fsel = +b.dataset.pick; this._render(); }));
+    box.querySelector('[data-gofence]')?.addEventListener('click', () => { this._mode = 'shape'; this._stool = 'wall'; this._wsel = null; this._place = null; this._fsel = null; this._render(); });
     if (f) this._pieceForm(box.querySelector('.sh-piece'), r, f);
   }
   _pieceForm(slot, r, f) {
-    const ty = f.type, ck = COLOR_KEY[ty] || 'color', fields = PIECE_FIELDS[ty] || [], mainLabel = ty === 'sofa' ? 'Colour (frame and back)' : 'Colour';
+    const ty = f.type, ck = COLOR_KEY[ty] || 'color', fields = (PIECE_FIELDS[ty] || []).filter(([k]) => !(ty === 'plant' && k === 'stems' && f.kind !== 'palm')), mainLabel = MAIN_LABEL[ty] || 'Colour'; // Stems only for a palm
     const ents = furnEntities(f);
     const parts = PART_COLORS[ty] || [];
     const data = { name: f.name || '', entities: ents, badge: f.badge !== false, color: hex2rgb(f[ck]) };
@@ -2044,7 +2102,7 @@ class SweetHomeCardEditor extends HTMLElement {
       ...(ty === 'car' && ents.length ? [{ name: 'parked_state', selector: { text: {} } }] : []),
       { name: 'name', selector: { text: {} } },
       ...(fields.length ? [{ type: 'grid', name: '', schema: fields.map(([name, selector]) => ({ name, selector })) }] : []),
-      ...(['plant', 'stairs', 'vacuum'].includes(ty) ? [] : [{ name: 'color', selector: { color_rgb: {} } }]),
+      ...(['path', 'stairs', 'vacuum'].includes(ty) ? [] : [{ name: 'color', selector: { color_rgb: {} } }]),
       ...(parts.length ? [{ type: 'grid', name: '', schema: parts.map(([k]) => ({ name: 'c_' + k, selector: { color_rgb: {} } })) }] : []),
       ...(ents.length || ty === 'ac' ? [{ name: 'badge', selector: { boolean: {} } }] : []), // an AC is linked to its room's climate entity even when none is picked
     ];
@@ -2061,22 +2119,24 @@ class SweetHomeCardEditor extends HTMLElement {
       if (ids.length === 1) f.entity = ids[0]; else if (ids.length > 1) f.entities = ids;
       if (v.name) f.name = v.name; else delete f.name;
       if (ty === 'car') { const ps = String(v.parked_state ?? '').trim(); if (ps && ids.length) f.parked_state = ps; else delete f.parked_state; } // empty: on, home, parked… count as parked
-      for (const [k] of fields) { if (v[k] !== undefined && v[k] !== '' && v[k] !== null) f[k] = v[k]; }
+      const kind0 = f.kind;
+      for (const [k] of fields) { if (v[k] !== undefined && v[k] !== '' && v[k] !== null) f[k] = v[k]; else if (k === 'stems') delete f[k]; } // cleared: back to the default
+      if (ty === 'plant' && (v.y === undefined || v.y === '' || v.y === null)) delete f.y; // cleared: back to sitting on the ground or a raised bed
       for (const k of ['plug', 'power']) if (fields.some(([n]) => n === k) && !v[k]) delete f[k]; // a cleared entity is gone
       const hx = rgb2hex(v.color); if (hx) f[ck] = hx;
       for (const [k, , d] of parts) { const c = rgb2hex(v['c_' + k]); if (c && (c !== d || typeof f[k] === 'string')) f[k] = c; } // the other parts' colours
       if (v.badge === false && (ids.length || ty === 'ac')) f.badge = false; else delete f.badge;
-      const relink = (ids.length > 0) !== (ents.length > 0);
+      const relink = (ids.length > 0) !== (ents.length > 0) || (ty === 'plant' && f.kind !== kind0); // a new kind of plant redraws the form (Stems for a palm)
       this._emit(typing);
       if (relink) this._render(); else { const svg = this.querySelector('.sh-plan'); if (svg) this._drawPlan(svg); this._colourCodes(slot, f, mainLabel); } // a picked colour shows its code
-    }, { ...PIECE_LABELS, parked_state: carState != null ? t('State that means parked (empty: on, home, parked…; the sensor reads “{0}” now)', carState) : 'State that means parked (empty: on, home, parked…)', entities: ty === 'car' ? 'Car sensor (shows the car while it is parked)' : ty === 'sprinkler' ? 'Valve or switch (sprays water while it is on)' : 'Linked entities (tap the piece in 3D to control them)', badge: 'Show a badge over it in 3D', ...(ty === 'nightstand' ? { facing: 'Drawers face', entities: 'Linked entities (a light makes its lamp glow)' } : {}), ...(ty === 'tv' ? { facing: 'Screen faces' } : {}), ...(ENT_LABEL[ty] ? { entities: ENT_LABEL[ty] } : {}), ...(ty === 'ac' ? { facing: 'Blows towards', style: 'Type', entities: 'Climate entity (empty: the room\'s own)' } : {}), ...(ty === 'charger' ? { entities: 'Linked entities (tap the phone in 3D to control them)' } : {}), ...(f.plug && !f.power ? { power: this._reg.powerOf(f.plug) ? t('Charger power sensor (empty: uses {0})', this._reg.name(this._reg.powerOf(f.plug))) : 'Charger power sensor (none found: the phone shows while the plug is on)' } : {}), color: ty === 'sofa' ? 'Colour (frame and back)' : 'Colour', ...Object.fromEntries(parts.map(([k, l]) => ['c_' + k, l])) }, true));
+    }, { ...PIECE_LABELS, ...(GARDEN_LABELS[ty] || {}), parked_state: carState != null ? t('State that means parked (empty: on, home, parked…; the sensor reads “{0}” now)', carState) : 'State that means parked (empty: on, home, parked…)', entities: ty === 'car' ? 'Car sensor (shows the car while it is parked)' : ty === 'sprinkler' ? 'Valve or switch (sprays water while it is on)' : 'Linked entities (tap the piece in 3D to control them)', badge: 'Show a badge over it in 3D', ...(ty === 'nightstand' ? { facing: 'Drawers face', entities: 'Linked entities (a light makes its lamp glow)' } : {}), ...(ty === 'tv' ? { facing: 'Screen faces' } : {}), ...(ENT_LABEL[ty] ? { entities: ENT_LABEL[ty] } : {}), ...(ty === 'ac' ? { facing: 'Blows towards', style: 'Type', entities: 'Climate entity (empty: the room\'s own)' } : {}), ...(ty === 'charger' ? { entities: 'Linked entities (tap the phone in 3D to control them)' } : {}), ...(f.plug && !f.power ? { power: this._reg.powerOf(f.plug) ? t('Charger power sensor (empty: uses {0})', this._reg.name(this._reg.powerOf(f.plug))) : 'Charger power sensor (none found: the phone shows while the plug is on)' } : {}), color: mainLabel, ...Object.fromEntries(parts.map(([k, l]) => ['c_' + k, l])) }, true));
     this._colourCodes(slot, f, mainLabel);
   }
   // The piece's colours as hex codes: typed or pasted in, copied one by one, or all copied and pasted onto another piece
   // (the main colour onto its main colour, each part onto the part of the same name).
   _colourCodes(slot, f, mainLabel) {
     const ty = f.type, ck = COLOR_KEY[ty] || 'color', parts = PART_COLORS[ty] || [];
-    const rows = [...(['plant', 'stairs', 'vacuum'].includes(ty) ? [] : [['', ck, mainLabel, undefined]]), ...parts.map(([k, l, d]) => [k, k, l, d])];
+    const rows = [...(['path', 'stairs', 'vacuum'].includes(ty) ? [] : [['', ck, mainLabel, undefined]]), ...parts.map(([k, l, d]) => [k, k, l, d])];
     if (!rows.length) return;
     const cur = ([, key, , d]) => (typeof f[key] === 'string' && hex2rgb(f[key]) ? f[key].toLowerCase() : d || '');
     const clip = this._colClip;
@@ -2131,22 +2191,34 @@ class SweetHomeCardEditor extends HTMLElement {
     box.querySelector('[data-autowin]')?.addEventListener('click', () => { delete H.windows; this._dsel = null; this._emit(); this._render(); });
     const it = this._dsel, slot = box.querySelector('.sh-ditem'); if (!it) return;
     const head = document.createElement('div'); head.className = 'sh-row';
-    head.innerHTML = `<b style="flex:1">${t(it.k === 'door' && H.doors[it.i]?.gate ? 'Gate' : it.k === 'door' && H.doors[it.i]?.garage ? 'Garage door' : { door: 'Door', window: 'Window', opening: 'Open passage', badge: 'Lock badge' }[it.k])}</b><button class="del" data-deld><ha-icon icon="mdi:delete-outline"></ha-icon>${t('Delete')}</button>`;
+    head.innerHTML = `<b style="flex:1">${t(it.k === 'door' && H.doors[it.i]?.gate ? 'Gate' : it.k === 'door' && H.doors[it.i]?.garage ? 'Garage door' : it.k === 'door' && H.doors[it.i]?.style === 'sliding' ? 'Sliding glass door' : it.k === 'door' && H.doors[it.i]?.style === 'glass' ? 'Glass door' : { door: 'Door', window: 'Window', opening: 'Open passage', badge: 'Lock badge' }[it.k])}</b><button class="del" data-deld><ha-icon icon="mdi:delete-outline"></ha-icon>${t('Delete')}</button>`;
     slot.appendChild(head);
     head.querySelector('[data-deld]').addEventListener('click', () => { this._delDoorItem(); this._emit(); this._render(); });
     if (it.k !== 'badge') slot.appendChild(this._widthRow(it));
+    if (it.k === 'window') { // how low the glass starts (the 3D walls are cut away at the wall height)
+      const w = H.windows[it.i], wh = Number(H.wall_height) || 1.35;
+      slot.appendChild(this._form([{ name: 'sill', selector: { number: { min: 0, max: Math.round((wh - 0.15) * 100) / 100, step: 0.05, mode: 'slider', unit_of_measurement: 'm' } } }],
+        { sill: Number.isFinite(Number(w[5])) && w[5] !== null && w[5] !== '' ? Number(w[5]) : 0.75 }, v => {
+          const s = Math.round(Number(v.sill) * 100) / 100;
+          if (!Number.isFinite(s) || Math.abs(s - 0.75) < 0.001) w.length = Math.min(w.length, 5);
+          else { if (w.length < 5) w[4] = this._lvl; w[5] = s; } // the sill is the 6th item: a level goes in first
+          this._emit();
+        }, { sill: 'Bottom of the glass, above the floor (0 = a floor-length window; usual 0.75 m)' }));
+    }
     if (it.k === 'door') {
       const d = H.doors[it.i], gd = !d.gate && !!d.garage;
       slot.appendChild(this._form([
         { name: 'entity', selector: { entity: { domain: d.gate || gd ? ['binary_sensor', 'cover'] : 'binary_sensor' } } },
         ...(d.gate ? [{ name: 'height', selector: { number: { min: 0.5, max: 3, step: 0.05, mode: 'box', unit_of_measurement: 'm' } } }] : []),
-        ...(gd ? [] : [{ name: 'side', selector: sel([['1', 'Swings one way'], ['-1', 'Swings the other way']].map(([v, n]) => [v, t(n)])) }]),
+        ...(d.gate || gd ? [] : [{ name: 'style', selector: sel([['', 'Door'], ['glass', 'Glass door'], ['sliding', 'Sliding glass door']].map(([v, n]) => [v, t(n)])) }]),
+        ...(gd || d.style === 'sliding' ? [] : [{ name: 'side', selector: sel([['1', 'Swings one way'], ['-1', 'Swings the other way']].map(([v, n]) => [v, t(n)])) }]),
         { name: 'main', selector: { boolean: {} } },
-      ], { entity: d.entity || '', side: String(d.side ?? 1), main: !!d.main, ...(d.gate ? { height: d.height ?? 1.25 } : {}) }, v => {
+      ], { entity: d.entity || '', side: String(d.side ?? 1), main: !!d.main, ...(d.gate || gd ? {} : { style: d.style || '' }), ...(d.gate ? { height: d.height ?? 1.25 } : {}) }, v => {
+        if (!d.gate && !gd && v.style !== undefined) { const was = d.style || ''; if (v.style) d.style = v.style; else delete d.style; if (was !== (v.style || '')) { this._emit(); this._render(); return; } }
         if (v.entity) d.entity = v.entity; else delete d.entity;
         if (d.gate) { if (v.height != null && v.height !== '' && Number(v.height) !== 1.25) d.height = Number(v.height); else delete d.height; } if (v.side === '-1') d.side = -1; else delete d.side; if (v.main) d.main = true; else delete d.main;
         this._emit(); const svg = this.querySelector('.sh-plan'); if (svg) this._drawPlan(svg);
-      }, gd ? { entity: 'Sensor or cover (optional: the garage door rolls up in 3D while it is open)', main: 'Main entrance' } : d.gate ? { entity: 'Sensor or cover (optional: the gate opens in 3D while it is open)', height: 'Gate height', main: 'Main entrance' } : { entity: 'Contact sensor (optional: the door opens in 3D while it is open)', main: 'Main entrance' }));
+      }, gd ? { entity: 'Sensor or cover (optional: the garage door rolls up in 3D while it is open)', main: 'Main entrance' } : d.gate ? { entity: 'Sensor or cover (optional: the gate opens in 3D while it is open)', height: 'Gate height', main: 'Main entrance' } : { entity: 'Contact sensor (optional: the door opens in 3D while it is open)', style: 'Type', main: 'Main entrance' }));
     } else if (it.k === 'badge') {
       const b = H.lock_badges[it.i];
       slot.appendChild(this._form([{ name: 'lock', selector: { entity: { domain: 'lock' } } }, { name: 'name', selector: { text: {} } }, { name: 'label', selector: { boolean: {} } }],
@@ -2659,7 +2731,7 @@ class SweetHomeCardEditor extends HTMLElement {
         .finally(() => { this._usersBusy = false; if (this._step === 'look') this._render(); });
     }
     const data = { view_only: voMode, view_users: voMode === 'users' ? arr(C.view_only) : [], view_lock_tabs: arr(C.view_lock_tabs), view_lock_cards: arr(C.view_lock_cards), view_lock_entities: arr(C.view_lock_entities), view_allow_entities: arr(C.view_allow_entities), view_pin: C.view_pin != null ? String(C.view_pin) : '', view_pin_seconds: Number(C.view_pin_seconds) || 30, view_pin_close_seconds: Number(C.view_pin_close_seconds) || 15,
-      kiosk: kOn ? 'on' : '', kiosk_admins: K.admins, kiosk_others: K.others, kiosk_people: Object.keys(K.users), kiosk_people_hide: Object.values(K.users)[0] || 'both', kiosk_devices: K.devices.length ? K.devices : KIOSK_DEVICES, kiosk_entity: K.entity, kiosk_tile: K.tile, view_modes: arr(C.view_modes ?? VIEW_MODES), header_chips: arr(C.header_chips ?? HEADER_CHIPS), phone_badges: arr(C.phone_badges ?? PHONE_BADGES_DEFAULT), title: C.title || '', weather: C.weather || '', language: C.language || '', start_tab: C.start_tab || 'home', tab_labels: tabLabels(C.tab_labels), tab_badge: tabBadge(C.tab_badge), type: H.type === 'gltf' ? 'gltf' : 'floorplan', url: H.url || '', wall_height: H.wall_height ?? 1.35, auto_furniture: !!H.auto_furniture, hide_hint: C.hint === false, fit_view: C.fit_view === true, label_fade: C.label_fade === true, room_backdrop: C.room_backdrop !== false, smart_icons: C.smart_icons !== false, height: Number(C.height) || 0, room: C.room || '', appearance: C.appearance || 'dark', theme: ['terracotta', 'winter', 'frieren'].includes(C.theme) ? C.theme : 'classic', christmas: xmasMode(C.christmas) || 'off' };
+      kiosk: kOn ? 'on' : '', kiosk_admins: K.admins, kiosk_others: K.others, kiosk_people: Object.keys(K.users), kiosk_people_hide: Object.values(K.users)[0] || 'both', kiosk_devices: K.devices.length ? K.devices : KIOSK_DEVICES, kiosk_entity: K.entity, kiosk_tile: K.tile, view_modes: arr(C.view_modes ?? VIEW_MODES), header_chips: arr(C.header_chips ?? HEADER_CHIPS), phone_badges: arr(C.phone_badges ?? PHONE_BADGES_DEFAULT), title: C.title || '', weather: C.weather || '', language: C.language || '', start_tab: C.start_tab || 'home', tab_labels: tabLabels(C.tab_labels), tab_badge: tabBadge(C.tab_badge), type: H.type === 'gltf' ? 'gltf' : 'floorplan', url: H.url || '', wall_height: H.wall_height ?? 1.35, auto_furniture: !!H.auto_furniture, hide_hint: C.hint === false, fit_view: C.fit_view === true, label_fade: C.label_fade === true, door_flash: C.door_flash !== false, room_backdrop: C.room_backdrop !== false, lights_switch: C.lights_switch === true, smart_icons: C.smart_icons !== false, height: Number(C.height) || 0, room: C.room || '', appearance: C.appearance || 'dark', theme: ['terracotta', 'winter', 'frieren'].includes(C.theme) ? C.theme : 'classic', christmas: xmasMode(C.christmas) || 'off' };
     for (const d of ['phone', 'tablet', 'pc']) { // My view (saved on the card: edit mode → 📷 → Save what I see) shows as the fourth choice
       const mv = myViewOk(C.my_view?.[d]) || (angleOk(C.default_angle?.[d]) ? myViewOk({ view: '3d', floor: C.default_floor?.[d], angle: C.default_angle[d] }) : null);
       data['my_' + d] = mv; data['view_' + d] = mv ? 'mine' : C.default_view?.[d] || 'auto'; data['floor_' + d] = C.default_floor?.[d] != null ? String(C.default_floor[d]) : 'auto'; }
@@ -2687,6 +2759,8 @@ class SweetHomeCardEditor extends HTMLElement {
       { name: 'fit_view', selector: { boolean: {} } },
       // room labels that overlap a more important one fade back (off: every label as it is)
       { name: 'label_fade', selector: { boolean: {} } },
+      // an open door pulses red (off: open doors only show open)
+      { name: 'door_flash', selector: { boolean: {} } },
       // the 3D view's mode buttons; it opens on the first one of them
       { name: 'view_modes', help: 'It opens on the first one; with only one, there are no buttons.', chips: [['lights', 'Lights'], ['climate', 'Climate'], ['presence', 'Presence'], ['zigbee', 'Zigbee']] },
       ...(this.solo ? [] : [{ name: 'header_chips', help: 'Alarm, doors and locks also hide with Security, temperature with Climate, power with Energy.', chips: [['weather', 'Weather'], ['alarm', 'Alarm (while armed)'], ['doors', 'Doors'], ['locks', 'Unlocked locks'], ['lights', 'Lights on'], ['temperature', 'Inside temperature'], ['power', 'Power now'], ['people', 'People']] }]),
@@ -2711,6 +2785,7 @@ class SweetHomeCardEditor extends HTMLElement {
         // the entity as a tile in the Modes card, for admins (only one the card can switch)
         ...(KIOSK_TOGGLE.includes(K.entity.split('.')[0]) ? [{ name: 'kiosk_tile', selector: { boolean: {} } }] : [])] : []),
       ...(this.solo ? [] : [{ name: 'room_backdrop', selector: { boolean: {} } }]),
+      { name: 'lights_switch', selector: { boolean: {} } }, // All on / All off in room pop-ups (hidden per room: edit mode → the room → its eye)
       { name: 'smart_icons', selector: { boolean: {} } },
       { name: 'start_on', matrix: true }, // where the 3D view starts on phones, tablets and computers: a small table (_startMatrix)
     ];
@@ -2728,6 +2803,8 @@ class SweetHomeCardEditor extends HTMLElement {
       if (v.auto_furniture) H.auto_furniture = true; else delete H.auto_furniture;
       if (v.fit_view) C.fit_view = true; else delete C.fit_view;
       if (v.label_fade) C.label_fade = true; else delete C.label_fade;
+      if (v.door_flash === false) C.door_flash = false; else delete C.door_flash;
+      if (v.lights_switch === true) C.lights_switch = true; else delete C.lights_switch;
       if (!this.solo) { if (v.room_backdrop === false) C.room_backdrop = false; else delete C.room_backdrop; } // off = no blur behind a room on phones; a tap switches rooms
       { // View only (the mode field comes and goes with the others)
         const was = voMode, mode = v.view_only || '';
@@ -2778,7 +2855,7 @@ class SweetHomeCardEditor extends HTMLElement {
       this._emit(typing);
       if (was !== H.type) this._render();
     };
-    const labels = { type: 'The 3D house comes from', appearance: 'Appearance', theme: 'Theme', language: 'Language', christmas: 'Christmas decorations', tab_labels: 'Tab bar labels', tab_badge: 'Tab counters', height: 'Height of the 3D view (empty: 420 px; in a sections view, the card’s size is used)', room: 'Zoom on one room (its floor buttons are hidden; closing its pop-up comes back to it)', url: '3D file URL (e.g. /local/home.glb)', wall_height: 'Wall height', auto_furniture: 'Add furniture automatically to rooms without their own (bedrooms, kitchen, living room…)', fit_view: 'Fill the window: zoom the 3D view so the floor shown fills it (the house is turned to match the window’s shape). Off: the whole plan, as before', label_fade: 'Fade crowded room labels: a label that overlaps a more important one (the selected room, motion, lights on, a bigger room) fades back; hover or tap brings it up. Off: every label as it is', header_chips: 'Header chips', view_modes: 'Modes on the 3D view', phone_badges: 'Phones: room labels show while', view_only: 'View only (look, don’t control)', view_users: 'People who only view', view_allow: 'They can still control', view_lock_tabs: 'Lock whole tabs', view_lock_cards: 'Lock whole cards', view_lock_entities: 'Always locked devices (on every tab and card)', view_allow_entities: 'Always allowed devices (even in a locked tab or card)', view_pin: 'PIN to unlock the locked controls (digits; empty: no unlocking)', view_pin_seconds: 'Stays unlocked for (seconds after the last tap)', view_pin_close_seconds: 'The PIN pad closes after (seconds without a key)', kiosk: 'Kiosk mode', kiosk_admins: 'For admins', kiosk_others: 'For everyone else', kiosk_people: 'People with their own setting', kiosk_people_hide: 'For them', kiosk_devices: 'Only on', kiosk_entity: 'Only while this is on (empty: always)', kiosk_tile: 'Show this switch in the Modes card (admins only): one tap turns kiosk mode off', hide_hint: 'Hide the “tap a room” tip', room_backdrop: 'Phones: blur the 3D view behind an open room (a tap outside closes it). Off: tap another room to switch to it', smart_icons: 'Automatic icons: pick icons from names (a fan, a heater, a guest mode…). Off: the icons set in Home Assistant', view_phone: 'Start view on phones', view_tablet: 'Start view on tablets', view_pc: 'Start view on computers', floor_phone: 'Start floor on phones', floor_tablet: 'Start floor on tablets', floor_pc: 'Start floor on computers' };
+    const labels = { type: 'The 3D house comes from', appearance: 'Appearance', theme: 'Theme', language: 'Language', christmas: 'Christmas decorations', tab_labels: 'Tab bar labels', tab_badge: 'Tab counters', height: 'Height of the 3D view (empty: 420 px; in a sections view, the card’s size is used)', room: 'Zoom on one room (its floor buttons are hidden; closing its pop-up comes back to it)', url: '3D file URL (e.g. /local/home.glb)', wall_height: 'Wall height', auto_furniture: 'Add furniture automatically to rooms without their own (bedrooms, kitchen, living room…)', fit_view: 'Fill the window: zoom the 3D view so the floor shown fills it (the house is turned to match the window’s shape, in the 3D view and the floor plan alike). Off: the whole plan, north up, as before', door_flash: 'Open doors flash red: a door whose sensor says it is open pulses red in 3D. Off: open doors are only shown open', label_fade: 'Fade crowded room labels: a label that overlaps a more important one (the selected room, motion, lights on, a bigger room) fades back; hover or tap brings it up. Off: every label as it is', header_chips: 'Header chips', view_modes: 'Modes on the 3D view', phone_badges: 'Phones: room labels show while', view_only: 'View only (look, don’t control)', view_users: 'People who only view', view_allow: 'They can still control', view_lock_tabs: 'Lock whole tabs', view_lock_cards: 'Lock whole cards', view_lock_entities: 'Always locked devices (on every tab and card)', view_allow_entities: 'Always allowed devices (even in a locked tab or card)', view_pin: 'PIN to unlock the locked controls (digits; empty: no unlocking)', view_pin_seconds: 'Stays unlocked for (seconds after the last tap)', view_pin_close_seconds: 'The PIN pad closes after (seconds without a key)', kiosk: 'Kiosk mode', kiosk_admins: 'For admins', kiosk_others: 'For everyone else', kiosk_people: 'People with their own setting', kiosk_people_hide: 'For them', kiosk_devices: 'Only on', kiosk_entity: 'Only while this is on (empty: always)', kiosk_tile: 'Show this switch in the Modes card (admins only): one tap turns kiosk mode off', hide_hint: 'Hide the “tap a room” tip', room_backdrop: 'Phones: blur the 3D view behind an open room (a tap outside closes it). Off: tap another room to switch to it', lights_switch: 'All on / All off switch in room pop-ups (rooms with 2 or more lights). To hide it in one room: on the dashboard, tap Edit, open the room, then the eye by Lights', smart_icons: 'Automatic icons: pick icons from names (a fan, a heater, a guest mode…). Off: the icons set in Home Assistant', view_phone: 'Start view on phones', view_tablet: 'Start view on tablets', view_pc: 'Start view on computers', floor_phone: 'Start floor on phones', floor_tablet: 'Start floor on tablets', floor_pc: 'Start floor on computers' };
     const parts = this._lookSections(body, all, data, apply, labels, { voMode, kOn, floors });
     { const h = document.createElement('div'); h.className = 'sh-hint'; parts.house.appendChild(h); h.textContent = t('To set My view: on the dashboard, tap Edit, set up the 3D view the way you want it (floor plan or 3D, floor, angle and zoom), then tap the camera button in its header and Save what I see. Only this phone (or tablet, computer) or all of them.'); }
     if (kOn) { // kiosk mode, in one panel: a warning when admins lose the bars too, the ways back, then who decides

@@ -2,8 +2,12 @@
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { toColor, lineOf, inPoly, polyArea, zoneWalls, zonePoint, spotLayout, lightRegions } from './model.js';
 import { t as tr } from './i18n.js';
+import { plantParts } from './plants.js';
 import { outerWalls, bulbsAlong, treeSpot, BULB_COLORS } from './christmas.js';
 import { MODEL, E, ROOMS, ROOM, WALLS, DOORS, FURN, BADGES, CX, CZ, PLAN_W, PLAN_D, WALL_H, SPAN, tc, esc, ic, clamp, BAD, tempRGB, rgb, COARSE, plugCharger, plugIcon, domIcon, furnName, furnIcon, acMode, acIcon, liteGL } from './core.js';
+// metres of floor one texture repeat covers, by surface
+const N0 = (v, d) => (v == null || isNaN(Number(v)) ? d : Number(v));
+const SURF_REP = { marble: 1.6, tile: 1.2, wood: 2.2, asphalt: 4, patio: 2.4, slabs: 1.8, gravel: 1.2, bark: 1.4, soil: 1.4, decking: 2.2 };
 
 export class HouseScene {
   constructor(THREE, card) {
@@ -259,7 +263,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     for (const id of rooms) {
       const rs = this.rlReg[id], bb = box[id] = [Infinity, Infinity, -Infinity, -Infinity]; at[id] = k;
       for (const g of rs) {
-        const f = g.D ? clamp(g.D.a, 0, 1) : 1;
+        const f = g.D ? Math.max(clamp(g.D.a, 0, 1), g.D.d.style ? 0.85 : 0) : 1; // light shines through a glass door, shut or not
         if (f > 0) { bb[0] = Math.min(bb[0], g.clip[0]); bb[1] = Math.min(bb[1], g.clip[1]); bb[2] = Math.max(bb[2], g.clip[2]); bb[3] = Math.max(bb[3], g.clip[3]); }
         d.set([...g.clip, ...g.core, f, g.soft, 0, 0], k * 4); k += 3;
       }
@@ -282,6 +286,12 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     this.scene.add(d);
   }
 
+  // a square lattice (trellis): white bars on a clear background, 4 squares a repeat (15 cm)
+  _latticeTex() {
+    const T = this.T, c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fff';
+    for (let i = 0; i < 4; i++) { const p = Math.round(i * 128 / 4); g.fillRect(p, 0, 7, 128); g.fillRect(0, p, 128, 7); }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
+  }
   _tex(kind) {
     const T = this.T; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
     const rnd = (a, b) => a + Math.random() * (b - a);
@@ -306,6 +316,24 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     } else if (kind === 'tile') {
       g.fillStyle = '#eef2f6'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(100,116,139,.25)'; g.lineWidth = 2;
       for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); }
+    } else if (kind === 'patio') { // garden surfaces. Patio: 60 cm grey stone tiles, 4 × 4 on one repeat
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = rnd(118, 150) | 0; g.fillStyle = `rgb(${v},${v + 3},${v + 6})`; g.fillRect(i * 64, j * 64, 64, 64); for (let k = 0; k < 260; k++) { const u = rnd(-28, 28) | 0; g.fillStyle = `rgba(${v + u},${v + u + 3},${v + u + 6},.55)`; g.fillRect(i * 64 + rnd(0, 64), j * 64 + rnd(0, 64), 2, 2); } }
+      g.strokeStyle = 'rgba(55,60,66,.55)'; g.lineWidth = 2; for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); }
+    } else if (kind === 'slabs') { // paving slabs: warm sandstone rectangles, laid in a stretcher bond
+      g.fillStyle = '#6f6658'; g.fillRect(0, 0, 256, 256);
+      for (let j = 0; j < 8; j++) for (let i = -1; i < 3; i++) { const v = rnd(170, 215) | 0, x = i * 128 + (j % 2) * 64; g.fillStyle = `rgb(${v},${v - 12 | 0},${v - 30 | 0})`; g.fillRect(x + 1, j * 32 + 1, 126, 30); }
+    } else if (kind === 'gravel') {
+      g.fillStyle = '#a39886'; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 5200; i++) { const v = rnd(120, 225) | 0, r = rnd(1, 2.6); g.fillStyle = `rgb(${v},${v - rnd(4, 14) | 0},${v - rnd(12, 30) | 0})`; g.beginPath(); g.arc(rnd(0, 256), rnd(0, 256), r, 0, 7); g.fill(); }
+    } else if (kind === 'bark') {
+      g.fillStyle = '#4a2f20'; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1400; i++) { const v = rnd(0.6, 1.25); g.fillStyle = `rgb(${130 * v | 0},${82 * v | 0},${58 * v | 0})`; g.save(); g.translate(rnd(0, 256), rnd(0, 256)); g.rotate(rnd(0, 3.2)); g.fillRect(-rnd(3, 7), -1.5, rnd(6, 14), rnd(2, 4)); g.restore(); }
+    } else if (kind === 'soil') {
+      g.fillStyle = '#4a3627'; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 6000; i++) { const v = rnd(0.6, 1.3); g.fillStyle = `rgba(${92 * v | 0},${68 * v | 0},${48 * v | 0},.6)`; g.fillRect(rnd(0, 256), rnd(0, 256), 2, 2); }
+    } else if (kind === 'decking') { // decking boards, about 14 cm wide
+      g.fillStyle = '#5a3d27'; g.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 16) { const v = rnd(0.85, 1.1); g.fillStyle = `rgb(${170 * v | 0},${118 * v | 0},${78 * v | 0})`; g.fillRect(0, y + 1, 256, 14); for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(70,45,25,.18)'; g.fillRect(0, y + rnd(2, 14), 256, 1); } }
     } else {
       g.fillStyle = '#b8b1a5'; g.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 4000; i++) { const v = rnd(150, 200) | 0; g.fillStyle = `rgba(${v},${v - 5},${v - 12},.4)`; g.fillRect(rnd(0, 256), rnd(0, 256), 2, 2); }
@@ -344,7 +372,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       const grp = new T.Group(); this._at().add(grp);
       const mats = [];
       let minx = 1e9, minz = 1e9, maxx = -1e9, maxz = -1e9, area = 0, sx = 0, sz = 0;
-      const rep = r.floor === 'marble' ? 1.6 : r.floor === 'tile' ? 1.2 : r.floor === 'wood' ? 2.2 : r.floor === 'asphalt' ? 4 : 2.5;
+      const rep = SURF_REP[r.floor] || 2.5;
       const floorMat = map => new T.MeshStandardMaterial({ map, roughness: r.floor === 'marble' || r.floor === 'tile' ? 0.35 : r.floor === 'asphalt' ? 0.85 : 0.95, metalness: 0.0, emissive: 0x000000 });
       if (r.poly) { // an outline (slanted or bent edges): one floor slab cut to its shape, with a hole for each stairwell
         const P = r.poly.map(([x, z]) => this.w(x, z)), sh = new T.Shape(P.map(([x, z]) => new T.Vector2(x, -z)));
@@ -426,6 +454,9 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
           }
           m.position.y = y + (style === 'pedestal' ? 0.02 : 0); h.position.y = m.position.y; h.scale.setScalar(style === 'uplight' ? 0.3 : 0.38); p.position.y = Math.max(0.3, y); p.distance = 4.5;
           fp.scale.setScalar(style === 'uplight' ? 0.35 : style === 'pedestal' ? 0.6 : 0.75);
+          // a garden light standing in a raised bed or on a path sits on top of it
+          const top = zone === 'c' ? 0 : FURN.reduce((a, f) => (f.type === 'planter' || f.type === 'path') && (f.level ?? 0) === (r.level ?? 0) && pts[0][0] >= Math.min(f.x0, f.x1) && pts[0][0] <= Math.max(f.x0, f.x1) && pts[0][1] >= Math.min(f.z0, f.z1) && pts[0][1] <= Math.max(f.z0, f.z1) ? Math.max(a, f.type === 'planter' ? N0(f.h, 0.45) - 0.05 : N0(f.h, 0.03)) : a, 0);
+          if (top) for (const o of grp.children.slice(-8)) if (o.position && Math.abs(o.position.x - x) < 0.01 && Math.abs(o.position.z - z) < 0.01) o.position.y += top;
         }
         return { id: lid, lamp: m, halo: h, pl: p, pool: fp, beam, t: 0, l: 0, col: new T.Color(0xffc27a), colT: new T.Color(0xffc27a), ck: 0, ckT: 0 };
       });
@@ -456,10 +487,17 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const T = this.T; const r = R.r; const types = Object.values(r.lightFx);
     R.stripCol = new T.Color(0xffb86b); R.tvCol = new T.Color(0x7dd3fc);
     R.stripL = 0; R.tvL = 0; R.stripT = 0; R.tvT = 0; R.spotT = 0; R.spotL = 0;
-    if (r.places?.strip) R.strips = r.places.strip.map(({ id, zone }) => { // one strip per light, each on its own walls
-      const col = new T.Color(0xffb86b), wl = zoneWalls(zone);
-      return { id, col, L: 0, T: 0, ...this._stripSet(R, col, () => wl, wl, this.w(...zonePoint(r.rects, r.poly, zone))) };
-    });
+    const runs = r.stripRuns || {}, runIds = (r.lights || []).filter(l => r.lightFx[l] === 'strip' && runs[l]);
+    if (r.places?.strip || runIds.length) { // one strip per light, each on its own walls, or along its own exact run (strip_runs)
+      const list = r.places?.strip || (r.lights || []).filter(l => r.lightFx[l] === 'strip').map(id => ({ id, zone: null }));
+      R.strips = list.map(({ id, zone }) => {
+        const col = new T.Color(0xffb86b);
+        if (runs[id]) return { id, col, L: 0, T: 0, ...this._stripRun(R, col, runs[id]) };
+        if (!zone) return { id, col, L: 0, T: 0, ...this._stripSet(R, col, i => Array.isArray(r.stripSides) ? (r.stripSides[i] || '') : (r.stripSides || 'nesw'), null, [R.cx, R.cz]) };
+        const wl = zoneWalls(zone);
+        return { id, col, L: 0, T: 0, ...this._stripSet(R, col, () => wl, wl, this.w(...zonePoint(r.rects, r.poly, zone))) };
+      });
+    }
     else if (types.includes('strip')) R.strip = this._stripSet(R, R.stripCol, i => Array.isArray(r.stripSides) ? (r.stripSides[i] || '') : (r.stripSides || 'nesw'), null, [R.cx, R.cz]);
     if (r.places?.spots) R.spotSets = r.places.spots.map(({ id, pts }) => { // one set per light, each where its place puts it
       const mx = pts.reduce((a, p) => a + p[0], 0) / (pts.length || 1), mz = pts.reduce((a, p) => a + p[1], 0) / (pts.length || 1);
@@ -494,6 +532,20 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     }
   }
 
+  // an LED strip along an exact run (behind a sofa, under a bench, along a shelf): the glowing line itself
+  // `height` m up, a soft glow round it on whatever is behind, a glow on the ground along it, and a little light
+  _stripRun(R, col, { from, to, height }) {
+    const T = this.T, [x1, z1] = from, [x2, z2] = to, len = Math.hypot(x2 - x1, z2 - z1) || 0.1, ang = Math.atan2(z2 - z1, x2 - x1), y = Math.max(0.03, height);
+    const [mx, mz] = this.w((x1 + x2) / 2, (z1 + z2) / 2);
+    const lineMat = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, toneMapped: false });
+    const bar = new T.Mesh(new T.BoxGeometry(len, 0.025, 0.025), lineMat); bar.position.set(mx, y, mz); bar.rotation.y = -ang; this._at().add(bar);
+    const soft = (w, h, tex) => new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: this._grad(tex), color: col.clone(), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false }));
+    const wash = soft(len + 0.2, Math.min(0.7, y + 0.2), 'h'); wash.position.set(mx, y, mz); wash.rotation.y = -ang; this._at().add(wash); // upright: lights what is behind it
+    const floor = soft(len + 0.4, 0.9, 'h'); floor.rotation.order = 'YXZ'; floor.rotation.y = -ang; floor.rotation.x = -Math.PI / 2; floor.position.set(mx, 0.03, mz); this._at().add(floor);
+    const ribbon = soft(len + 0.2, 0.3, 'h'); ribbon.rotation.order = 'YXZ'; ribbon.rotation.y = -ang; ribbon.rotation.x = -Math.PI / 2; ribbon.position.set(mx, y + 0.01, mz); this._at().add(ribbon);
+    const pl = this._rl(R.r.id, col, Math.max(2.5, len + 1.5), 1.4); pl.position.set(mx, y + 0.15, mz); this._at().add(pl);
+    return { planes: [floor], washes: [wash], ribbons: [ribbon], lineMat, pl };
+  }
   // one LED strip: its glow on the floor, the wash down the walls and the halo at their tops, along the sides `sidesOf(i)`
   // gives for rectangle i (an outline: along its edges, only those facing `walls` when given), in colour `col`
   _stripSet(R, col, sidesOf, walls, at) {
@@ -657,6 +709,15 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       } else if (type === 'fence') { // a garden fence: posts, two rails and upright boards with gaps (`height`, else 1.2 m)
         const h = Math.min(WALL_H, o?.h ?? 1.2), len = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / len, uz = (z2 - z1) / len;
         const at = (s, w) => [x1 + ux * s - ux * w / 2, z1 + uz * s - uz * w / 2, x1 + ux * s + ux * w / 2, z1 + uz * s + uz * w / 2];
+        if (o?.style === 'trellis') { // a trellis fence: a square lattice between posts every ~1.8 m and a top rail (`height`, else 1.8 m)
+          const th = Math.min(WALL_H, o?.h ?? 1.8), col = o.color != null ? toColor(o.color, 0x1f1f22) : 0x1f1f22;
+          const pm = new T.MeshStandardMaterial({ color: col, roughness: 0.8 });
+          const lm = new T.MeshStandardMaterial({ color: col, roughness: 0.85, map: (this._lattice ||= this._latticeTex()).clone(), alphaTest: 0.5, side: T.DoubleSide });
+          lm.map.needsUpdate = true; lm.map.repeat.set(len / 0.6, th / 0.6);
+          const np = Math.max(1, Math.round(len / 1.8)); for (let i = 0; i <= np; i++) add(pm, ...at(i * len / np, 0.08), 0, th + 0.04, 0.08);
+          add(lm, x1, z1, x2, z2, 0.02, th - 0.06, 0.02, false, 0); add(pm, x1, z1, x2, z2, th - 0.04, 0.05, 0.06, false, 0);
+          continue;
+        }
         add(fenceMat, ...at(0, 0.09), 0, h + 0.05, 0.09); add(fenceMat, ...at(len, 0.09), 0, h + 0.05, 0.09); // the posts
         add(fenceMat, x1, z1, x2, z2, h * 0.22, 0.06, 0.05, false, 0); add(fenceMat, x1, z1, x2, z2, h * 0.78, 0.06, 0.05, false, 0); // the rails
         const n = Math.max(1, Math.round(len / 0.16)); // the boards, about 10 cm wide with a 6 cm gap
@@ -666,9 +727,10 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
         add(glassMat, x1, z1, x2, z2, 0.18, 0.72, 0.03, false);
         add(frameMat, x1, z1, x2, z2, 0.9, 0.05, 0.07, false);
       } else if (type === 'win') {
-        add(wallMat, x1, z1, x2, z2, 0, 0.75, t);
-        add(frameMat, x1, z1, x2, z2, 0.75, 0.04, t + 0.02);
-        add(glassMat, x1, z1, x2, z2, 0.79, WALL_H - 0.79, 0.04, false);
+        const sill = Math.min(WALL_H - 0.15, o?.sill ?? 0.75); // each window's own sill (0: down to the floor)
+        if (sill > 0.02) add(wallMat, x1, z1, x2, z2, 0, sill, t);
+        add(frameMat, x1, z1, x2, z2, sill, 0.04, t + 0.02);
+        add(glassMat, x1, z1, x2, z2, sill + 0.04, WALL_H - sill - 0.04, 0.04, false);
         add(capMat, x1, z1, x2, z2, WALL_H, 0.04, t);
       } else {
         const h = o?.h ? Math.min(WALL_H, o.h) : WALL_H;
@@ -698,11 +760,11 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const cyl = (room, x, z, r, h, color, y = 0, o) => add(room, new T.CylinderGeometry(r, r, h, 28), M(color, o), x, y + h / 2, z);
     const ball = (room, x, z, r, color, y) => add(room, new T.SphereGeometry(r, 20, 16), M(color, { r: 0.9 }), x, y, z);
     // sofa: footprint extents, back side n/s/e/w, arms on the two ends
-    const sofa = (room, x0, z0, x1, z1, back, color, cushion, pillow, arms = 'both', cornerBack = null) => {
+    const sofa = (room, x0, z0, x1, z1, back, color, cushion, pillow, arms = 'both', cornerBack = null, ownCushion = false) => { // ownCushion: a cushion colour that was picked is drawn as picked
       const seatH = 0.42, backT = 0.22, armT = 0.18;
-      // cushions the same colour as the frame would melt into it: they are drawn a shade lighter, so the seats show
+      // cushions the same colour as the frame would melt into it: they are drawn a shade lighter, so the seats show (not when a cushion colour was picked: that one is drawn as picked)
       const ch = c => [(c >> 16) & 255, (c >> 8) & 255, c & 255], [cr, cg, cb] = ch(cushion), [fr, fg, fb] = ch(color);
-      if (Math.abs(cr - fr) + Math.abs(cg - fg) + Math.abs(cb - fb) < 60) cushion = (Math.round(cr + (255 - cr) * 0.28) << 16) | (Math.round(cg + (255 - cg) * 0.28) << 8) | Math.round(cb + (255 - cb) * 0.28);
+      if (!ownCushion && Math.abs(cr - fr) + Math.abs(cg - fg) + Math.abs(cb - fb) < 60) cushion = (Math.round(cr + (255 - cr) * 0.28) << 16) | (Math.round(cg + (255 - cg) * 0.28) << 8) | Math.round(cb + (255 - cb) * 0.28);
       ext(room, x0, z0, x1, z1, 0.3, color);
       const horiz = back === 'n' || back === 's';
       // the corner of an L-shaped sofa: a back on its outer end too
@@ -780,7 +842,17 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       body.visible = m.visible = false;
       this.chargers.push({ m, glow, parts: [body, m], plug: f.plug || null, power: f.power || null, min: N(f.charging_w, 1.5), t: 0 });
     };
-    const plant = (room, x, z, s = 1) => { cyl(room, x, z, 0.2 * s, 0.38 * s, 0xd6cfc4, 0, { r: 0.6 }); ball(room, x, z, 0.32 * s, 0x2f6b3a, 0.62 * s); ball(room, x + 0.12 * s, z - 0.08 * s, 0.22 * s, 0x3f8a4c, 0.85 * s); };
+    // a plant: `kind` pot (a potted plant, the default), or palm, banana, fern, shrub, grass (built in plants.js); `y` lifts it
+    // (a plant in a raised bed sits on its fill), `color` its leaves, `stems` > 1 makes a palm a clump
+    const shade = (c, k) => { const o = new T.Color(c); o.multiplyScalar(k); return o.getHex(); };
+    const plant = (room, x, z, s = 1, y = 0, color, kind = 'pot', stems = 1) => {
+      const parts = kind !== 'pot' && plantParts(T, kind, s, { color, stems }, x * 7.31 + z * 3.17);
+      if (parts) { for (const { geo, mat } of parts) add(room, geo, mat, x, y, z); return; }
+      cyl(room, x, z, 0.2 * s, 0.38 * s, 0xd6cfc4, y, { r: 0.6 }); ball(room, x, z, 0.32 * s, color ?? 0x2f6b3a, y + 0.62 * s); ball(room, x + 0.12 * s, z - 0.08 * s, 0.22 * s, color != null ? shade(color, 1.2) : 0x3f8a4c, y + 0.85 * s);
+    };
+    // textured surfaces for paths and raised beds: one texture per surface, repeated to the piece's size
+    const surfTex = this._surfTex ||= {};
+    const surfMat = (kind, w, d) => { const base = surfTex[kind] ||= this._tex(kind), map = base.clone(), rep = SURF_REP[kind] || 2.5; map.needsUpdate = true; map.repeat.set(w / rep, d / rep); return new T.MeshStandardMaterial({ map, roughness: 0.95 }); };
 
     // pieces from the config (house.furniture / room.furniture, or the automatic set for automatic rooms)
     this.tvs = []; this.chargers = []; this.lamps = []; this.fans = []; this.markers = []; this.fpieces = []; this.blinds = []; this.vacuums = []; this.cars = []; this.pools = []; this.sprinklers = []; this.washers = []; this.steams = [];
@@ -803,11 +875,11 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
           case 'rug': rug(rm, N(f.x, 0), N(f.z, 0), N(f.w, 2), N(f.d, 1.5), C(f.color, 0x9ca3af)); break;
           case 'cylinder': cyl(rm, N(f.x, 0), N(f.z, 0), N(f.radius, 0.2), N(f.h, 0.5), C(f.color, 0xd6cfc4), N(f.y, 0), opt(f)); break;
           case 'ball': ball(rm, N(f.x, 0), N(f.z, 0), N(f.radius, 0.2), C(f.color, 0xf9a8d4), N(f.y, 0.2)); break;
-          case 'sofa': sofa(rm, N(f.x0, 0), N(f.z0, 0), N(f.x1, 2), N(f.z1, 1), f.back || 'n', C(f.color, 0x475569), C(f.cushion, 0x64748b), f.pillow === false ? null : C(f.pillow, 0xe2e8f0), f.arms || 'both', f.cornerBack); break;
+          case 'sofa': sofa(rm, N(f.x0, 0), N(f.z0, 0), N(f.x1, 2), N(f.z1, 1), f.back || 'n', C(f.color, 0x475569), C(f.cushion, 0x64748b), f.pillow === false ? null : C(f.pillow, 0xe2e8f0), f.arms || 'both', f.cornerBack, f.cushion != null && f.cushion !== ''); break;
           case 'bed': bed(rm, N(f.x, 0), N(f.z, 0), N(f.width, 1.4), N(f.length, 2.0), f.head || 'n', C(f.frame, 0x7c5a3c), C(f.duvet, 0x93c5fd), C(f.headboard, 0xe8dcc8), { pillow: C(f.pillow, 0xffffff), house: !!f.house_headboard, hbH: f.headboard_height }); break;
           case 'chair': chair(rm, N(f.x, 0), N(f.z, 0), f.face || 'n', C(f.color, 0x334155), f.seat != null ? C(f.seat) : undefined); break;
           case 'table': table(rm, N(f.x, 0), N(f.z, 0), N(f.w, 1.2), N(f.d, 0.8), N(f.h, 0.76), C(f.top, 0xd8ccb2), C(f.leg, 0xb7a684), opt(f)); break;
-          case 'plant': plant(rm, N(f.x, 0), N(f.z, 0), N(f.size, 1)); break;
+          case 'plant': plant(rm, N(f.x, 0), N(f.z, 0), N(f.size, 1), N(f.y, 0), f.color != null ? C(f.color, 0x2f6b3a) : undefined, f.kind || 'pot', N(f.stems, 1)); break;
           case 'tv': { // a screen that flickers while its media player plays; facing = the direction the screen looks
             const w = N(f.w, 1.6), hh = N(f.h, 0.9), y = N(f.y, 0.6), alongX = !['e', 'w'].includes(f.facing || 'n');
             const m = box(rm, N(f.x, 0), N(f.z, 0), alongX ? w : 0.05, alongX ? 0.05 : w, hh, 0x05070c, y, { r: 0.2, e: 0x3b82f6, ei: 0 });
@@ -1054,6 +1126,59 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
             water.castShadow = false; this.pools.push(water);
             break;
           }
+          case 'path': { // a path or paved area: a thin slab of its surface (`surface`, `h` its height)
+            const x0 = N(f.x0, 0), z0 = N(f.z0, 0), x1 = N(f.x1, 1), z1 = N(f.z1, 3), w = Math.abs(x1 - x0), d = Math.abs(z1 - z0), h = N(f.h, 0.03);
+            add(rm, new T.BoxGeometry(w, h, d), surfMat(f.surface || 'stone', w, d), (x0 + x1) / 2, h / 2, (z0 + z1) / 2, false);
+            break;
+          }
+          case 'planter': { // a raised bed: a timber (or `color`) border round a bed of `fill` (bark, soil, gravel…), `h` high
+            const x0 = Math.min(N(f.x0, 0), N(f.x1, 2)), x1 = Math.max(N(f.x0, 0), N(f.x1, 2)), z0 = Math.min(N(f.z0, 0), N(f.z1, 0.8)), z1 = Math.max(N(f.z0, 0), N(f.z1, 0.8));
+            const h = N(f.h, 0.45), e = Math.min(N(f.edge, 0.08), (x1 - x0) / 3, (z1 - z0) / 3), col = C(f.color, 0xb06a2c);
+            for (const [a, b, c, dd] of [[x0, z0, x1, z0 + e], [x0, z1 - e, x1, z1], [x0, z0 + e, x0 + e, z1 - e], [x1 - e, z0 + e, x1, z1 - e]]) ext(rm, a, b, c, dd, h, col, 0, { r: 0.8 });
+            const w = x1 - x0 - 2 * e, d = z1 - z0 - 2 * e, fh = h - 0.05;
+            add(rm, new T.BoxGeometry(w, fh, d), surfMat(f.fill || 'bark', w, d), (x0 + x1) / 2, fh / 2, (z0 + z1) / 2, false);
+            break;
+          }
+          case 'bench': { // a built-in timber bench: a seat block (`h` high) with a back on its `back` side (none: no back)
+            const x0 = Math.min(N(f.x0, 0), N(f.x1, 1.6)), x1 = Math.max(N(f.x0, 0), N(f.x1, 1.6)), z0 = Math.min(N(f.z0, 0), N(f.z1, 0.6)), z1 = Math.max(N(f.z0, 0), N(f.z1, 0.6));
+            const h = N(f.h, 0.45), col = C(f.color, 0xa8694a), bt = 0.12, bk = f.back || 'n';
+            ext(rm, x0, z0, x1, z1, h - 0.04, shade(col, 0.82), 0, { r: 0.85 });
+            const n = Math.max(2, Math.round(((bk === 'n' || bk === 's') ? z1 - z0 : x1 - x0) / 0.12)); // the seat's slats, running along the bench
+            for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n - 0.012; if (bk === 'n' || bk === 's' || bk === 'none' && x1 - x0 >= z1 - z0) ext(rm, x0, z0 + (z1 - z0) * t0, x1, z0 + (z1 - z0) * t1, 0.04, col, h - 0.04, { r: 0.8 }); else ext(rm, x0 + (x1 - x0) * t0, z0, x0 + (x1 - x0) * t1, z1, 0.04, col, h - 0.04, { r: 0.8 }); }
+            const bh = N(f.back_h, 0.9);
+            if (bk === 'n') ext(rm, x0, z0, x1, z0 + bt, bh, col, 0, { r: 0.8 }); if (bk === 's') ext(rm, x0, z1 - bt, x1, z1, bh, col, 0, { r: 0.8 });
+            if (bk === 'w') ext(rm, x0, z0, x0 + bt, z1, bh, col, 0, { r: 0.8 }); if (bk === 'e') ext(rm, x1 - bt, z0, x1, z1, bh, col, 0, { r: 0.8 });
+            break;
+          }
+          case 'picnic': { // a picnic table: a long top with a bench along each long side
+            const x0 = Math.min(N(f.x0, 0), N(f.x1, 1.6)), x1 = Math.max(N(f.x0, 0), N(f.x1, 1.6)), z0 = Math.min(N(f.z0, 0), N(f.z1, 1.8)), z1 = Math.max(N(f.z0, 0), N(f.z1, 1.8));
+            const col = C(f.color, 0xa86f3c), alongX = x1 - x0 >= z1 - z0, S = alongX ? z1 - z0 : x1 - x0, tw = Math.min(0.85, S * 0.48), bw = Math.min(0.3, (S - tw) / 2 - 0.08), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+            const strip = (a0, a1, y, hh, c) => alongX ? ext(rm, x0 + 0.05, cz + a0, x1 - 0.05, cz + a1, hh, c, y, { r: 0.8 }) : ext(rm, cx + a0, z0 + 0.05, cx + a1, z1 - 0.05, hh, c, y, { r: 0.8 });
+            strip(-tw / 2, tw / 2, 0.71, 0.05, col); strip(-S / 2, -S / 2 + bw, 0.41, 0.045, col); strip(S / 2 - bw, S / 2, 0.41, 0.045, col);
+            for (const e of [0.25, 0.75]) { const leg = shade(col, 0.8); if (alongX) { const lx = x0 + (x1 - x0) * e; ext(rm, lx - 0.04, cz - S / 2 + 0.05, lx + 0.04, cz + S / 2 - 0.05, 0.06, leg, 0.33); ext(rm, lx - 0.04, cz - 0.04, lx + 0.04, cz + 0.04, 0.71, leg, 0); } else { const lz = z0 + (z1 - z0) * e; ext(rm, cx - S / 2 + 0.05, lz - 0.04, cx + S / 2 - 0.05, lz + 0.04, 0.06, leg, 0.33); ext(rm, cx - 0.04, lz - 0.04, cx + 0.04, lz + 0.04, 0.71, leg, 0); } }
+            break;
+          }
+          case 'shed': { // a garden shed: timber walls (`h` high), a roof that overhangs, a door on its `facing` side
+            const x0 = Math.min(N(f.x0, 0), N(f.x1, 2)), x1 = Math.max(N(f.x0, 0), N(f.x1, 2)), z0 = Math.min(N(f.z0, 0), N(f.z1, 1.2)), z1 = Math.max(N(f.z0, 0), N(f.z1, 1.2));
+            const h = N(f.h, 2), col = C(f.color, 0x8a6a4a), fc = f.facing || 's';
+            ext(rm, x0, z0, x1, z1, h, col, 0, { r: 0.9 });
+            const n = Math.max(2, Math.round(Math.max(x1 - x0, z1 - z0) / 0.25)); // board joints
+            for (let i = 1; i < n; i++) { const t = i / n; if (fc === 'n' || fc === 's') { const xx = x0 + (x1 - x0) * t, zz = fc === 's' ? z1 : z0; ext(rm, xx - 0.012, zz - 0.006, xx + 0.012, zz + 0.006, h, shade(col, 0.7), 0); } else { const zz = z0 + (z1 - z0) * t, xx = fc === 'e' ? x1 : x0; ext(rm, xx - 0.006, zz - 0.012, xx + 0.006, zz + 0.012, h, shade(col, 0.7), 0); } }
+            ext(rm, x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1, 0.07, C(f.roof, 0x3f3f46), h, { r: 0.9 });
+            const dw = Math.min(0.85, ((fc === 'n' || fc === 's') ? x1 - x0 : z1 - z0) * 0.4), dh = Math.min(1.85, h - 0.15), dc = C(f.door, shade(col, 0.72)), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+            if (fc === 's') ext(rm, mx - dw / 2, z1, mx + dw / 2, z1 + 0.03, dh, dc, 0); if (fc === 'n') ext(rm, mx - dw / 2, z0 - 0.03, mx + dw / 2, z0, dh, dc, 0);
+            if (fc === 'e') ext(rm, x1, mz - dw / 2, x1 + 0.03, mz + dw / 2, dh, dc, 0); if (fc === 'w') ext(rm, x0 - 0.03, mz - dw / 2, x0, mz + dw / 2, dh, dc, 0);
+            break;
+          }
+          case 'bbq': { // a kamado / kettle barbecue on a stand
+            const x = N(f.x, 0), z = N(f.z, 0), col = C(f.color, 0xc81e1e), dark = 0x27272a;
+            for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3; cyl(rm, x + Math.cos(a) * 0.2, z + Math.sin(a) * 0.2, 0.022, 0.5, dark, 0, { r: 0.5, m: 0.6 }); }
+            add(rm, new T.TorusGeometry(0.22, 0.02, 8, 24), M(dark, { r: 0.5, m: 0.6 }), x, 0.32, z).rotation.x = Math.PI / 2;
+            add(rm, new T.SphereGeometry(0.3, 24, 18), M(col, { r: 0.35 }), x, 0.82, z).scale.set(1, 1.15, 1);
+            add(rm, new T.TorusGeometry(0.3, 0.018, 8, 28), M(dark, { r: 0.5, m: 0.6 }), x, 0.84, z).rotation.x = Math.PI / 2;
+            cyl(rm, x, z, 0.05, 0.05, dark, 1.16, { r: 0.5, m: 0.6 });
+            break;
+          }
           case 'sprinkler': { // a garden sprinkler: sprays water while its valve / switch is on
             const x = N(f.x, 0), z = N(f.z, 0), rad = N(f.radius, 2);
             cyl(rm, x, z, 0.06, 0.18, 0x334155, 0, { r: 0.5, m: 0.4 });
@@ -1200,6 +1325,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
         const mat = new T.MeshStandardMaterial({ color: d.main ? 0x5b3a1e : 0x6b4423, roughness: 0.5, emissive: 0xff3355, emissiveIntensity: 0 });
         if (d.garage) { const g = this._garageLeaf(d); pivot.add(g.g); this.doors.push({ d, pivot, mat: g.mat, a: 0, ang: 0, roll: g }); continue; }
         if (d.gate) { pivot.add(this._gateLeaf(d, mat)); this.doors.push({ d, pivot, mat, a: 0, ang: -1.35 * d.side }); continue; }
+        if (d.style) { const g = this._glassLeaf(d); pivot.add(g.g); this.doors.push({ d, pivot, mat: g.mat, a: 0, ang: d.style === 'sliding' ? 0 : -1.35 * d.side, roll: g.roll ? g : null }); continue; }
         const dh = Math.max(0.5, WALL_H - 0.08), panel = new T.Mesh(new T.BoxGeometry(d.w - 0.04, dh, 0.06), mat); panel.castShadow = true;
         panel.position.set(d.w / 2, dh / 2, 0); pivot.add(panel);
         this.doors.push({ d, pivot, mat, a: 0, ang: -1.35 * d.side }); continue;
@@ -1212,6 +1338,10 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       if (d.gate) { // a gate: its leaf turned along x / z, swinging on the same hinge as a door
         const g = this._gateLeaf(d, mat); if (d.axis === 'z') g.rotation.y = -Math.PI / 2 * d.dir; else if (d.dir < 0) g.rotation.y = Math.PI;
         pivot.add(g); this._at().add(pivot); this.doors.push({ d, pivot, mat, a: 0, ang: -1.35 * d.side }); continue;
+      }
+      if (d.style) { // a glass door (swings) or a sliding glass door, turned along x / z like a gate
+        const g = this._glassLeaf(d); if (d.axis === 'z') g.g.rotation.y = -Math.PI / 2 * d.dir; else if (d.dir < 0) g.g.rotation.y = Math.PI;
+        pivot.add(g.g); this._at().add(pivot); this.doors.push({ d, pivot, mat: g.mat, a: 0, ang: d.style === 'sliding' ? 0 : -1.35 * d.side, roll: g.roll ? g : null }); continue;
       }
       const dh = Math.max(0.5, WALL_H - 0.08);
       const geo = d.axis === 'z' ? new T.BoxGeometry(0.06, dh, d.w - 0.04) : new T.BoxGeometry(d.w - 0.04, dh, 0.06);
@@ -1248,6 +1378,30 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const n = Math.max(3, Math.round(ch / 0.12));
     for (let i = 1; i < n; i++) { const s = new T.Mesh(new T.BoxGeometry(w, 0.012, 0.062), slatMat); s.position.set(w / 2, -ch * i / n, 0); cur.add(s); }
     return { g, mat, roll: a => { cur.scale.y = Math.max(0.04, 1 - a * 0.96); } };
+  }
+
+  // a glass door from 0 along +x to its width. 'glass': one framed glass leaf (it swings like a door);
+  // 'sliding': an outer frame and two framed glass panes on two tracks, the pane at the far end sliding in front of the
+  // other one while it is open (`roll(a)`: 0 shut … 1 open)
+  _glassLeaf(d) {
+    const T = this.T, g = new T.Group(), w = d.w - 0.02, h = Math.max(0.5, WALL_H - 0.08);
+    const mat = new T.MeshStandardMaterial({ color: 0x3f4752, roughness: 0.4, metalness: 0.6, emissive: 0xff3355, emissiveIntensity: 0 });
+    const glass = new T.MeshPhysicalMaterial({ color: 0xcfeaff, transparent: true, opacity: 0.3, roughness: 0.04, metalness: 0.1, emissive: 0x60a5fa, emissiveIntensity: 0.06, depthWrite: false, side: T.DoubleSide });
+    const box = (par, mt, x, y, z, bw, bh, bd, cast = true) => { const m = new T.Mesh(new T.BoxGeometry(bw, bh, bd), mt); m.position.set(x, y, z); m.castShadow = cast && mt !== glass; par.add(m); return m; };
+    const pane = (par, x0, pw, z) => { // a framed pane from x0, pw wide
+      const f = 0.045; box(par, mat, x0 + pw / 2, f / 2 + 0.02, z, pw, f, 0.045); box(par, mat, x0 + pw / 2, h - f / 2, z, pw, f, 0.045);
+      box(par, mat, x0 + f / 2, h / 2, z, f, h, 0.045); box(par, mat, x0 + pw - f / 2, h / 2, z, f, h, 0.045);
+      box(par, glass, x0 + pw / 2, h / 2, z, pw - 2 * f, h - 2 * f, 0.012, false);
+    };
+    if (d.style !== 'sliding') { pane(g, 0.01, w, 0); return { g, mat }; }
+    // the outer frame: head, threshold and jambs, deep enough for both tracks
+    box(g, mat, w / 2 + 0.01, 0.01, 0, w + 0.02, 0.02, 0.13); box(g, mat, w / 2 + 0.01, h + 0.02, 0, w + 0.02, 0.04, 0.13);
+    box(g, mat, 0.01, h / 2, 0, 0.03, h, 0.13); box(g, mat, w + 0.01, h / 2, 0, 0.03, h, 0.13);
+    const half = w / 2 + 0.03; // the panes overlap a little in the middle
+    pane(g, 0.025, half - 0.015, -0.03); // fixed, at `from`, on the back track
+    const slide = new T.Group(); g.add(slide); pane(slide, w - half, half - 0.015, 0.03); // sliding, at `to`, on the front track
+    const run = w - half - 0.06;
+    return { g, mat, roll: a => { slide.position.x = -a * run; } };
   }
 
   // a gate's leaf, from its hinge (0) along +x to its width: a frame of two rails and two stiles, with bars between
@@ -1397,7 +1551,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     this._dirty = true;
     this.vmode = v === 'top' ? 'top' : '3d';
     this.card._select(null);
-    if (v === 'top') Object.assign(this.goal, { phi: 0.08, radius: this._topR(), theta: 0 });
+    if (v === 'top') Object.assign(this.goal, { phi: 0.08, radius: this._topR(), theta: this._topTheta() });
     else Object.assign(this.goal, { phi: this.homePhi ?? 0.92, radius: this.baseR || 27, theta: this.defTheta ?? -0.55 });
     this.goal.target.set(0, 0, 0);
     if ((this.fitView || this._startA()) && v !== 'top' && this._home()) { this.goal.radius = this.baseR; this.goal.target.copy(this.baseT); }
@@ -1411,13 +1565,23 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const hw = (x1 - x0) / 2 + 0.9, hd = (z1 - z0) / 2 + 0.9, top = this.vmode === 'top';
     this.goal.target.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
     this.goal.radius = clamp(Math.max(hw / th, hd / tv) * (top ? 1 : 1.25), 4, SPAN * 3);
-    if (top) Object.assign(this.goal, { phi: 0.08, theta: 0 });
+    if (top) Object.assign(this.goal, { phi: 0.08, theta: this._topTheta() });
     if (snap) { Object.assign(this.orbit, { theta: this.goal.theta, phi: this.goal.phi, radius: this.goal.radius }); this.orbit.target.copy(this.goal.target); }
     this._dirty = true; return true;
   }
   _topR() {
-    const tv = Math.tan(this.cam.fov * Math.PI / 360), th = tv * this.cam.aspect;
-    return clamp(Math.max((PLAN_D / 2 + 0.8) / tv, (PLAN_W / 2 + 0.8) / th), 8, SPAN * 5);
+    const tv = Math.tan(this.cam.fov * Math.PI / 360), th = tv * this.cam.aspect, side = this._topTheta() !== 0; // turned: the plan's width runs up the screen
+    return clamp(Math.max(((side ? PLAN_W : PLAN_D) / 2 + 0.8) / tv, ((side ? PLAN_D : PLAN_W) / 2 + 0.8) / th), 8, SPAN * 5);
+  }
+  // `fit_view` (Fill the window): the floor plan from above is turned like the angled view, its long side along the window's
+  // long side (a long, narrow house in a wide window lies across it, a wide house in a tall window runs up it); otherwise
+  // north is up, as before
+  _topTheta() {
+    if (!this.fitView) return 0;
+    const all = Object.values(this.rooms); if (!all.length) return 0;
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const R of all) { const [a, b, c, d] = R.box; x0 = Math.min(x0, a, c); z0 = Math.min(z0, b, d); x1 = Math.max(x1, a, c); z1 = Math.max(z1, b, d); }
+    const w = x1 - x0, d = z1 - z0, a = this.cam.aspect;
+    return (a >= 1.15 && d > w * 1.2) || (a <= 0.87 && w > d * 1.2) ? -Math.PI / 2 : 0;
   }
   // Frame the shown floor so it fills the 3D window: the floor's box (walls included) is projected for the camera's angle,
   // and the radius and target are solved so it fits inside the window less its overlays (the view buttons at the top, the
@@ -1533,37 +1697,43 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
 
   sync() {
     const c = this.card; const T = this.T; this._lblSync = (this._lblSync || 0) + 1; // labels' sizes are measured again after a sync
+    // a light's rgb_color is sRGB (the colour you see); three.js works in linear light, so it is converted (read as linear, colours
+    // came out washed out and too light)
+    const srgb = rc => new T.Color().setRGB(rc[0] / 255, rc[1] / 255, rc[2] / 255, T.SRGBColorSpace);
+    // a light's level, 0 (off) … 1 (full), from its brightness: 15 % at the lowest, so a light dimmed right down looks dim
+    const lvlOf = id => { const st = c.s(id); if (st?.state !== 'on') return 0; const b = st.attributes.brightness; return b == null ? 1 : 0.15 + 0.85 * b / 255; };
     this.zbSet(this.mode === 'zigbee' ? c._zb3d?.() : null); // Zigbee mode: the devices and their links
     for (const id in this.rooms) {
       const R = this.rooms[id]; const r = R.r;
       R.motion = c.roomMotion(r) ? 1 : 0;
       { // the room's glow takes the colour of its ceiling / hanging lights that are on and report one (rgb_color), weighted by
-        // brightness; when none does (on / off or dimmable-only lights), it keeps the usual warm glow
+        // brightness and mixed in linear light; when none does (on / off or dimmable-only lights), it keeps the usual warm glow
         let w = 0, cr = 0, cg = 0, cb = 0;
         for (const l of r.lights || []) {
           if (!['center', 'pendant'].includes(r.lightFx?.[l] || 'center')) continue;
           const st = c.s(l), rc = st?.state === 'on' && st.attributes.rgb_color; if (!rc) continue;
-          const b = st.attributes.brightness, k = b != null ? Math.max(1, b) / 255 : 1; w += k; cr += k * rc[0]; cg += k * rc[1]; cb += k * rc[2];
+          const b = st.attributes.brightness, k = b != null ? Math.max(1, b) / 255 : 1, lc = srgb(rc); w += k; cr += k * lc.r; cg += k * lc.g; cb += k * lc.b;
         }
-        R.tkT = w ? 1 : 0; if (w) R.tintT.setRGB(cr / w / 255, cg / w / 255, cb / w / 255);
+        R.tkT = w ? 1 : 0; if (w) R.tintT.setRGB(cr / w, cg / w, cb / w);
       }
       if (r.lightFx) {
         const onOf = type => (r.lights || []).filter(l => (r.lightFx[l] || 'center') === type && c.v(l) === 'on');
-        const level = id => { const b = c.s(id)?.attributes.brightness; return b ? 0.35 + 0.65 * b / 255 : 1; };
-        const colOf = (id, dflt) => { const rc = c.s(id)?.attributes.rgb_color; return rc ? new T.Color(rc[0] / 255, rc[1] / 255, rc[2] / 255) : new T.Color(dflt); };
+        const level = id => lvlOf(id) || 1;
+        const colOf = (id, dflt) => { const rc = c.s(id)?.attributes.rgb_color; return rc?.length === 3 ? srgb(rc) : new T.Color(dflt); };
         const cen = onOf('center'), str = onOf('strip'), tv = onOf('tv'), spots = onOf('spots'), pend = onOf('pendant');
         R.spotT = spots.length ? level(spots[0]) : 0;
-        R.litT = cen.length ? 1 : 0;
+        R.litT = cen.length ? Math.max(...cen.map(lvlOf)) : 0; // the brightest ceiling light sets the room's glow
         R.stripT = str.length ? level(str[0]) : 0; if (str.length) R.stripCol.copy(colOf(str[0], 0xffb86b));
-        R.tvT = tv.length ? level(tv[0]) : 0; if (tv.length) R.tvCol.copy(colOf(tv[0], 0x7dd3fc));
+        R.tvT = tv.length ? Math.max(...tv.map(level)) : 0;
+        if (tv.length) { let w = 0; const m = new T.Color(0, 0, 0); for (const id of tv) { const k = level(id); w += k; m.add(colOf(id, 0x7dd3fc).multiplyScalar(k)); } R.tvCol.copy(m.multiplyScalar(1 / w)); } // every TV light, mixed by level (was the first one only)
         R.anyLit = cen.length + str.length + tv.length + spots.length + pend.length > 0 ? 1 : 0;
         for (const S of R.pd || []) { S.T = c.v(S.id) === 'on' ? level(S.id) : 0; if (S.T) S.col.copy(colOf(S.id, 0xffc27a)); } // hanging lights
         for (const S of R.spotSets || []) S.T = c.v(S.id) === 'on' ? level(S.id) : 0; // each light's own spots / strip
         for (const S of R.strips || []) { S.T = c.v(S.id) === 'on' ? level(S.id) : 0; if (S.T) S.col.copy(colOf(S.id, 0xffb86b)); }
-      } else { R.litT = c.roomLit(r) ? 1 : 0; R.anyLit = R.litT; }
-      if (R.cl) { // each ceiling light lights its own lamp, in its own colour when it reports one
+      } else { R.litT = c.roomLit(r) ? Math.max(0.15, ...(r.lights || []).map(lvlOf)) : 0; R.anyLit = R.litT ? 1 : 0; }
+      if (R.cl) { // each ceiling light lights its own lamp at its own level, in its own colour when it reports one
         R.litT = 0;
-        for (const L of R.cl) { const st = c.s(L.id), rc = st?.state === 'on' && st.attributes.rgb_color; L.t = st?.state === 'on' ? 1 : 0; L.ckT = rc ? 1 : 0; if (rc) L.colT.setRGB(rc[0] / 255, rc[1] / 255, rc[2] / 255); }
+        for (const L of R.cl) { const st = c.s(L.id), rc = st?.state === 'on' && st.attributes.rgb_color; L.t = lvlOf(L.id); L.ckT = rc ? 1 : 0; if (rc) L.colT.copy(srgb(rc)); }
       }
       R.temp = r.temp ? c.n(r.temp) : null;
       const el = this.lbls[id]; const t = R.temp, h = r.hum ? c.n(r.hum) : null;
@@ -1618,8 +1788,8 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     // lamps glow in their light's colour and brightness, fans turn at their speed, device dots light up
     for (const L of this.lamps || []) {
       const st = c.s(L.entity), on = st?.state === 'on';
-      L.t = on ? (st.attributes.brightness ? 0.35 + 0.65 * st.attributes.brightness / 255 : 1) : 0;
-      const rc = st?.attributes.rgb_color; L.col.setRGB(...(rc ? rc.map(x => x / 255) : [1, 0.76, 0.48]));
+      L.t = on ? lvlOf(L.entity) : 0;
+      const rc = st?.attributes.rgb_color; if (rc?.length === 3) L.col.copy(srgb(rc)); else L.col.setRGB(1, 0.76, 0.48);
     }
     // blinds: how far down (0 open … 1 closed); robot vacuums: what they are doing
     // curtains: how far across (0.15 drawn back … 1 closed)
@@ -1670,7 +1840,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     this.homePhi = ang.phi; const A = this._startA();
     if (top) {
       // keep the floor plan framed while the user hasn't moved the camera away from it
-      if (!this.sel && (first || (Math.abs(this.goal.phi - 0.08) < 0.01 && Math.abs(this.goal.theta) < 0.01))) Object.assign(this.goal, { phi: 0.08, theta: 0, radius: this._topR() });
+      if (!this.sel && (first || (Math.abs(this.goal.phi - 0.08) < 0.01 && (Math.abs(this.goal.theta) < 0.01 || Math.abs(this.goal.theta + Math.PI / 2) < 0.01)))) Object.assign(this.goal, { phi: 0.08, theta: this._topTheta(), radius: this._topR() });
     } else if (A) { /* a saved 3D angle: below */
     } else if (first) {
       Object.assign(this.goal, { phi: ang.phi, theta: nt, radius: nb });
@@ -1822,12 +1992,13 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       R.ring.material.opacity = showRing ? (1 - ph) * 0.8 : 0;
       R.ring.scale.setScalar(showRing ? 1 + ph * 2.5 : 1);
     }
+    const flash = this.card?._config?.door_flash !== false;
     for (const D of this.doors) {
-      const dd = Math.abs((D.openT || 0) - D.a); mv += dd; if (D.openT) anim = true;
+      const dd = Math.abs((D.openT || 0) - D.a); mv += dd; if (D.openT && flash) anim = true; // the pulse keeps drawing; with no pulse an open door that has settled needs no frames
       if (dd > 0.0005) this.renderer.shadowMap.needsUpdate = true; // a moving door changes its shadow
       D.a += ((D.openT || 0) - D.a) * Math.min(1, dt * 4);
       if (D.roll) D.roll.roll(D.a); else D.pivot.rotation.y = D.a * D.ang;
-      D.mat.emissiveIntensity = D.a * (0.4 + 0.3 * Math.sin(tt * 5));
+      D.mat.emissiveIntensity = flash ? D.a * (0.4 + 0.3 * Math.sin(tt * 5)) : 0; // an open door pulses red (`door_flash: false`: no pulse)
     }
     for (const A of this.acs) {
       mv += Math.abs(A.onT - A.on); if (A.on > 0.01) anim = true;
