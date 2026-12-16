@@ -530,6 +530,15 @@ const AR = {
   'For a garden fence, pick Fence or Trellis fence under Kind; add its gate in the Doors & windows step (Gate).': 'لسياج الحديقة، اختر سياج أو سياج شبكي في النوع؛ وأضف بوابته في خطوة الأبواب والنوافذ (بوابة).',
   'tap one below (or on the plan) to change it': 'المس واحدًا أدناه (أو على المخطط) لتغييره',
   'Garden: lay paths, paving and patios with Path / paving and pick the surface; Raised bed makes a bordered bed of bark, soil or gravel. Plants and garden lights put in a raised bed sit on top of it. For fences, go to Shape, Draw with: Separate walls, then pick Fence or Trellis fence as its kind.': 'الحديقة: ضع الممرات والرصف والأفنية بأداة ممر / رصف واختر السطح؛ والحوض المرتفع يصنع حوضًا محاطًا بحافة من اللحاء أو التربة أو الحصى. النباتات وأضواء الحديقة الموضوعة في حوض مرتفع تستقر فوقه. للأسوار، اذهب إلى الشكل، الرسم بـ: جدران منفصلة، ثم اختر سياج أو سياج شبكي نوعًا له.',
+  // plant kinds
+  'Kind of plant': 'نوع النبات',
+  'Pot plant': 'نبات في أصيص',
+  'Palm (fan palm)': 'نخلة (نخلة مروحية)',
+  'Banana': 'موز',
+  'Fern': 'سرخس',
+  'Shrub': 'شجيرة',
+  'Ornamental grass': 'عشب زينة',
+  'Stems (more than 1: a clump, palms)': 'السيقان (أكثر من 1: كتلة، للنخيل)',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -1059,6 +1068,15 @@ const FR = {
   'For a garden fence, pick Fence or Trellis fence under Kind; add its gate in the Doors & windows step (Gate).': 'Pour une clôture de jardin, choisissez Clôture ou Clôture treillis dans Type ; ajoutez son portail à l’étape Portes et fenêtres (Portail).',
   'tap one below (or on the plan) to change it': 'touchez-en un ci-dessous (ou sur le plan) pour le modifier',
   'Garden: lay paths, paving and patios with Path / paving and pick the surface; Raised bed makes a bordered bed of bark, soil or gravel. Plants and garden lights put in a raised bed sit on top of it. For fences, go to Shape, Draw with: Separate walls, then pick Fence or Trellis fence as its kind.': 'Jardin : posez allées, dallages et terrasses avec Allée / dallage et choisissez le revêtement ; Bac surélevé crée un massif bordé d’écorce, de terre ou de gravier. Les plantes et lumières de jardin posées dans un bac surélevé se placent dessus. Pour les clôtures, allez dans Forme, Dessiner avec : Murs indépendants, puis choisissez Clôture ou Clôture treillis comme type.',
+  // plant kinds
+  'Kind of plant': 'Type de plante',
+  'Pot plant': 'Plante en pot',
+  'Palm (fan palm)': 'Palmier (palmier éventail)',
+  'Banana': 'Bananier',
+  'Fern': 'Fougère',
+  'Shrub': 'Arbuste',
+  'Ornamental grass': 'Graminée ornementale',
+  'Stems (more than 1: a clump, palms)': 'Tiges (plus de 1 : une touffe, palmiers)',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';

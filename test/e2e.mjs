@@ -247,6 +247,19 @@ try {
     });
     check('garden pieces: a path, a raised bed with a plant sitting on it, a bench, a picnic table, a shed and a BBQ are drawn', r.after - r.before > 30 && r.plantY === 0.4, JSON.stringify(r));
   }
+  { // plant kinds: a palm (and a clump of them), a banana, a fern, a shrub and a grass are each built from a few merged meshes
+    const r = await p.evaluate(async () => {
+      const meshes = () => { let n = 0; card._three.scene.traverse(o => { if (o.isMesh) n++; }); return n; };
+      const c = JSON.parse(JSON.stringify(card._config)), keep = JSON.stringify(card._config), rc = c.house.rooms.find(x => x.area === 'balcony');
+      const before = meshes(), kinds = ['palm', 'banana', 'fern', 'shrub', 'grass'];
+      rc.furniture = [...(rc.furniture || []), ...kinds.map((k, i) => ({ type: 'plant', kind: k, x: 6.5 + i * 0.7, z: 6 })), { type: 'plant', kind: 'palm', stems: 3, x: 8, z: 8 }];
+      card.setConfig(c); await new Promise(res => setTimeout(res, 1500));
+      const added = meshes() - before; card.setConfig(JSON.parse(keep)); for (let i = 0; i < 50 && !card._three?.scene; i++) await new Promise(res => setTimeout(res, 100)); // rebuilt: wait for the 3D view
+      await new Promise(res => setTimeout(res, 800));
+      return { added };
+    });
+    check('plant kinds: a palm, a clump of palms, a banana, a fern, a shrub and a grass are drawn, each in a few meshes', r.added >= 6 && r.added <= 6 * 6, JSON.stringify(r));
+  }
   { // garden lights: a pedestal, a wall lantern and an uplight are drawn at their places, the uplight with a beam that lights up
     const r = await p.evaluate(async () => {
       const c = JSON.parse(JSON.stringify(card._config)), rc = c.house.rooms.find(x => x.area && card._model.rooms.find(m => m.area === x.area)?.lights?.length);

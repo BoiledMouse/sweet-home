@@ -136,7 +136,7 @@ const PIECE_FIELDS = {
   box: [['w', num()], ['d', num()], ['h', num()], ['y', num()]], nightstand: [['w', num()], ['d', num()], ['h', num()], ['facing', sel(DIR_OPTS)], ['drawers', num(0, 1, 1, 4, '')], ['lamp', { boolean: {} }], ['plug', { entity: { filter: { domain: ['switch', 'input_boolean'] } } }], ['power', { entity: { filter: { domain: 'sensor' } } }]], charger: [['y', num()], ['plug', { entity: { filter: { domain: ['switch', 'input_boolean'] } } }], ['power', { entity: { filter: { domain: 'sensor' } } }], ['charging_w', num(0, 0.5, 0, 50, 'W')]], block: [['h', num()], ['y', num()], ['opacity', num(0, 0.05, 0.1, 1, '')]], rug: [['w', num()], ['d', num()]],
   table: [['w', num()], ['d', num()], ['h', num()]], chair: [['face', sel(DIR_OPTS)]],
   sofa: [['back', sel(DIR_OPTS)], ['arms', sel([['both', 'Both'], ['start', 'Start'], ['end', 'End'], ['none', 'None']])]],
-  bed: [['width', num()], ['length', num()], ['head', sel(DIR_OPTS)]], plant: [['size', num(0, 0.1, 0.2, 3, '×')], ['y', num()]],
+  bed: [['width', num()], ['length', num()], ['head', sel(DIR_OPTS)]], plant: [['kind', sel([['pot', 'Pot plant'], ['palm', 'Palm (fan palm)'], ['banana', 'Banana'], ['fern', 'Fern'], ['shrub', 'Shrub'], ['grass', 'Ornamental grass']])], ['size', num(0, 0.1, 0.2, 3, '×')], ['stems', num(0, 1, 1, 7, '')], ['y', num()]],
   // garden pieces
   path: [['surface', sel(SURFACES.map(([v, l]) => [v, l]))], ['w', num()], ['d', num()]], planter: [['fill', sel(SURFACES.map(([v, l]) => [v, l]))], ['h', num()], ['edge', num(0, 0.01, 0.02, 0.4)], ['w', num()], ['d', num()]],
   bench: [['back', sel([...DIR_OPTS, ['none', 'No back']])], ['w', num()], ['d', num()], ['h', num()]], picnic: [['w', num()], ['d', num()]], shed: [['facing', sel(DIR_OPTS)], ['w', num()], ['d', num()], ['h', num()]],
@@ -154,7 +154,7 @@ const PIECE_LABELS = { w: 'Width', surface: 'Surface', fill: 'Filled with', edge
 
 // garden pieces. Clearer labels for their fields and main colour; the palette of an outdoor room starts with them
 const GARDEN_LABELS = { planter: { h: 'Height', edge: 'Border thickness', fill: 'Filled with' }, bench: { h: 'Seat height', back: 'Back side' }, shed: { facing: 'Door faces', h: 'Wall height' },
-  plant: { y: 'Raised by (empty: sits on a raised bed by itself)' }, path: { surface: 'Surface' } };
+  plant: { kind: 'Kind of plant', stems: 'Stems (more than 1: a clump, palms)', y: 'Raised by (empty: sits on a raised bed by itself)' }, path: { surface: 'Surface' } };
 const MAIN_LABEL = { sofa: 'Colour (frame and back)', planter: 'Border colour', bench: 'Timber colour', picnic: 'Timber colour', shed: 'Wall colour', plant: 'Leaf colour' };
 const GARDEN_PAL = ['path', 'planter', 'plant', 'tree', 'hedge', 'bench', 'picnic', 'shed', 'bbq', 'pool', 'sprinkler', 'lamp', 'table', 'chair'];
 const clone = o => JSON.parse(JSON.stringify(o || {}));
@@ -2087,7 +2087,7 @@ class SweetHomeCardEditor extends HTMLElement {
     if (f) this._pieceForm(box.querySelector('.sh-piece'), r, f);
   }
   _pieceForm(slot, r, f) {
-    const ty = f.type, ck = COLOR_KEY[ty] || 'color', fields = PIECE_FIELDS[ty] || [], mainLabel = MAIN_LABEL[ty] || 'Colour';
+    const ty = f.type, ck = COLOR_KEY[ty] || 'color', fields = (PIECE_FIELDS[ty] || []).filter(([k]) => !(ty === 'plant' && k === 'stems' && f.kind !== 'palm')), mainLabel = MAIN_LABEL[ty] || 'Colour'; // Stems only for a palm
     const ents = furnEntities(f);
     const parts = PART_COLORS[ty] || [];
     const data = { name: f.name || '', entities: ents, badge: f.badge !== false, color: hex2rgb(f[ck]) };
@@ -2119,13 +2119,14 @@ class SweetHomeCardEditor extends HTMLElement {
       if (ids.length === 1) f.entity = ids[0]; else if (ids.length > 1) f.entities = ids;
       if (v.name) f.name = v.name; else delete f.name;
       if (ty === 'car') { const ps = String(v.parked_state ?? '').trim(); if (ps && ids.length) f.parked_state = ps; else delete f.parked_state; } // empty: on, home, parked… count as parked
-      for (const [k] of fields) { if (v[k] !== undefined && v[k] !== '' && v[k] !== null) f[k] = v[k]; }
+      const kind0 = f.kind;
+      for (const [k] of fields) { if (v[k] !== undefined && v[k] !== '' && v[k] !== null) f[k] = v[k]; else if (k === 'stems') delete f[k]; } // cleared: back to the default
       if (ty === 'plant' && (v.y === undefined || v.y === '' || v.y === null)) delete f.y; // cleared: back to sitting on the ground or a raised bed
       for (const k of ['plug', 'power']) if (fields.some(([n]) => n === k) && !v[k]) delete f[k]; // a cleared entity is gone
       const hx = rgb2hex(v.color); if (hx) f[ck] = hx;
       for (const [k, , d] of parts) { const c = rgb2hex(v['c_' + k]); if (c && (c !== d || typeof f[k] === 'string')) f[k] = c; } // the other parts' colours
       if (v.badge === false && (ids.length || ty === 'ac')) f.badge = false; else delete f.badge;
-      const relink = (ids.length > 0) !== (ents.length > 0);
+      const relink = (ids.length > 0) !== (ents.length > 0) || (ty === 'plant' && f.kind !== kind0); // a new kind of plant redraws the form (Stems for a palm)
       this._emit(typing);
       if (relink) this._render(); else { const svg = this.querySelector('.sh-plan'); if (svg) this._drawPlan(svg); this._colourCodes(slot, f, mainLabel); } // a picked colour shows its code
     }, { ...PIECE_LABELS, ...(GARDEN_LABELS[ty] || {}), parked_state: carState != null ? t('State that means parked (empty: on, home, parked…; the sensor reads “{0}” now)', carState) : 'State that means parked (empty: on, home, parked…)', entities: ty === 'car' ? 'Car sensor (shows the car while it is parked)' : ty === 'sprinkler' ? 'Valve or switch (sprays water while it is on)' : 'Linked entities (tap the piece in 3D to control them)', badge: 'Show a badge over it in 3D', ...(ty === 'nightstand' ? { facing: 'Drawers face', entities: 'Linked entities (a light makes its lamp glow)' } : {}), ...(ty === 'tv' ? { facing: 'Screen faces' } : {}), ...(ENT_LABEL[ty] ? { entities: ENT_LABEL[ty] } : {}), ...(ty === 'ac' ? { facing: 'Blows towards', style: 'Type', entities: 'Climate entity (empty: the room\'s own)' } : {}), ...(ty === 'charger' ? { entities: 'Linked entities (tap the phone in 3D to control them)' } : {}), ...(f.plug && !f.power ? { power: this._reg.powerOf(f.plug) ? t('Charger power sensor (empty: uses {0})', this._reg.name(this._reg.powerOf(f.plug))) : 'Charger power sensor (none found: the phone shows while the plug is on)' } : {}), color: mainLabel, ...Object.fromEntries(parts.map(([k, l]) => ['c_' + k, l])) }, true));
