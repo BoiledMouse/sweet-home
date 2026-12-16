@@ -7,6 +7,9 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+- 3D view: light colours are read as what they are, sRGB. A light's `rgb_color` was used as linear light, so colours came out washed out and too light (a mid blue looked pale lavender); they are converted now, and the room glow mixes them in linear light.
+- 3D view: a ceiling light's lamp, glow and floor pool follow its brightness (15 % at the lowest, full at 100 %) instead of showing every light that is on at full strength, and table lamps and strips dim the same way. All the TV backlight lights of a room are mixed for its TV glow, not only the first one.
+
 ### Changed
 
 ### Added

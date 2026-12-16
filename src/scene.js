@@ -1533,37 +1533,43 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
 
   sync() {
     const c = this.card; const T = this.T; this._lblSync = (this._lblSync || 0) + 1; // labels' sizes are measured again after a sync
+    // a light's rgb_color is sRGB (the colour you see); three.js works in linear light, so it is converted (read as linear, colours
+    // came out washed out and too light)
+    const srgb = rc => new T.Color().setRGB(rc[0] / 255, rc[1] / 255, rc[2] / 255, T.SRGBColorSpace);
+    // a light's level, 0 (off) … 1 (full), from its brightness: 15 % at the lowest, so a light dimmed right down looks dim
+    const lvlOf = id => { const st = c.s(id); if (st?.state !== 'on') return 0; const b = st.attributes.brightness; return b == null ? 1 : 0.15 + 0.85 * b / 255; };
     this.zbSet(this.mode === 'zigbee' ? c._zb3d?.() : null); // Zigbee mode: the devices and their links
     for (const id in this.rooms) {
       const R = this.rooms[id]; const r = R.r;
       R.motion = c.roomMotion(r) ? 1 : 0;
       { // the room's glow takes the colour of its ceiling / hanging lights that are on and report one (rgb_color), weighted by
-        // brightness; when none does (on / off or dimmable-only lights), it keeps the usual warm glow
+        // brightness and mixed in linear light; when none does (on / off or dimmable-only lights), it keeps the usual warm glow
         let w = 0, cr = 0, cg = 0, cb = 0;
         for (const l of r.lights || []) {
           if (!['center', 'pendant'].includes(r.lightFx?.[l] || 'center')) continue;
           const st = c.s(l), rc = st?.state === 'on' && st.attributes.rgb_color; if (!rc) continue;
-          const b = st.attributes.brightness, k = b != null ? Math.max(1, b) / 255 : 1; w += k; cr += k * rc[0]; cg += k * rc[1]; cb += k * rc[2];
+          const b = st.attributes.brightness, k = b != null ? Math.max(1, b) / 255 : 1, lc = srgb(rc); w += k; cr += k * lc.r; cg += k * lc.g; cb += k * lc.b;
         }
-        R.tkT = w ? 1 : 0; if (w) R.tintT.setRGB(cr / w / 255, cg / w / 255, cb / w / 255);
+        R.tkT = w ? 1 : 0; if (w) R.tintT.setRGB(cr / w, cg / w, cb / w);
       }
       if (r.lightFx) {
         const onOf = type => (r.lights || []).filter(l => (r.lightFx[l] || 'center') === type && c.v(l) === 'on');
-        const level = id => { const b = c.s(id)?.attributes.brightness; return b ? 0.35 + 0.65 * b / 255 : 1; };
-        const colOf = (id, dflt) => { const rc = c.s(id)?.attributes.rgb_color; return rc ? new T.Color(rc[0] / 255, rc[1] / 255, rc[2] / 255) : new T.Color(dflt); };
+        const level = id => lvlOf(id) || 1;
+        const colOf = (id, dflt) => { const rc = c.s(id)?.attributes.rgb_color; return rc?.length === 3 ? srgb(rc) : new T.Color(dflt); };
         const cen = onOf('center'), str = onOf('strip'), tv = onOf('tv'), spots = onOf('spots'), pend = onOf('pendant');
         R.spotT = spots.length ? level(spots[0]) : 0;
-        R.litT = cen.length ? 1 : 0;
+        R.litT = cen.length ? Math.max(...cen.map(lvlOf)) : 0; // the brightest ceiling light sets the room's glow
         R.stripT = str.length ? level(str[0]) : 0; if (str.length) R.stripCol.copy(colOf(str[0], 0xffb86b));
-        R.tvT = tv.length ? level(tv[0]) : 0; if (tv.length) R.tvCol.copy(colOf(tv[0], 0x7dd3fc));
+        R.tvT = tv.length ? Math.max(...tv.map(level)) : 0;
+        if (tv.length) { let w = 0; const m = new T.Color(0, 0, 0); for (const id of tv) { const k = level(id); w += k; m.add(colOf(id, 0x7dd3fc).multiplyScalar(k)); } R.tvCol.copy(m.multiplyScalar(1 / w)); } // every TV light, mixed by level (was the first one only)
         R.anyLit = cen.length + str.length + tv.length + spots.length + pend.length > 0 ? 1 : 0;
         for (const S of R.pd || []) { S.T = c.v(S.id) === 'on' ? level(S.id) : 0; if (S.T) S.col.copy(colOf(S.id, 0xffc27a)); } // hanging lights
         for (const S of R.spotSets || []) S.T = c.v(S.id) === 'on' ? level(S.id) : 0; // each light's own spots / strip
         for (const S of R.strips || []) { S.T = c.v(S.id) === 'on' ? level(S.id) : 0; if (S.T) S.col.copy(colOf(S.id, 0xffb86b)); }
-      } else { R.litT = c.roomLit(r) ? 1 : 0; R.anyLit = R.litT; }
-      if (R.cl) { // each ceiling light lights its own lamp, in its own colour when it reports one
+      } else { R.litT = c.roomLit(r) ? Math.max(0.15, ...(r.lights || []).map(lvlOf)) : 0; R.anyLit = R.litT ? 1 : 0; }
+      if (R.cl) { // each ceiling light lights its own lamp at its own level, in its own colour when it reports one
         R.litT = 0;
-        for (const L of R.cl) { const st = c.s(L.id), rc = st?.state === 'on' && st.attributes.rgb_color; L.t = st?.state === 'on' ? 1 : 0; L.ckT = rc ? 1 : 0; if (rc) L.colT.setRGB(rc[0] / 255, rc[1] / 255, rc[2] / 255); }
+        for (const L of R.cl) { const st = c.s(L.id), rc = st?.state === 'on' && st.attributes.rgb_color; L.t = lvlOf(L.id); L.ckT = rc ? 1 : 0; if (rc) L.colT.copy(srgb(rc)); }
       }
       R.temp = r.temp ? c.n(r.temp) : null;
       const el = this.lbls[id]; const t = R.temp, h = r.hum ? c.n(r.hum) : null;
@@ -1618,8 +1624,8 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     // lamps glow in their light's colour and brightness, fans turn at their speed, device dots light up
     for (const L of this.lamps || []) {
       const st = c.s(L.entity), on = st?.state === 'on';
-      L.t = on ? (st.attributes.brightness ? 0.35 + 0.65 * st.attributes.brightness / 255 : 1) : 0;
-      const rc = st?.attributes.rgb_color; L.col.setRGB(...(rc ? rc.map(x => x / 255) : [1, 0.76, 0.48]));
+      L.t = on ? lvlOf(L.entity) : 0;
+      const rc = st?.attributes.rgb_color; if (rc?.length === 3) L.col.copy(srgb(rc)); else L.col.setRGB(1, 0.76, 0.48);
     }
     // blinds: how far down (0 open … 1 closed); robot vacuums: what they are doing
     // curtains: how far across (0.15 drawn back … 1 closed)
