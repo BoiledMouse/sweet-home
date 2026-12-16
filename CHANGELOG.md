@@ -9,9 +9,13 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Changed
 
-- 3D view: fading overlapping room labels is now an option, "Fade crowded room labels" (`label_fade`, Card editor → Look → 3D house), off by default so every label shows as before. A room's own "Label on the 3D view" switch (`label: false`) works as it did.
-
 ### Added
+
+## v0.6.83-beta.2 — 2026-12-16
+
+### Changed
+
+- 3D view: fading overlapping room labels is now an option, "Fade crowded room labels" (`label_fade`, Card editor → Look → 3D house), off by default so every label shows as before. A room's own "Label on the 3D view" switch (`label: false`) works as it did.
 
 ## v0.6.83-beta.1 — 2026-12-16
 
