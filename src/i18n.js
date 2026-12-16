@@ -539,6 +539,8 @@ const AR = {
   'Shrub': 'شجيرة',
   'Ornamental grass': 'عشب زينة',
   'Stems (more than 1: a clump, palms)': 'السيقان (أكثر من 1: كتلة، للنخيل)',
+  // open doors flash red (an option)
+  'Open doors flash red: a door whose sensor says it is open pulses red in 3D. Off: open doors are only shown open': 'الأبواب المفتوحة تومض بالأحمر: الباب الذي يقول حسّاسه إنه مفتوح ينبض بالأحمر في العرض ثلاثي الأبعاد. عند الإيقاف: تظهر الأبواب المفتوحة مفتوحة فقط',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -1077,6 +1079,8 @@ const FR = {
   'Shrub': 'Arbuste',
   'Ornamental grass': 'Graminée ornementale',
   'Stems (more than 1: a clump, palms)': 'Tiges (plus de 1 : une touffe, palmiers)',
+  // open doors flash red (an option)
+  'Open doors flash red: a door whose sensor says it is open pulses red in 3D. Off: open doors are only shown open': 'Portes ouvertes en rouge clignotant : une porte dont le capteur indique qu’elle est ouverte clignote en rouge en 3D. Désactivé : les portes ouvertes sont seulement montrées ouvertes',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';

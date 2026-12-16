@@ -1992,12 +1992,13 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       R.ring.material.opacity = showRing ? (1 - ph) * 0.8 : 0;
       R.ring.scale.setScalar(showRing ? 1 + ph * 2.5 : 1);
     }
+    const flash = this.card?._config?.door_flash !== false;
     for (const D of this.doors) {
-      const dd = Math.abs((D.openT || 0) - D.a); mv += dd; if (D.openT) anim = true;
+      const dd = Math.abs((D.openT || 0) - D.a); mv += dd; if (D.openT && flash) anim = true; // the pulse keeps drawing; with no pulse an open door that has settled needs no frames
       if (dd > 0.0005) this.renderer.shadowMap.needsUpdate = true; // a moving door changes its shadow
       D.a += ((D.openT || 0) - D.a) * Math.min(1, dt * 4);
       if (D.roll) D.roll.roll(D.a); else D.pivot.rotation.y = D.a * D.ang;
-      D.mat.emissiveIntensity = D.a * (0.4 + 0.3 * Math.sin(tt * 5));
+      D.mat.emissiveIntensity = flash ? D.a * (0.4 + 0.3 * Math.sin(tt * 5)) : 0; // an open door pulses red (`door_flash: false`: no pulse)
     }
     for (const A of this.acs) {
       mv += Math.abs(A.onT - A.on); if (A.on > 0.01) anim = true;

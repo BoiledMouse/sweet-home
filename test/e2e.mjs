@@ -723,6 +723,18 @@ try {
     });
     check('glass doors: a glass door swings; a sliding glass door slides its pane open (no swing) with its sensor', r.styles?.[0] === 'sliding' && r.styles[1] === 'glass' && r.slideRoll && r.slideAng === 0 && r.glassAng !== 0 && r.shut > -0.05 && r.open < -0.3 && r.rot === 0, JSON.stringify(r));
   }
+  { // door_flash: false: an open door is shown open without the red pulse (default: it pulses)
+    const r = await p.evaluate(async () => {
+      const D = card._three.doors.find(x => x.d.id); if (!D) return { none: true };
+      const h = window.hassObj, id = D.d.id, was = h.states[id]; h.states[id] = { ...(was || { entity_id: id, attributes: {} }), state: 'on' }; card.hass = { ...h, states: { ...h.states } };
+      let mx = 0; for (let i = 0; i < 20; i++) { await new Promise(res => setTimeout(res, 100)); mx = Math.max(mx, D.mat.emissiveIntensity); }
+      const c0 = card._config; card._config = { ...c0, door_flash: false };
+      let off = 0; await new Promise(res => setTimeout(res, 300)); for (let i = 0; i < 10; i++) { await new Promise(res => setTimeout(res, 100)); off = Math.max(off, D.mat.emissiveIntensity); }
+      card._config = c0; h.states[id] = was; card.hass = { ...h, states: { ...h.states } };
+      return { mx, off, open: D.a };
+    });
+    check('open doors pulse red by default; door_flash: false shows them open without the pulse', r.mx > 0.2 && r.off === 0 && r.open > 0.5, JSON.stringify(r));
+  }
   check('a room with a slanted corner and a curved wall: its outline, a door on the slanted wall', await p.evaluate(() => { const r = card._model.rooms.find(x => x.id === 'bedroom'); return r.poly.length > 8 && card._model.doors.some(d => d.axis === 'a') && card._three.doors.some(D => D.d.axis === 'a'); }));
   check('separate walls: half, glass and a bent garden wall', await p.evaluate(() => { const w = card._model.walls.filter(q => q[6]); return w.some(q => q[4] === 'half') && w.some(q => q[4] === 'glass') && w.filter(q => q[6].bent).length > 3; }));
   // security: gates and garage doors next to the locks (covers found on their own, the older relay gate kept)
@@ -1518,6 +1530,11 @@ try {
     editor.querySelector('.sh-startm [data-seg=view_phone] [data-v="auto"]').click(); await wait(20);
     const gone = !editor._config.my_view && !editor._config.default_view;
     return (off && on && gone) || JSON.stringify({ off, on, gone, c: editor._config.my_view });
+  }) === true);
+  check('Look: "Open doors flash red" is on by default; off writes door_flash: false, on removes it', await p.evaluate(() => {
+    const i = () => editor.querySelector('ha-form input[name=door_flash]'); if (!i()) return 'no field'; const def = i().checked;
+    i().checked = false; i().dispatchEvent(new Event('change')); const off = editor._config.door_flash;
+    i().checked = true; i().dispatchEvent(new Event('change')); return (def === true && off === false && !('door_flash' in editor._config)) || JSON.stringify({ def, off });
   }) === true);
   check('Look: the tip switch is "Hide the tip", off by default', await p.evaluate(() => { const i = editor.querySelector('ha-form input[name=hide_hint]'); return !!i && !i.checked && !editor.querySelector('ha-form input[name=hint]'); }));
   await p.evaluate(() => { const i = editor.querySelector('ha-form input[name=hide_hint]'); i.checked = true; i.dispatchEvent(new Event('change')); });

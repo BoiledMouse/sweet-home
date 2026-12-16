@@ -30,6 +30,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 - Garden pieces: `path` (a path, paving or patio in a surface: patio tiles, paving slabs, stone, gravel, bark, soil, decking or grass), `planter` (a raised bed: a timber border round a bed of bark, soil or gravel; plants and garden lights put in it sit on top), `bench`, `picnic` (a picnic table), `shed` and `bbq`. An outdoor room's Furniture step in the card editor lists them first, with a tip and a Fences & trellis button. The garden surfaces are room floors too, and a `plant` takes a `color` and a `y`.
 - Separate walls: a `trellis` kind (a square lattice between posts with a top rail, 1.8 m high, in its own `color`). The card editor's separate-wall tool lists the walls of the floor as buttons (kind and length), so a thin fence can be picked without hitting it on the plan.
 - Plant kinds: a `plant`'s `kind` can be `palm` (a fan palm; `stems` above 1 makes a clump), `banana`, `fern`, `shrub` or `grass` (ornamental grass), besides the potted plant (`pot`, the default). Each is built from a few merged meshes with leaf-shaped textures, so a plant costs two or three draw calls and casts leaf-shaped shadows. In the card editor: the plant's Kind of plant (and Stems for a palm).
+- 3D view: "Open doors flash red" can be turned off (`door_flash: false`, Card editor → Look → 3D house). An open door is then shown open without the red pulse, and the 3D view goes back to its idle frame rate once the door has swung open. On by default, as before.
 
 ## v0.6.83-beta.4 — 2026-12-16
 

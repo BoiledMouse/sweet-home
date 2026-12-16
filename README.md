@@ -285,6 +285,7 @@ Each 3D view uses the device's graphics. One or two on a dashboard is fine; it p
 | `hint` | `false` hides the "tap a room" tip shown on first use |
 | `fit_view` | `true`: the angled 3D view zooms so the floor shown fills the window, clear of its buttons, each floor framed on its own; the house is turned (and, in a tall window, seen more from above) so its long side runs along the window's long side, and the floor plan from above is turned the same way. Default off: the whole plan, north up, as before. Card editor: Look → 3D house |
 | `label_fade` | `true`: on a crowded plan, a room label that overlaps a more important one (the selected room, motion, lights on, a bigger room; outdoor rooms rank lower) fades back; hovering it brings it up. Default off: every label as it is. Card editor: Look → 3D house |
+| `door_flash` | `false`: an open door (its sensor says open) is shown open without pulsing red. Default `true`. Card editor: Look → 3D house → Open doors flash red |
 | `room_backdrop` | Phones: the 3D view behind an open room is dimmed and blurred, and a tap outside the room closes it (default). `false`: no blur, and a tap on another room switches to it. Card editor: Look |
 | `language` | Language of the card, such as `fr` or `ar` (default: your Home Assistant language). French and Arabic are translated, Arabic laid out right to left; other languages fall back to English. Card editor: Look & access → Language. |
 | `house` | The 3D model, described below |
