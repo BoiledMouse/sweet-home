@@ -210,32 +210,38 @@ try {
     await p.evaluate(async () => { const c = { ...card._config }; delete c.fit_view; card.setConfig(c); await new Promise(r => setTimeout(r, 1500)); });
     check('view fit: turned off again, the view goes back as before', await p.evaluate(() => !card._three.fitView && !card._three.baseT));
   }
-  { // a 3D angle saved for this kind of device: the 3D view opens there (this device's own first, then the config's); forgotten: automatic again
+  { // My view: in edit mode the 📷 button opens the Start view sheet; Save what I see (this device by default) keeps the view,
+    // floor and 3D angle; the card opens like that; Back to automatic forgets it; the config's my_view for this kind of device
     const r = await p.evaluate(async () => {
-      const wait = ms => new Promise(res => setTimeout(res, ms)), t = () => card._three, near = (a, b) => Math.abs(a - b) < 0.02;
-      localStorage.removeItem(Object.keys(localStorage).find(k => k.endsWith(':angle')) || 'x');
-      t().view('reset'); await wait(300);
-      const auto = { theta: t().goal.theta, phi: t().goal.phi };
+      const wait = ms => new Promise(res => setTimeout(res, ms)), t = () => card._three, near = (a, b) => Math.abs(a - b) < 0.02, out = {};
+      for (const k of Object.keys(localStorage)) if (/:(myview|angle|view|floor)$/.test(k)) localStorage.removeItem(k);
+      const btn = () => card.shadowRoot.querySelector('[data-act="startview"]');
+      out.hidden = !!btn() && getComputedStyle(btn()).display === 'none';
+      card.editMode = true; await wait(50); out.shown = getComputedStyle(btn()).display !== 'none';
+      t().view('reset'); await wait(100); const lv = card._level;
       Object.assign(t().goal, { theta: 1.1, phi: 0.6, radius: t().goal.radius * 0.8 }); t().goal.target.set(1, 0, -0.5);
-      card._openInfo('startview'); await wait(100);
-      const sheet = card.shadowRoot.querySelector('#sheet');
-      const rows = [...sheet.querySelectorAll('[data-act="sv"]')].map(b => b.dataset.do);
-      sheet.querySelector('[data-do="angle:own"]').click(); await wait(300);
-      const saved = card._startAngle();
-      t().view('top'); await wait(100); t().view('reset'); await wait(100);
-      const back = { theta: t().goal.theta, phi: t().goal.phi, tx: t().goal.target.x };
-      card._closeSheet?.();
-      // the config's angle (all computers) is used when this device has none of its own
-      localStorage.removeItem(Object.keys(localStorage).find(k => k.endsWith(':angle')));
-      card.setConfig({ ...card._config, default_angle: { pc: { theta: -2, phi: 0.7, zoom: 1, x: 0, z: 0 } } }); await wait(1500);
-      t().view('reset'); await wait(100);
-      const cfg = { theta: t().goal.theta, phi: t().goal.phi };
-      const c = { ...card._config }; delete c.default_angle; card.setConfig(c); await wait(1500);
-      t().view('reset'); await wait(100);
-      const after = { theta: t().goal.theta, phi: t().goal.phi };
-      return { ok: rows.includes('angle:own') && rows.includes('view:3d') && near(saved?.theta, 1.1) && near(back.theta, 1.1) && near(back.phi, 0.6) && near(back.tx, 1) && near(cfg.theta, -2) && near(cfg.phi, 0.7) && near(after.theta, auto.theta) && near(after.phi, auto.phi), rows, saved, back, cfg, after, auto };
+      btn().click(); await wait(100);
+      const sh = card.shadowRoot.querySelector('#sheet');
+      out.sheet = card._info === 'startview' && sh.querySelector('.svseg .on')?.dataset.do === 'scope:device' && /3D/.test(sh.querySelector('.svshot span')?.textContent || '');
+      sh.querySelector('[data-do="save"]').click(); await wait(400);
+      const mv = card._myView();
+      out.saved = mv?.by === 'device' && mv.view === '3d' && near(mv.angle?.theta, 1.1) && near(mv.angle?.phi, 0.6) && !card._info;
+      t().view('top'); await wait(50); t().view('reset'); await wait(50);
+      out.back = near(t().goal.theta, 1.1) && near(t().goal.phi, 0.6) && near(t().goal.target.x, 1) && card._defView() === '3d' && card._level === lv;
+      // the floor plan saved: the card opens on it
+      t().view('top'); await wait(50); btn().click(); await wait(50); card.shadowRoot.querySelector('#sheet [data-do="save"]').click(); await wait(300);
+      out.top = card._defView() === 'top' && !card._myView().angle;
+      btn().click(); await wait(50); card.shadowRoot.querySelector('#sheet [data-do="auto"]').click(); await wait(300);
+      out.auto = !card._myView() && card._defView() === '3d';
+      // the config's My view for all computers
+      card.setConfig({ ...card._config, my_view: { pc: { view: '3d', angle: { theta: -2, phi: 0.7, zoom: 1, x: 0, z: 0 } } } }); await wait(1500);
+      t().view('reset'); await wait(50);
+      out.cfg = card._myView()?.by === 'all' && near(t().goal.theta, -2) && near(t().goal.phi, 0.7);
+      const c = { ...card._config }; delete c.my_view; card.setConfig(c); await wait(1500);
+      card.editMode = false; await wait(50); t().view('reset');
+      return out;
     });
-    check('start angle: saved on this device from the Start view sheet, the 3D view opens there; the config\'s angle per kind of device; forgotten: automatic again', r.ok, JSON.stringify(r));
+    check('My view: 📷 only in edit mode; Save what I see (this device first) keeps view, floor and angle and the card opens like that; Back to automatic; the config\'s my_view per kind of device', Object.values(r).every(Boolean), JSON.stringify(r));
   }
   check('stairs going up and down, with a stairwell', await p.evaluate(() => card._model.furniture.find(f => f.room === 'stairs' && f.type === 'stairs')?.mode === 'split' && !!card._model.rooms.find(r => r.id === 'stairs').floorRects));
   { // a flight climbing the other way (`reverse`): its first, lowest step is at the +x end, the arrow turns round
@@ -848,14 +854,13 @@ try {
       const ok = card._three === sc && card._three.vmode === 'top' && card._level === 1; return ok || JSON.stringify({ same: card._three === sc, sc: !!sc, vmode: card._three?.vmode, level: card._level, lv: card._model?.levels?.length });
     });
     check('Look → start view and floor for computers: shown right away (no 3D rebuild)', r === true, r); }
-  check('long press on a floor button: the default on this device, before the dashboard\'s; again: back to the dashboard\'s', await p.evaluate(async () => {
-    localStorage.clear(); const L = card._model?.levels || window.card && (await new Promise(r => r())) || null;
+  check('holding a floor button no longer sets a start floor (My view does)', await p.evaluate(async () => {
+    localStorage.clear();
     const press = async el => { el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, clientX: 5, clientY: 5, button: 0 })); await new Promise(r => setTimeout(r, 650)); el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, composed: true })); };
-    const btn = () => card.shadowRoot.querySelector('#lvls [data-level="0"]');
-    await press(btn()); const pinned = card._defFloor([{ level: 0 }, { level: 1 }]) === 0 && /default on this device/.test(card.shadowRoot.getElementById('toast').textContent);
-    await press(btn()); const cleared = card._defFloor([{ level: 0 }, { level: 1 }]) === 1;
+    const btn = card.shadowRoot.querySelector('#lvls [data-level="0"]'); await press(btn);
+    const none = !Object.keys(localStorage).some(k => /:(floor|myview)$/.test(k)) && !btn.dataset.lp;
     const c = JSON.parse(card._cfgJSON); delete c.default_view; delete c.default_floor; card.setConfig(c); await new Promise(r => setTimeout(r, 700));
-    return pinned && cleared;
+    return none;
   }));
   check('editor preview (Home Assistant makes a new card for each change): the new card takes over the same 3D view, no "Building your home"', await p.evaluate(async () => {
     const swap = cfg => { const old = window.card, el = new old.constructor(); el.preview = true; el.setConfig(cfg); el.hass = window.hassObj; const parent = old.parentNode; old.remove(); parent.appendChild(el); window.card = el; return el; };
@@ -1356,16 +1361,15 @@ try {
     v('phone', 'auto').click(); const s2 = fl('tablet'); s2.value = 'auto'; s2.dispatchEvent(new Event('change'));
     return ok && !editor._config.default_view && !editor._config.default_floor;
   }));
-  check('Look: Save 3D angle takes the preview\'s 3D angle for that kind of device (a message from the floor plan); ✕ forgets it', await p.evaluate(async () => {
-    const wait = ms => new Promise(r => setTimeout(r, ms)), sv = d => editor.querySelector(`.sh-startm [data-angsave=${d}]`), msg = () => editor.querySelector('.sh-startm .angmsg')?.textContent || '';
-    if (!sv('phone') || !sv('pc')) return 'no buttons';
-    card._three.view('top'); await wait(50); sv('phone').click();
-    const blocked = !editor._config.default_angle && /3D view/.test(msg());
-    card._three.view('reset'); await wait(50); Object.assign(card._three.goal, { theta: 0.9, phi: 0.7 }); card._three.goal.target.set(0.5, 0, 0);
-    sv('phone').click(); const A = editor._config.default_angle?.phone;
-    const saved = A && Math.abs(A.theta - 0.9) < 0.01 && Math.abs(A.phi - 0.7) < 0.01 && Math.abs(A.x - 0.5) < 0.01 && !editor._config.default_angle.pc;
-    const chip = editor.querySelector('.sh-startm [data-angclear=phone]'); chip?.click();
-    return (blocked && saved && !!chip && !editor._config.default_angle) || JSON.stringify({ blocked, A, chip: !!chip, after: editor._config.default_angle, msg: msg() });
+  check('Look: My view is the fourth choice, off until saved; once saved it is picked with what it keeps; another choice forgets it', await p.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)), mine = d => editor.querySelector(`.sh-startm [data-seg=view_${d}] [data-v="mine"]`);
+    if (!mine('phone')) return 'no My view';
+    const off = mine('phone').disabled;
+    editor.setConfig({ ...editor._config, my_view: { phone: { view: '3d', floor: 0, angle: { theta: 1, phi: 0.8, zoom: 1, x: 0, z: 0 } } } }); editor._step = 'look'; editor._render(); await wait(50);
+    const on = mine('phone')?.classList.contains('on') && /3D/.test(editor.querySelector('.sh-startm .mv')?.textContent || '');
+    editor.querySelector('.sh-startm [data-seg=view_phone] [data-v="auto"]').click(); await wait(20);
+    const gone = !editor._config.my_view && !editor._config.default_view;
+    return (off && on && gone) || JSON.stringify({ off, on, gone, c: editor._config.my_view });
   }) === true);
   check('Look: the tip switch is "Hide the tip", off by default', await p.evaluate(() => { const i = editor.querySelector('ha-form input[name=hide_hint]'); return !!i && !i.checked && !editor.querySelector('ha-form input[name=hint]'); }));
   await p.evaluate(() => { const i = editor.querySelector('ha-form input[name=hide_hint]'); i.checked = true; i.dispatchEvent(new Event('change')); });

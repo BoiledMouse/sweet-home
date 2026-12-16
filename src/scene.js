@@ -1466,13 +1466,13 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
   get fitView() { return this.card?._config?.fit_view === true; }
   // the option changed: the view goes back to its home, framed the new way
   refit() { this.defTheta = undefined; this.baseT = null; if (!this.sel) this.goal.target.set(0, 0, 0); this._resize(); }
-  // A 3D angle saved for this kind of device (long press on the 3D button; the card's _startAngle): { theta, phi, zoom, x, z },
+  // A 3D angle saved with My view (panels/startview.js; the card's _startAngle): { theta, phi, zoom, x, z },
   // zoom against the fitted framing at that angle, so it suits any window size and each floor
   _startA() { return this.card?._startAngle?.() || null; }
   _homeA(A) { const f = this._fit(A.theta, A.phi); return { radius: clamp((f ? f.radius : 27) * A.zoom, 3, SPAN * 4), target: new this.T.Vector3(A.x, 0, A.z) }; }
-  // the current 3D camera as a start angle to save (null from above or with a room open)
+  // the current 3D camera as a start angle to save (null from above)
   angleNow() {
-    if (this.vmode === 'top' || this.sel) return null;
+    if (this.vmode === 'top') return null;
     const g = this.goal, th = Math.atan2(Math.sin(g.theta), Math.cos(g.theta)), f = this._fit(th, g.phi), r3 = x => Math.round(x * 1000) / 1000;
     return { theta: r3(th), phi: r3(g.phi), zoom: r3(g.radius / (f ? f.radius : 27)), x: r3(g.target.x), z: r3(g.target.z) };
   }

@@ -211,7 +211,6 @@ export class SweetHomeCard extends HTMLElement {
   get hass() { return this._hass; }
 
   connectedCallback() {
-    (window.__sweetHomeCards ||= new Set()).add(this); // the card editor finds its preview here (Save 3D angle)
     this._syncEditing(); setTimeout(() => this._syncEditing(), 300); // the edit-mode wrappers can arrive just after
     this._kioskTries = 0; this._kiosk(); setTimeout(() => this._kiosk(), 300); // kiosk mode: Home Assistant's bars
     this._clockT = setInterval(() => this._tick(), 1000);
@@ -233,7 +232,6 @@ export class SweetHomeCard extends HTMLElement {
     else if (this._gaveAway && this._built) { this._gaveAway = false; this._rebuild(false); } // its 3D view was handed over and is gone: build it again
   }
   disconnectedCallback() {
-    window.__sweetHomeCards?.delete(this);
     this._kioskOff(); // another view or dashboard: Home Assistant's bars come back
     if (this._edH) window.removeEventListener('sweet-home-editor', this._edH);
     this._three?.hold?.(false);
@@ -370,8 +368,9 @@ export class SweetHomeCard extends HTMLElement {
             <div class="title"${this._config?.kiosk ? ' data-lp="kiosk"' : ''}>${ic('mdi:home-modern')}<div><b>${esc(MODEL.title)}</b><span>${this._config?.hint === false ? tr('Live 3D view') : tr('Live 3D view · tap a room')}</span></div></div>
             ${modeBar}
             <div class="tools">
-              <button class="ibtn" data-act="view" data-view="top" data-lp="view" title="${tr('Top view')} · ${tr('long press: start view and 3D angle')}">${ic('mdi:floor-plan')}</button>
-              <button class="ibtn" data-act="view" data-view="reset" data-lp="view" title="${tr('3D view')} · ${tr('long press: start view and 3D angle')}">${ic('mdi:rotate-3d-variant')}</button>
+              <button class="ibtn edit-only svbtn" data-act="startview" title="${tr('Start view')}" aria-label="${tr('Start view')}">${ic('mdi:camera-outline')}</button>
+              <button class="ibtn" data-act="view" data-view="top" title="${tr('Top view')}">${ic('mdi:floor-plan')}</button>
+              <button class="ibtn" data-act="view" data-view="reset" title="${tr('3D view')}">${ic('mdi:rotate-3d-variant')}</button>
               <button class="ibtn" data-act="spin" id="spinBtn" title="${tr('Auto-rotate')}">${ic('mdi:autorenew')}</button>
               ${this._hass?.user?.is_admin && !MODEL.gltf ? `<button class="ibtn edit-only ${this._arrange ? 'on' : ''}" data-act="arrange" id="arrBtn" title="${tr('Move furniture')}" aria-label="${tr('Move furniture')}">${ic('mdi:cursor-move')}</button>` : ''}
             </div>
@@ -535,7 +534,7 @@ export class SweetHomeCard extends HTMLElement {
       this._three = K.scene;
       // a new start view / floor picked in Look: shown right away
       const defs = JSON.stringify([this._config?.default_view, this._config?.default_floor]);
-      { const fit = JSON.stringify([this._config?.fit_view === true, this._config?.default_angle?.[devType()] ?? null]); if (this._three._fitWas != null && this._three._fitWas !== fit) this._three.refit(); this._three._fitWas = fit; } // Fill the window turned on / off, or a 3D angle saved / cleared: framed the new way at once
+      { const fit = this._startSig(); if (this._three._fitWas != null && this._three._fitWas !== fit) this._startReframe(); this._three._fitWas = fit; } // Fill the window turned on / off, or My view saved / forgotten: shown the new way at once: framed the new way at once
       if (this._defsJSON != null && defs !== this._defsJSON) { this._three.view(this._defView()); const L = MODEL.levels || [{ level: 0 }]; this._setLevel(this._focus ? ROOM[this._focus].level : this._defFloor(L)); if (ROOM[this._reselect]?.level !== this._level) this._reselect = null; }
       if (this._three._focusWas !== this._focus) { // Sweet Home 3D: another room picked (or none): frame it, on its floor
         this._three._focusWas = this._focus;
@@ -947,8 +946,6 @@ export class SweetHomeCard extends HTMLElement {
         this.haptic('medium');
         if (this._tap) { clearTimeout(this._tap.timer); this._tap = null; }
         if (el.dataset.lp === 'phone') this._openInfo('phone:' + el.dataset.id);
-        else if (el.dataset.lp === 'floor') this._pinDefault('floor', el.dataset.level);
-        else if (el.dataset.lp === 'view') this._openInfo('startview'); // the start view and 3D angle on this kind of device (panels/startview.js)
         else if (el.dataset.lp === 'kiosk') { if (this._kioskOn()) this._kioskPeek(); } // kiosk mode: the way back to Home Assistant's bars
         else this.more(el.dataset.id);
         lp = null;
@@ -988,7 +985,8 @@ export class SweetHomeCard extends HTMLElement {
       case 'dlog': this._doorLog(t.dataset.f, t.dataset.door); break;
       case 'mode': this._setMode(t.dataset.mode); break;
       case 'view': this._three?.view(t.dataset.view); break;
-      case 'sv': this._svAct(t); break; // the Start view sheet (panels/startview.js)
+      case 'startview': this._openStartView(); break; // edit mode: 📷 → the Start view sheet (panels/startview.js)
+      case 'sv': this._svAct(t); break; // …its choices
       case 'spin': { const on = this._three?.toggleSpin(); t.classList.toggle('on', !!on); break; }
       case 'room':
         // the click that follows a tap on the 3D canvas can land on the bubble that tap just made visible: ignore it
@@ -1206,25 +1204,17 @@ export class SweetHomeCard extends HTMLElement {
     const el = this.$?.('lvls'), L = MODEL?.levels || []; if (!el) return;
     if (L.length < 2 || this._focus) { el.innerHTML = ''; el.style.display = 'none'; return; } // one room: no floor buttons
     el.style.display = '';
-    el.innerHTML = [...L].reverse().map(l => `<button data-act="level" data-level="${l.level}" data-lp="floor" role="tab" aria-selected="${l.level === this._level}" class="${l.level === this._level ? 'on' : ''}" title="${esc(tr(l.name, l.level))}">${l.icon ? ic(l.icon) : ''}<span>${esc(l.name.startsWith('Floor ') ? tr('Floor {0}', l.level) : tr(l.name))}</span></button>`).join('');
+    el.innerHTML = [...L].reverse().map(l => `<button data-act="level" data-level="${l.level}" role="tab" aria-selected="${l.level === this._level}" class="${l.level === this._level ? 'on' : ''}" title="${esc(tr(l.name, l.level))}">${l.icon ? ic(l.icon) : ''}<span>${esc(l.name.startsWith('Floor ') ? tr('Floor {0}', l.level) : tr(l.name))}</span></button>`).join('');
   }
-  // where the 3D view starts: this device's own choice (long press), else Look → per device type, else automatic
-  // (3D on a PC, the floor plan on phones and tablets)
+  // where the 3D view starts: My view (saved with 📷 → Save what I see: this device's own, else its kind's; panels/startview.js),
+  // else Look → per device type, else automatic (3D on a PC, the floor plan on phones and tablets)
   _defView() {
-    const own = devGet('view'), cfg = this._config?.default_view?.[devType()];
-    return own === 'top' || own === '3d' ? own : cfg === 'top' || cfg === '3d' ? cfg : devType() === 'pc' ? '3d' : 'top';
+    const mv = this._myView(), cfg = this._config?.default_view?.[devType()];
+    return mv ? mv.view : cfg === 'top' || cfg === '3d' ? cfg : devType() === 'pc' ? '3d' : 'top';
   }
   _defFloor(L) {
-    const ok = v => v != null && v !== '' && L.some(l => l.level === Number(v)), own = devGet('floor'), cfg = this._config?.default_floor?.[devType()];
-    return ok(own) ? Number(own) : ok(cfg) ? Number(cfg) : L.some(l => l.level === 0) ? 0 : L[0].level;
-  }
-  // long press on a floor / view button: the default on this device (again on the same one: back to the dashboard's)
-  _pinDefault(kind, v) {
-    const cur = devGet(kind), same = cur === String(v);
-    devSet(kind, same ? null : v);
-    const name = kind === 'floor' ? (() => { const l = (MODEL.levels || []).find(x => String(x.level) === String(v)); return l ? (l.name.startsWith('Floor ') ? tr('Floor {0}', l.level) : tr(l.name)) : v; })() : tr(v === 'top' ? tr("Floor plan") : '3D view');
-    this._toast(same ? tr('Default cleared on this device') : tr('{0} is now the default on this device', name));
-    this.haptic('success');
+    const ok = v => v != null && v !== '' && L.some(l => l.level === Number(v)), mv = this._myView(), cfg = this._config?.default_floor?.[devType()];
+    return ok(mv?.floor) ? Number(mv.floor) : ok(cfg) ? Number(cfg) : L.some(l => l.level === 0) ? 0 : L[0].level;
   }
   _setLevel(l) {
     if (l === this._level) return;
