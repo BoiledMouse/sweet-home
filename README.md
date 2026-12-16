@@ -399,7 +399,7 @@ furniture:
 | `cylinder`, `ball` | `x z radius h y color` |
 | `tv` | `x z w h y facing entity`: the screen flickers while the player plays |
 | `charger` | `x z y plug power charging_w color phone_color`: a charging pad; the phone on it shows (and glows) only while it charges, as for `nightstand` |
-| `stairs` | `from to axis (x/z) mode (up/down/split) steps motion` |
+| `stairs` | `from to axis (x/z) reverse mode (up/down/split) steps motion`: a flight climbs along +x or +z (`axis`); `reverse: true` (or `from` past `to` along the climb) turns it round to climb toward -x or -z. In the card editor, Turn steps it round all four ways |
 | `lamp` | `x z h size color shade entity`: the shade glows in the light's colour and brightness |
 | `fan` | `x z y radius color blade entity`: a ceiling fan whose blades turn at the fan's speed |
 | `marker` | `x z y color entity`: a device with no furniture (a sensor, a plug): a dot that lights up while it is on |

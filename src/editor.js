@@ -136,14 +136,14 @@ const PIECE_FIELDS = {
   tv: [['w', num()], ['h', num()], ['y', num()], ['facing', sel(DIR_OPTS)]], lamp: [['h', num()], ['size', num(0, 0.1, 0.3, 3, '×')]],
   fan: [['radius', num()], ['y', num()]], marker: [['y', num()]], blinds: [['y', num()], ['h', num()]], curtain: [['side', sel([['both', 'Both sides'], ['start', 'One panel, from the start'], ['end', 'One panel, from the end']])], ['y', num()], ['h', num()], ['inset', num(0, 0.01, 0, 0.5)]],
   car: [['facing', sel(DIR_OPTS)], ['length', num()], ['width', num()]], vacuum: [['facing', sel(DIR_OPTS)]], tree: [['size', num(0, 0.1, 0.3, 4, '×')]], hedge: [['h', num()]], sprinkler: [['radius', num()]], cylinder: [['radius', num()], ['h', num()], ['y', num()]], ball: [['radius', num()], ['y', num()]],
-  stairs: [['axis', sel([['x', 'Along x'], ['z', 'Along z']])], ['mode', sel([['up', 'Up'], ['down', 'Down'], ['split', 'Split']])], ['steps', num(0, 1, 2, 30, '')]],
+  stairs: [['axis', sel([['x', 'Along x'], ['z', 'Along z']])], ['reverse', { boolean: {} }], ['mode', sel([['up', 'Up'], ['down', 'Down'], ['split', 'Split']])], ['steps', num(0, 1, 2, 30, '')]],
 };
 const ENTITY_FILTER = { ac: { domain: 'climate' }, sink: { domain: ['light', 'switch'] }, towel: { domain: ['switch', 'climate', 'input_boolean'] },
   washer: { domain: ['switch', 'sensor', 'binary_sensor', 'input_boolean'] }, shower: { domain: ['switch', 'sensor', 'binary_sensor', 'water_heater', 'input_boolean'] }, lamp: { domain: 'light' }, nightstand: { domain: ['light', 'switch', 'sensor', 'binary_sensor', 'media_player'] }, fan: { domain: 'fan' }, tv: { domain: 'media_player' }, blinds: { domain: 'cover' }, curtain: { domain: 'cover' }, vacuum: { domain: 'vacuum' },
   car: { domain: ['binary_sensor', 'device_tracker', 'person', 'sensor', 'input_boolean'] }, sprinkler: { domain: ['valve', 'switch', 'input_boolean'] } };
 const ENT_LABEL = { sink: 'Mirror light (the mirror glows while it is on)', washer: 'Plug, power sensor or status (the drum turns while it runs)',
   shower: 'Water heater, switch or humidity sensor (steam while it is on, or above 70 %)', towel: 'Switch (the rails glow warm while it is on)' };
-const PIECE_LABELS = { plug: 'Phone charger plug (the phone shows while it charges)', power: 'Charger power sensor (found from the plug when empty)', charging_w: 'Charging above', drawers: 'Drawers', lamp: 'Table lamp on top', trunk: 'Trunk colour', d: 'Depth', h: 'Height', y: 'Height above the floor', width: 'Width', length: 'Length', head: 'Head of the bed', back: 'Back side', arms: 'Arms', face: 'Faces', facing: 'Front faces', size: 'Size', radius: 'Radius', axis: 'Direction', mode: 'Mode', steps: 'Steps', side: 'Curtain panels', inset: 'Distance from the wall' };
+const PIECE_LABELS = { plug: 'Phone charger plug (the phone shows while it charges)', power: 'Charger power sensor (found from the plug when empty)', charging_w: 'Charging above', drawers: 'Drawers', lamp: 'Table lamp on top', trunk: 'Trunk colour', d: 'Depth', h: 'Height', y: 'Height above the floor', width: 'Width', length: 'Length', head: 'Head of the bed', back: 'Back side', arms: 'Arms', face: 'Faces', facing: 'Front faces', size: 'Size', radius: 'Radius', axis: 'Direction', mode: 'Mode', steps: 'Steps', side: 'Curtain panels', inset: 'Distance from the wall', reverse: 'Climbs the other way' };
 
 const clone = o => JSON.parse(JSON.stringify(o || {}));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -188,10 +188,15 @@ function footprint(f) {
 }
 const fpBox = fp => fp.rect || [fp.circle[0] - fp.circle[2], fp.circle[1] - fp.circle[2], fp.circle[0] + fp.circle[2], fp.circle[1] + fp.circle[2]];
 const inBox = ([x, z], [a, b, c, d], pad = 0) => x >= a - pad && x <= c + pad && z >= b - pad && z <= d + pad;
+// stairs written from their top end (`from` past `to` along the climb) climb the other way: before their ends are put in
+// order (resizing, turning), that becomes `reverse`, so the flight keeps its direction
+const stairsUp = f => f.type === 'stairs' && f.from && f.to && (f.from[(f.axis || 'x') === 'x' ? 0 : 1] > f.to[(f.axis || 'x') === 'x' ? 0 : 1]);
+function stairsInOrder(f) { if (!stairsUp(f)) return; if (f.reverse) delete f.reverse; else f.reverse = true; const a = f.from; f.from = f.to; f.to = a; }
 // resize a piece to the rectangle x1,z1 – x2,z2 (or, for round pieces, to the distance from its centre)
 function sizePiece(f, x1, z1, x2, z2) {
   const t = String(f.type || 'box'); const w = r2(Math.abs(x2 - x1)), d = r2(Math.abs(z2 - z1)), cx = r2((x1 + x2) / 2), cz = r2((z1 + z2) / 2);
   if (w < 0.1 || d < 0.1) return;
+  stairsInOrder(f);
   if (['blinds', 'curtain'].includes(t) && f.from && f.to) { // a blind or curtain stays a line: only its length changes
     if (Math.abs(f.to[0] - f.from[0]) >= Math.abs(f.to[1] - f.from[1])) { f.from = [r2(Math.min(x1, x2)), f.from[1]]; f.to = [r2(Math.max(x1, x2)), f.from[1]]; }
     else { f.from = [f.from[0], r2(Math.min(z1, z2))]; f.to = [f.from[0], r2(Math.max(z1, z2))]; }
@@ -213,7 +218,10 @@ function turnPiece(f) {
   const t = String(f.type || 'box').toLowerCase(); if (ROUND.includes(t)) return false;
   const next = (v, d = 'n') => DIRS[(DIRS.indexOf(v || d) + 1) % 4];
   for (const k of ['head', 'back', 'face', 'facing']) if (k in f || (k === 'head' && t === 'bed') || (k === 'back' && t === 'sofa') || (k === 'face' && t === 'chair') || (k === 'facing' && ['tv', 'car', 'vacuum', 'nightstand', 'ac', ...FRONTED].includes(t))) f[k] = next(f[k], t === 'vacuum' ? 's' : 'n');
-  if (t === 'stairs') f.axis = (f.axis || 'x') === 'x' ? 'z' : 'x'; // the flight climbs the other way too
+  if (t === 'stairs') { // the flight turns with it: climbing east → south → west → north
+    stairsInOrder(f); const ax = f.axis || 'x'; f.axis = ax === 'x' ? 'z' : 'x';
+    if (ax === 'z') { if (f.reverse) delete f.reverse; else f.reverse = true; }
+  }
   if (f.from && f.to) {
     const [a, b, c, d] = footprint(f).rect, cx = (a + c) / 2, cz = (b + d) / 2, hw = (c - a) / 2, hd = (d - b) / 2;
     f.from = [r2(cx - hd), r2(cz - hw)]; f.to = [r2(cx + hd), r2(cz + hw)];
@@ -849,6 +857,8 @@ class SweetHomeCardEditor extends HTMLElement {
       else h += `<rect x="${X(fp.rect[0])}" y="${Z(fp.rect[1])}" width="${(fp.rect[2] - fp.rect[0]) * S}" height="${(fp.rect[3] - fp.rect[1]) * S}" rx="3" ${st}/>`;
       if (f.type === 'stairs' && fp.rect) { // the steps
         const [a, b2, c, d] = fp.rect, n = Math.max(2, Math.min(30, N(f.steps, 10))), ax = (f.axis || 'x') === 'x';
+        const rev = (f.reverse === true) !== !!stairsUp(f), [tx, tz] = ax ? [rev ? a : c, (b2 + d) / 2] : [(a + c) / 2, rev ? b2 : d]; // a tick on the end the flight climbs to
+        if (fur) h += `<circle cx="${X(tx)}" cy="${Z(tz)}" r="4" fill="var(--primary-text-color)" fill-opacity=".7" pointer-events="none"/>`;
         for (let j = 1; j < n; j++) { const t = j / n; h += ax ? `<line x1="${X(a + (c - a) * t)}" y1="${Z(b2)}" x2="${X(a + (c - a) * t)}" y2="${Z(d)}" stroke="var(--primary-text-color)" stroke-opacity=".45" pointer-events="none"/>` : `<line x1="${X(a)}" y1="${Z(b2 + (d - b2) * t)}" x2="${X(c)}" y2="${Z(b2 + (d - b2) * t)}" stroke="var(--primary-text-color)" stroke-opacity=".45" pointer-events="none"/>`; }
       }
       if (fur) {

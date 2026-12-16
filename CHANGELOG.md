@@ -19,6 +19,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 - Garden light kinds for `light_fx`: `pedestal` (a short post with a glowing head), `wall` (a wall lantern) and `uplight` (a light set in the ground with a soft beam going up). They are placed like ceiling lights (`light_place`, or a free place of their own, even a single one), and are in the card editor's light type list. A lawn or paving lit by coloured lights keeps its own colour; the lights' pools colour it.
 - 3D view: ceiling lights glow in their real colour. A ceiling light that reports a colour (`rgb_color`) tints its lamp and glow in it, the room's floor takes the colour of its ceiling and hanging lights (mixed by brightness), and each placed ceiling light casts a soft pool of its colour on the floor. Lights with no colour keep the usual warm glow.
+- Stairs can climb the other way: `reverse: true` (or `from` past `to` along the climb) turns a flight round, its steps, arrow and motion dots included. In the card editor, Turn now steps stairs round all four ways (it only swapped x and z before), there is a "Climbs the other way" switch, and the plan shows a dot at the end the flight climbs to.
 
 ## v0.6.82 — 2026-12-15
 

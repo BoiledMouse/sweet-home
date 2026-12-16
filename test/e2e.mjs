@@ -193,6 +193,21 @@ try {
     check('garden lights: a pedestal and an uplight at their places (low, not at the ceiling), the uplight\'s beam lit while it is on', r.n === 2 && r.pedY > 0.5 && r.pedY < 0.8 && r.upY < 0.2 && r.beam && r.beamOn > 0.2 && r.ownLamp === false, JSON.stringify(r));
   }
   check('stairs going up and down, with a stairwell', await p.evaluate(() => card._model.furniture.find(f => f.room === 'stairs' && f.type === 'stairs')?.mode === 'split' && !!card._model.rooms.find(r => r.id === 'stairs').floorRects));
+  { // a flight climbing the other way (`reverse`): its first, lowest step is at the +x end, the arrow turns round
+    const r = await p.evaluate(() => {
+      const T3 = card._three, g = T3._at(), out = {};
+      for (const reverse of [false, true]) {
+        const n0 = g.children.length, p0 = T3.pick.length;
+        T3._stairs({ x0: 0, z0: 0, x1: 2, z1: 1, axis: 'x', mode: 'up', steps: 4, motion: [], reverse });
+        const added = g.children.slice(n0), steps = added.filter(m => m.geometry?.type === 'BoxGeometry' && Math.abs(m.geometry.parameters.width - 0.5) < 1e-6).sort((a, b) => a.position.y - b.position.y);
+        const arrow = added.find(m => m.geometry?.type === 'ShapeGeometry');
+        out[reverse] = { first: steps[0].position.x, last: steps[steps.length - 1].position.x, arrow: arrow.rotation.z };
+        added.forEach(m => g.remove(m)); T3.pick.length = p0;
+      }
+      return out;
+    });
+    check('stairs with reverse: true climb the other way (first step at the other end, the arrow turned round)', r.false.first < r.false.last && r.true.first > r.true.last && Math.abs(Math.abs(r.true.arrow - r.false.arrow) - Math.PI) < 1e-6, JSON.stringify(r));
+  }
   check('a name given in the card replaces the entity name everywhere on the dashboard', await p.evaluate(() => card._hass.states['sensor.living_room_temperature'].attributes.friendly_name === 'Lounge Temp' && window.hassObj.states['sensor.living_room_temperature'].attributes.friendly_name !== 'Lounge Temp'));
   await p.evaluate(() => card._setTab('energy')); await p.waitForTimeout(300);
   { const r = await p.evaluate(() => {
@@ -1806,6 +1821,14 @@ try {
   }).then(o => { const ok = o[0].includes('"facing":"w"') && o[1].includes('"w":0.5') && o[2].includes('"axis":"z"') && o[2].includes('"w":1') && o[2].includes('"d":2') && o[3].includes('"w":0.8') && o[3].includes('"d":1.2') && o[4] === 'no turn'; if (!ok) console.log('      got', o); return ok; }));
   await p.waitForTimeout(1500);
   check('…the robot vacuum sits beside its dock on the side it faces', await p.evaluate(() => { const v = card._three.vacuums[0]; return !!v; }));
+  check('Turn: stairs climb east, south, west, north and back to east (reverse from the second turn); written from their top end, they turn the same way', await p.evaluate(() => {
+    const r = editor._config.house.rooms[0], seq = start => { r.furniture = [start]; editor._sel = 0; editor._mode = 'furniture'; editor._fsel = 0; const out = [];
+      for (let i = 0; i < 4; i++) { editor._render(); editor.querySelector('[data-turn]').click(); const f = editor._config.house.rooms[0].furniture[0]; out.push(f.axis + (f.reverse ? 'r' : '')); }
+      return out.join(','); };
+    const a = seq({ type: 'stairs', x: 3, z: 2, w: 2, d: 1, axis: 'x' }), b = seq({ type: 'stairs', from: [4, 2], to: [2, 1], axis: 'x' });
+    if (a !== 'z,xr,zr,x' || b !== 'zr,x,z,xr') console.log('      got', a, b);
+    return a === 'z,xr,zr,x' && b === 'zr,x,z,xr';
+  }));
   await p.evaluate(() => { editor._mode = 'shape'; editor._fsel = null; editor._render(); });
   // resizing a turned sofa: only the side dragged changes, the other keeps its exact size
   check('editor: a toilet put near the bottom wall turns to face into the room and sits flat against it', await p.evaluate(() => { const r = editor._config.house.rooms[0]; r.furniture = []; editor._addPiece(0, 'toilet', 3, 4.8); const f = r.furniture[0]; return f.facing === 'n' && Math.abs(f.z + f.d / 2 - (5 - 0.06)) < 0.011 && f.d === 0.65; }));

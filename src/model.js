@@ -918,6 +918,12 @@ export function buildModel(cfg = {}, hass) {
     if (o.to) { o.x1 = sx(o.to[0]); o.z1 = sz(o.to[1]); }
     // centre + size → extents for the extent-based pieces
     if (['sofa', 'block', 'stairs', 'counter'].includes(o.type) && o.x0 == null && o.x != null) { o.x0 = o.x - num(o.w, 1) / 2; o.x1 = o.x + num(o.w, 1) / 2; o.z0 = o.z - num(o.d, 1) / 2; o.z1 = o.z + num(o.d, 1) / 2; }
+    // stairs: `reverse: true` climbs toward -x / -z; `from` past `to` along the climb means the same (the extents are put in order)
+    if (o.type === 'stairs') {
+      const ax = (o.axis || 'x') === 'x'; o.reverse = o.reverse === true || o.reverse === 'true';
+      if (o.x0 != null && o.x1 != null && o.x1 < o.x0) { [o.x0, o.x1] = [o.x1, o.x0]; if (ax) o.reverse = !o.reverse; }
+      if (o.z0 != null && o.z1 != null && o.z1 < o.z0) { [o.z0, o.z1] = [o.z1, o.z0]; if (!ax) o.reverse = !o.reverse; }
+    }
     if (!o.room) { const px = o.x ?? ((o.x0 + o.x1) / 2), pz = o.z ?? ((o.z0 + o.z1) / 2); o.room = roomAt(px, pz, f.level != null ? lvOf(f.level) : null); }
     for (const k of ['color', 'cushion', 'pillow', 'top', 'leg', 'frame', 'duvet', 'headboard', 'seat', 'emissive', 'shade', 'handle', 'phone_color', 'rod']) if (o[k] != null) o[k] = toColor(o[k], undefined);
     o.entities = furnEntities(f);
