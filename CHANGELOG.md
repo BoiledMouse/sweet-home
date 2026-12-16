@@ -6,11 +6,17 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ## Unreleased
 
 ### Fixed
+
+### Changed
+
+### Added
+
+## v0.6.83-beta.9 — 2026-12-16
+
+### Fixed
 - Changing the walls setting in the card editor now redraws the 3D house straight away (no reload needed).
 - Media: the screen time Block button and the downloads Speed limit button only show when their switch is set (they showed with nothing set).
 - Card editor, Look → Start on: a My view saved for this computer only (📷 → Only this computer) now shows there as My view instead of Automatic; picking another choice forgets it.
-
-### Changed
 
 ### Added
 - Media card: your own buttons (Tabs & panels → Media → Buttons), each with its own name and icon. A switch turns on / off and lights up while on; a button is pressed; a script or scene runs.
