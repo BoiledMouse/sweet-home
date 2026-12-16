@@ -663,6 +663,24 @@ try {
     const { vx, vz, side } = D.d, a = D.ang, ox = vx * Math.cos(a) + vz * Math.sin(a), oz = -vx * Math.sin(a) + vz * Math.cos(a);
     return (ox * -vz + oz * vx) * side > 0.5; // the open leaf points to (-vz, vx) for side 1 (the plan's arc), the other way for -1
   }) && card._three.doors.length > 3));
+  { // glass doors: style glass swings a framed glass leaf; style sliding slides its far pane in front of the other one while open
+    const r = await p.evaluate(async () => {
+      const c = JSON.parse(JSON.stringify(card._config)), keep = JSON.stringify(card._config), H = c.house;
+      const i = H.doors.findIndex(d => d.entity && !d.gate && !d.garage), j = H.doors.findIndex((d, k) => k !== i && !d.gate && !d.garage); if (i < 0 || j < 0) return { none: true };
+      H.doors[i].style = 'sliding'; H.doors[j].style = 'glass'; const id = H.doors[i].entity;
+      const h = window.hassObj; h.states[id] = { ...(h.states[id] || { entity_id: id, attributes: {} }), state: 'off' }; card.hass = { ...h, states: { ...h.states } };
+      card.setConfig(c); await new Promise(res => setTimeout(res, 1200));
+      const S = card._three.doors.find(D => D.d.id === id), G = card._three.doors.find(D => D.d.style === 'glass');
+      const slider = () => { let x = 0; S.pivot.traverse(o => { if (o.isGroup && o !== S.pivot && o.parent?.parent === S.pivot) x = Math.min(x, o.position.x); }); return x; };
+      const out = { styles: [card._model.doors.find(d => d.id === id)?.style, G?.d.style], slideRoll: !!S?.roll, slideAng: S?.ang, glassAng: G?.ang, shut: slider() };
+      h.states[id] = { ...h.states[id], state: 'on' }; card.hass = { ...h, states: { ...h.states } }; await new Promise(res => setTimeout(res, 2500));
+      out.open = slider(); out.rot = S.pivot.rotation.y;
+      h.states[id] = { ...h.states[id], state: 'off' }; card.hass = { ...h, states: { ...h.states } };
+      card.setConfig(JSON.parse(keep)); await new Promise(res => setTimeout(res, 800));
+      return out;
+    });
+    check('glass doors: a glass door swings; a sliding glass door slides its pane open (no swing) with its sensor', r.styles?.[0] === 'sliding' && r.styles[1] === 'glass' && r.slideRoll && r.slideAng === 0 && r.glassAng !== 0 && r.shut > -0.05 && r.open < -0.3 && r.rot === 0, JSON.stringify(r));
+  }
   check('a room with a slanted corner and a curved wall: its outline, a door on the slanted wall', await p.evaluate(() => { const r = card._model.rooms.find(x => x.id === 'bedroom'); return r.poly.length > 8 && card._model.doors.some(d => d.axis === 'a') && card._three.doors.some(D => D.d.axis === 'a'); }));
   check('separate walls: half, glass and a bent garden wall', await p.evaluate(() => { const w = card._model.walls.filter(q => q[6]); return w.some(q => q[4] === 'half') && w.some(q => q[4] === 'glass') && w.filter(q => q[6].bent).length > 3; }));
   // security: gates and garage doors next to the locks (covers found on their own, the older relay gate kept)
@@ -1220,6 +1238,11 @@ try {
     await p.evaluate(had => { const H = editor._config.house; if (Array.isArray(H.windows) && H.windows.length > (had || 0)) H.windows.pop(); if (had === null) delete H.windows; editor._dsel = null; editor._emit(); editor._render(); }, had);
     check('a window\'s Bottom of the glass: 0.75 m by default; a new value is its 6th item (after the level); 0.75 drops it again', r.added && Number(r.def) === 0.75 && r.low === 0.2 && r.len === 6 && r.back <= 5, JSON.stringify(r));
   }
+  check('a door\'s Type: Sliding glass door writes style: sliding (no swing side then), Door removes it', await p.evaluate(() => {
+    const d = () => editor._config.house.doors.at(-1), set = v => { const i = editor.querySelector('ha-form select[name=style]'); if (!i) return false; i.value = v; i.dispatchEvent(new Event('change')); return true; };
+    if (!set('sliding')) return 'no Type field'; const sl = d().style, side = !!editor.querySelector('ha-form select[name=side]'), head = editor.querySelector('.sh-ditem b')?.textContent;
+    set('glass'); const gl = d().style; set(''); return (sl === 'sliding' && !side && /Sliding glass door/.test(head) && gl === 'glass' && !('style' in d())) || JSON.stringify({ sl, side, head, gl });
+  }) === true);
   await p.evaluate(() => { editor._dtool = 'gate'; editor._render(); });
   await drag([1.5, 1], [2.5, 1]);
   check('the Gate tool adds a gate, shown as a Gate with a height', await p.evaluate(() => { const d = editor._config.house.doors.at(-1);

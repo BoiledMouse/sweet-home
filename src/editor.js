@@ -881,9 +881,9 @@ class SweetHomeCardEditor extends HTMLElement {
     if (Array.isArray(H.windows)) H.windows.forEach((w, i) => { if (dOn('window', i) && this._onLv(w)) h += `<line x1="${X(w[0])}" y1="${Z(w[1])}" x2="${X(w[2])}" y2="${Z(w[3])}" stroke="#38bdf8" stroke-width="10" stroke-opacity=".5" stroke-linecap="round"/>`; });
     arr(H.doors).forEach((d, i) => {
       if (!d.from || !d.to || !this._onLv(d)) return; const on = dOn('door', i);
-      const dc = d.gate ? '#ca8a04' : d.garage ? '#94a3b8' : '#fb923c'; // a gate: amber; a garage door: grey
+      const dc = d.gate ? '#ca8a04' : d.garage ? '#94a3b8' : d.style ? '#38bdf8' : '#fb923c'; // a gate: amber; a garage door: grey; a glass door: light blue
       h += `<line x1="${X(d.from[0])}" y1="${Z(d.from[1])}" x2="${X(d.to[0])}" y2="${Z(d.to[1])}" stroke="${dc}" stroke-width="${on ? 9 : 6}" stroke-linecap="round" ${d.entity ? '' : 'stroke-dasharray="10 4"'}/>`;
-      if (d.garage) return; // a garage door rolls up: no swing to draw
+      if (d.garage || d.style === 'sliding') return; // a garage door rolls up, a sliding door slides: no swing to draw
       const L = Math.hypot(d.to[0] - d.from[0], d.to[1] - d.from[1]) * S, sw = (d.side ?? 1) > 0 ? 1 : 0;
       h += `<path d="M ${X(d.to[0])} ${Z(d.to[1])} A ${L} ${L} 0 0 ${sw} ${X(d.from[0]) + (Z(d.to[1]) - Z(d.from[1])) * (sw ? -1 : 1)} ${Z(d.from[1]) + (X(d.to[0]) - X(d.from[0])) * (sw ? 1 : -1)}" fill="none" stroke="${dc}" stroke-opacity=".5" stroke-dasharray="4 4" pointer-events="none"/>`;
     });
@@ -2133,7 +2133,7 @@ class SweetHomeCardEditor extends HTMLElement {
     box.querySelector('[data-autowin]')?.addEventListener('click', () => { delete H.windows; this._dsel = null; this._emit(); this._render(); });
     const it = this._dsel, slot = box.querySelector('.sh-ditem'); if (!it) return;
     const head = document.createElement('div'); head.className = 'sh-row';
-    head.innerHTML = `<b style="flex:1">${t(it.k === 'door' && H.doors[it.i]?.gate ? 'Gate' : it.k === 'door' && H.doors[it.i]?.garage ? 'Garage door' : { door: 'Door', window: 'Window', opening: 'Open passage', badge: 'Lock badge' }[it.k])}</b><button class="del" data-deld><ha-icon icon="mdi:delete-outline"></ha-icon>${t('Delete')}</button>`;
+    head.innerHTML = `<b style="flex:1">${t(it.k === 'door' && H.doors[it.i]?.gate ? 'Gate' : it.k === 'door' && H.doors[it.i]?.garage ? 'Garage door' : it.k === 'door' && H.doors[it.i]?.style === 'sliding' ? 'Sliding glass door' : it.k === 'door' && H.doors[it.i]?.style === 'glass' ? 'Glass door' : { door: 'Door', window: 'Window', opening: 'Open passage', badge: 'Lock badge' }[it.k])}</b><button class="del" data-deld><ha-icon icon="mdi:delete-outline"></ha-icon>${t('Delete')}</button>`;
     slot.appendChild(head);
     head.querySelector('[data-deld]').addEventListener('click', () => { this._delDoorItem(); this._emit(); this._render(); });
     if (it.k !== 'badge') slot.appendChild(this._widthRow(it));
@@ -2152,13 +2152,15 @@ class SweetHomeCardEditor extends HTMLElement {
       slot.appendChild(this._form([
         { name: 'entity', selector: { entity: { domain: d.gate || gd ? ['binary_sensor', 'cover'] : 'binary_sensor' } } },
         ...(d.gate ? [{ name: 'height', selector: { number: { min: 0.5, max: 3, step: 0.05, mode: 'box', unit_of_measurement: 'm' } } }] : []),
-        ...(gd ? [] : [{ name: 'side', selector: sel([['1', 'Swings one way'], ['-1', 'Swings the other way']].map(([v, n]) => [v, t(n)])) }]),
+        ...(d.gate || gd ? [] : [{ name: 'style', selector: sel([['', 'Door'], ['glass', 'Glass door'], ['sliding', 'Sliding glass door']].map(([v, n]) => [v, t(n)])) }]),
+        ...(gd || d.style === 'sliding' ? [] : [{ name: 'side', selector: sel([['1', 'Swings one way'], ['-1', 'Swings the other way']].map(([v, n]) => [v, t(n)])) }]),
         { name: 'main', selector: { boolean: {} } },
-      ], { entity: d.entity || '', side: String(d.side ?? 1), main: !!d.main, ...(d.gate ? { height: d.height ?? 1.25 } : {}) }, v => {
+      ], { entity: d.entity || '', side: String(d.side ?? 1), main: !!d.main, ...(d.gate || gd ? {} : { style: d.style || '' }), ...(d.gate ? { height: d.height ?? 1.25 } : {}) }, v => {
+        if (!d.gate && !gd && v.style !== undefined) { const was = d.style || ''; if (v.style) d.style = v.style; else delete d.style; if (was !== (v.style || '')) { this._emit(); this._render(); return; } }
         if (v.entity) d.entity = v.entity; else delete d.entity;
         if (d.gate) { if (v.height != null && v.height !== '' && Number(v.height) !== 1.25) d.height = Number(v.height); else delete d.height; } if (v.side === '-1') d.side = -1; else delete d.side; if (v.main) d.main = true; else delete d.main;
         this._emit(); const svg = this.querySelector('.sh-plan'); if (svg) this._drawPlan(svg);
-      }, gd ? { entity: 'Sensor or cover (optional: the garage door rolls up in 3D while it is open)', main: 'Main entrance' } : d.gate ? { entity: 'Sensor or cover (optional: the gate opens in 3D while it is open)', height: 'Gate height', main: 'Main entrance' } : { entity: 'Contact sensor (optional: the door opens in 3D while it is open)', main: 'Main entrance' }));
+      }, gd ? { entity: 'Sensor or cover (optional: the garage door rolls up in 3D while it is open)', main: 'Main entrance' } : d.gate ? { entity: 'Sensor or cover (optional: the gate opens in 3D while it is open)', height: 'Gate height', main: 'Main entrance' } : { entity: 'Contact sensor (optional: the door opens in 3D while it is open)', style: 'Type', main: 'Main entrance' }));
     } else if (it.k === 'badge') {
       const b = H.lock_badges[it.i];
       slot.appendChild(this._form([{ name: 'lock', selector: { entity: { domain: 'lock' } } }, { name: 'name', selector: { text: {} } }, { name: 'label', selector: { boolean: {} } }],

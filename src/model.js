@@ -875,7 +875,10 @@ export function buildModel(cfg = {}, hass) {
     // gate: a gate leaf (rails and bars, about fence height) instead of a full-height door; garage: a roller door that
     // rolls up while it is open
     const garage = !d.gate && !!d.garage;
-    return { id: d.entity || d.id || null, x, z, axis, dir, w, vx, vz, side: d.side ?? 1, main: !!d.main, level, gate: !!d.gate, garage, gh: d.gate ? num(d.height, null) : null,
+    // `style: glass` (a glass door that swings) or `style: sliding` (a sliding glass door: two glass panes, the one
+    // at `to` slides in front of the one at `from` while it is open)
+    const style = d.gate || garage ? null : d.style === 'sliding' ? 'sliding' : d.style === 'glass' ? 'glass' : null;
+    return { id: d.entity || d.id || null, x, z, axis, dir, w, vx, vz, side: d.side ?? 1, main: !!d.main, level, gate: !!d.gate, garage, style, gh: d.gate ? num(d.height, null) : null,
       seg: [x, z, rnd4(x + vx * w), rnd4(z + vz * w)] };
   }).filter(Boolean);
 

@@ -489,6 +489,9 @@ const AR = {
   'Turn all off': 'إطفاء كل الأضواء',
   // a window's sill
   'Bottom of the glass, above the floor (0 = a floor-length window; usual 0.75 m)': 'أسفل الزجاج فوق الأرض (0 = نافذة حتى الأرض؛ عادةً 0.75 م)',
+  // glass and sliding glass doors
+  'Glass door': 'باب زجاجي',
+  'Sliding glass door': 'باب زجاجي منزلق',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -977,6 +980,9 @@ const FR = {
   'Turn all off': 'Éteindre toutes les lumières',
   // a window's sill
   'Bottom of the glass, above the floor (0 = a floor-length window; usual 0.75 m)': 'Bas de la vitre, au-dessus du sol (0 = une fenêtre jusqu’au sol ; habituellement 0,75 m)',
+  // glass and sliding glass doors
+  'Glass door': 'Porte vitrée',
+  'Sliding glass door': 'Baie vitrée coulissante',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';

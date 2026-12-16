@@ -540,6 +540,10 @@ test('fence and gate: a fence separate wall keeps its kind (and its height); a g
   assert.deepEqual(m.doors.map(d => [d.gate, d.gh]), [[true, 1.4], [false, null]]);
   assert.equal(m.walls.filter(w => w[4] === 'fence').length, 2, 'the gate cuts the fence in two');
 });
+test('doors: style glass or sliding; a gate or a garage door has no style', () => {
+  const m = buildModel({ house: { rooms: [{ name: 'A', rects: [[0, 0, 4, 4]] }, { name: 'B', rects: [[4, 0, 8, 4]] }], doors: [{ from: [4, 1], to: [4, 2], style: 'sliding' }, { from: [4, 2.5], to: [4, 3.5], style: 'glass' }, { from: [1, 4], to: [2, 4], gate: true, style: 'glass' }, { from: [5, 0], to: [6, 0], style: 'oak' }] } }, hass);
+  assert.deepEqual(m.doors.map(d => d.style), ['sliding', 'glass', null, null]);
+});
 test('garage: a building keeps its walls and gets a roller garage door; an open one has no walls or railing, only its gate', () => {
   const house = g => ({ house: { rooms: [{ name: 'A', rects: [[0, 0, 4, 4]] }, { name: 'Car', garage: g, rects: [[4, 0, 10, 6]] }], doors: [{ from: [5, 6], to: [9, 6], garage: true }] } });
   const b = buildModel(house('building'), hass), o = buildModel(house('open'), hass);

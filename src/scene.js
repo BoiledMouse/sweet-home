@@ -259,7 +259,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     for (const id of rooms) {
       const rs = this.rlReg[id], bb = box[id] = [Infinity, Infinity, -Infinity, -Infinity]; at[id] = k;
       for (const g of rs) {
-        const f = g.D ? clamp(g.D.a, 0, 1) : 1;
+        const f = g.D ? Math.max(clamp(g.D.a, 0, 1), g.D.d.style ? 0.85 : 0) : 1; // light shines through a glass door, shut or not
         if (f > 0) { bb[0] = Math.min(bb[0], g.clip[0]); bb[1] = Math.min(bb[1], g.clip[1]); bb[2] = Math.max(bb[2], g.clip[2]); bb[3] = Math.max(bb[3], g.clip[3]); }
         d.set([...g.clip, ...g.core, f, g.soft, 0, 0], k * 4); k += 3;
       }
@@ -1201,6 +1201,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
         const mat = new T.MeshStandardMaterial({ color: d.main ? 0x5b3a1e : 0x6b4423, roughness: 0.5, emissive: 0xff3355, emissiveIntensity: 0 });
         if (d.garage) { const g = this._garageLeaf(d); pivot.add(g.g); this.doors.push({ d, pivot, mat: g.mat, a: 0, ang: 0, roll: g }); continue; }
         if (d.gate) { pivot.add(this._gateLeaf(d, mat)); this.doors.push({ d, pivot, mat, a: 0, ang: -1.35 * d.side }); continue; }
+        if (d.style) { const g = this._glassLeaf(d); pivot.add(g.g); this.doors.push({ d, pivot, mat: g.mat, a: 0, ang: d.style === 'sliding' ? 0 : -1.35 * d.side, roll: g.roll ? g : null }); continue; }
         const dh = Math.max(0.5, WALL_H - 0.08), panel = new T.Mesh(new T.BoxGeometry(d.w - 0.04, dh, 0.06), mat); panel.castShadow = true;
         panel.position.set(d.w / 2, dh / 2, 0); pivot.add(panel);
         this.doors.push({ d, pivot, mat, a: 0, ang: -1.35 * d.side }); continue;
@@ -1213,6 +1214,10 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       if (d.gate) { // a gate: its leaf turned along x / z, swinging on the same hinge as a door
         const g = this._gateLeaf(d, mat); if (d.axis === 'z') g.rotation.y = -Math.PI / 2 * d.dir; else if (d.dir < 0) g.rotation.y = Math.PI;
         pivot.add(g); this._at().add(pivot); this.doors.push({ d, pivot, mat, a: 0, ang: -1.35 * d.side }); continue;
+      }
+      if (d.style) { // a glass door (swings) or a sliding glass door, turned along x / z like a gate
+        const g = this._glassLeaf(d); if (d.axis === 'z') g.g.rotation.y = -Math.PI / 2 * d.dir; else if (d.dir < 0) g.g.rotation.y = Math.PI;
+        pivot.add(g.g); this._at().add(pivot); this.doors.push({ d, pivot, mat: g.mat, a: 0, ang: d.style === 'sliding' ? 0 : -1.35 * d.side, roll: g.roll ? g : null }); continue;
       }
       const dh = Math.max(0.5, WALL_H - 0.08);
       const geo = d.axis === 'z' ? new T.BoxGeometry(0.06, dh, d.w - 0.04) : new T.BoxGeometry(d.w - 0.04, dh, 0.06);
@@ -1249,6 +1254,30 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     const n = Math.max(3, Math.round(ch / 0.12));
     for (let i = 1; i < n; i++) { const s = new T.Mesh(new T.BoxGeometry(w, 0.012, 0.062), slatMat); s.position.set(w / 2, -ch * i / n, 0); cur.add(s); }
     return { g, mat, roll: a => { cur.scale.y = Math.max(0.04, 1 - a * 0.96); } };
+  }
+
+  // a glass door from 0 along +x to its width. 'glass': one framed glass leaf (it swings like a door);
+  // 'sliding': an outer frame and two framed glass panes on two tracks, the pane at the far end sliding in front of the
+  // other one while it is open (`roll(a)`: 0 shut … 1 open)
+  _glassLeaf(d) {
+    const T = this.T, g = new T.Group(), w = d.w - 0.02, h = Math.max(0.5, WALL_H - 0.08);
+    const mat = new T.MeshStandardMaterial({ color: 0x3f4752, roughness: 0.4, metalness: 0.6, emissive: 0xff3355, emissiveIntensity: 0 });
+    const glass = new T.MeshPhysicalMaterial({ color: 0xcfeaff, transparent: true, opacity: 0.3, roughness: 0.04, metalness: 0.1, emissive: 0x60a5fa, emissiveIntensity: 0.06, depthWrite: false, side: T.DoubleSide });
+    const box = (par, mt, x, y, z, bw, bh, bd, cast = true) => { const m = new T.Mesh(new T.BoxGeometry(bw, bh, bd), mt); m.position.set(x, y, z); m.castShadow = cast && mt !== glass; par.add(m); return m; };
+    const pane = (par, x0, pw, z) => { // a framed pane from x0, pw wide
+      const f = 0.045; box(par, mat, x0 + pw / 2, f / 2 + 0.02, z, pw, f, 0.045); box(par, mat, x0 + pw / 2, h - f / 2, z, pw, f, 0.045);
+      box(par, mat, x0 + f / 2, h / 2, z, f, h, 0.045); box(par, mat, x0 + pw - f / 2, h / 2, z, f, h, 0.045);
+      box(par, glass, x0 + pw / 2, h / 2, z, pw - 2 * f, h - 2 * f, 0.012, false);
+    };
+    if (d.style !== 'sliding') { pane(g, 0.01, w, 0); return { g, mat }; }
+    // the outer frame: head, threshold and jambs, deep enough for both tracks
+    box(g, mat, w / 2 + 0.01, 0.01, 0, w + 0.02, 0.02, 0.13); box(g, mat, w / 2 + 0.01, h + 0.02, 0, w + 0.02, 0.04, 0.13);
+    box(g, mat, 0.01, h / 2, 0, 0.03, h, 0.13); box(g, mat, w + 0.01, h / 2, 0, 0.03, h, 0.13);
+    const half = w / 2 + 0.03; // the panes overlap a little in the middle
+    pane(g, 0.025, half - 0.015, -0.03); // fixed, at `from`, on the back track
+    const slide = new T.Group(); g.add(slide); pane(slide, w - half, half - 0.015, 0.03); // sliding, at `to`, on the front track
+    const run = w - half - 0.06;
+    return { g, mat, roll: a => { slide.position.x = -a * run; } };
   }
 
   // a gate's leaf, from its hinge (0) along +x to its width: a frame of two rails and two stiles, with bars between
