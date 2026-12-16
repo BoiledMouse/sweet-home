@@ -6,6 +6,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ## Unreleased
 
 ### Fixed
+- Windows: a floor-length window (bottom of the glass 0) has no dark frame bar along the floor; its glass meets the floor.
 - My view: the floor plan's own turn, zoom and centre are saved with it. A plan turned (or zoomed) from above and saved opened north up again.
 
 ### Changed
