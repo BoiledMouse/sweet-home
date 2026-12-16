@@ -3121,7 +3121,7 @@ try {
       await cfg({ cards: [{ title: 'My card', icon: 'mdi:star', card: mine }] }); const bx = R.getElementById('card1');
       out.heading = bx.classList.contains('titled') && bx.querySelector('.ch h3')?.textContent === 'My card' && bx.querySelector('.ch ha-icon')?.getAttribute('icon') === 'mdi:star' && bx.querySelector('test-own-card')?.textContent === 'Mine';
       { const o = getComputedStyle(bx.querySelector('test-own-card')), c = getComputedStyle(card), v = (s, k) => s.getPropertyValue(k).trim();
-        out.themed = v(o, '--primary-text-color') === v(c, '--tx') && v(o, '--success-color') === v(c, '--green') && v(o, '--ha-card-header-font-size') !== '' && v(o, '--sh-heading-icon-color') === v(c, '--teal'); }
+        out.themed = v(o, '--primary-text-color') === v(c, '--tx') && v(o, '--success-color') === v(c, '--green') && v(o, '--ha-card-header-font-size') !== '' && v(o, '--sh-heading-icon-color') === v(c, '--teal') && v(o, '--mdc-theme-surface') === v(c, '--sheet') && v(o, '--md-menu-container-color') === v(c, '--sheet'); }
       // on another tab: { tab, card } puts it in that tab's grid, placed by that tab's card_order; a one-card tab (Climate) gets a
       // column for it; a tab with nothing found but your own cards shows
       await cfg({ cards: [{ tab: 'media', card: mine }, { title: 'Here', card: mine }], card_order: { media: ['card1'] } });

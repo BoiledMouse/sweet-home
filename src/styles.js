@@ -268,7 +268,7 @@ main{scroll-margin-top:84px}
 /* your own cards (`cards`): Home Assistant's card sits in this card's box, its own background, border and shadow cleared, and
    Home Assistant's theme variables point at this card's, so it follows the theme and the light / dark look picked here */
 .card.own{padding:0;font-family:inherit;--ha-card-background:transparent;--card-background-color:transparent;--ha-card-border-width:0;--ha-card-border-color:transparent;--ha-card-box-shadow:none;--ha-card-backdrop-filter:none;--ha-card-border-radius:22px;
-  --primary-text-color:var(--tx);--secondary-text-color:var(--mu);--disabled-text-color:var(--mu);--text-primary-color:var(--hi);--divider-color:var(--line);--primary-background-color:transparent;--secondary-background-color:var(--panel2);
+  --primary-text-color:var(--tx);--secondary-text-color:var(--mu);--disabled-text-color:var(--mu);--text-primary-color:var(--hi);--divider-color:var(--line);--primary-background-color:transparent;--secondary-background-color:var(--panel2);--mdc-theme-surface:var(--sheet);--md-menu-container-color:var(--sheet);--md-sys-color-surface-container:var(--sheet);
   --primary-color:var(--teal);--accent-color:var(--teal);--mdc-theme-primary:var(--teal);--switch-checked-color:var(--teal);--state-icon-color:var(--mu);--paper-item-icon-color:var(--mu);
   --amber-color:var(--amber);--yellow-color:var(--amber);--red-color:var(--rose);--green-color:var(--green);--blue-color:var(--blue);--purple-color:var(--violet);--teal-color:var(--teal);--success-color:var(--green);--warning-color:var(--amber);--error-color:var(--rose);--info-color:var(--blue);
   --ha-card-header-color:var(--tx);--ha-card-header-font-size:15px;--ha-card-header-font-weight:600;
