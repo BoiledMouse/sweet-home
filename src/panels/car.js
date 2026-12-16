@@ -32,6 +32,16 @@ export class CarPanels {
   }
   // anything for the Climate & comfort popup: a climate entity, an A/C switch, heaters, seats
   _carHasClim() { const C = E.car; return !!(C.climate || C.ac || C.steering || C.freshAir || C.batteryHeat || C.defrost || C.defrostRear || Object.values(C.seats.heat).some(Boolean) || Object.values(C.seats.vent).some(Boolean)); }
+  // the entities Climate & comfort acts on
+  _carClimIds() {
+    const C = E.car, walk = v => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(walk) : v && typeof v === 'object' ? Object.values(v).flatMap(walk) : []);
+    return walk([C.climate, C.ac, C.steering, C.freshAir, C.batteryHeat, C.defrost, C.defrostRear, C.seats.heat, C.seats.vent]).filter(x => /^[a-z_]+\.[a-z0-9_]+$/.test(x));
+  }
+  // view only: Climate & comfort only holds controls, so a locked user gets the PIN before it opens (not after a tap in it)
+  _carClimOpen() {
+    const ids = this._carClimIds(), open = () => this._openInfo('carclim');
+    return this._mayAct('car', ids) ? open() : this._gate('car', open, ids);
+  }
   _carWhere() {
     const st = this.s(E.car.location); if (!st || BAD.includes(st.state)) return null;
     return st.state === 'home' ? tr('Home') : st.state === 'not_home' ? tr('Away') : tc(pretty(st.state));

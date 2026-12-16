@@ -1091,7 +1091,7 @@ export class SweetHomeCard extends HTMLElement {
       }
       case 'cal': this._cwAct(t, e); break; // the Calendar tab and its sheets: views, days, calendars, events (panels/calendar.js)
       case 'todo': this._todoAct(t, e); break; // the to-do lists: tick, add, clear
-      case 'info': this._openInfo(t.dataset.kind); { const sh = this.$('sheet')?.querySelector('.sheet'); if (sh && t.closest('.sheet')) sh.scrollTop = 0; } break;
+      case 'info': if (t.dataset.kind === 'carclim') { this._carClimOpen(); break; } this._openInfo(t.dataset.kind); { const sh = this.$('sheet')?.querySelector('.sheet'); if (sh && t.closest('.sheet')) sh.scrollTop = 0; } break;
       case 'jfplay': this._jfPlay(t.dataset.item, t.dataset.mk, t.dataset.title); break;
       case 'jfreconnect': this._jfReconnect?.(); break;
       case 'jfcancel': this._jfCancel = true; break;

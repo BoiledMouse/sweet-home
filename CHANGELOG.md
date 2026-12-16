@@ -7,6 +7,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+- View only: the car's Climate & comfort pop-up now asks for the PIN before it opens in a locked place, instead of opening and then asking at each control.
+
 ### Changed
 
 ### Added

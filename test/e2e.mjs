@@ -2811,6 +2811,16 @@ try {
       card._cfOpen(); await wait(100); out.newEventGated = !!R.querySelector('#sheet .keypad') && card._info !== 'caladd'; card._voCancel();
       const tdIn = R.querySelector('#todo [data-todof=text]');
       if (tdIn) { tap(tdIn); tdIn.focus(); await wait(100); out.todoGated = !!R.querySelector('#sheet .keypad'); card._voCancel(); }
+      // the car's Climate & comfort pop-up: the PIN before it opens in a locked place, opens at once elsewhere
+      if (card._carHasClim?.()) {
+        card.setConfig({ ...c0, view_only: 'non_admins', view_pin: '1234', view_lock_tabs: ['car'] }); await wait(1300); card.hass = { ...H, user: { id: 'u1', name: 'Kids', is_admin: false } }; await wait(200);
+        card._setTab('car'); await wait(300); const ac = R.querySelector('#vehicle [data-kind=carclim]');
+        if (ac) { tap(ac); ac.click(); await wait(450); out.carClimGated = !!R.querySelector('#sheet .keypad') && card._info !== 'carclim'; card._voCancel(); }
+        else out.carClimButton = false;
+        card.setConfig({ ...c0, view_only: 'non_admins', view_pin: '1234' }); await wait(1300); card.hass = { ...H, user: { id: 'u1', name: 'Kids', is_admin: false } }; await wait(200);
+        card._setTab('car'); await wait(300); const ac2 = R.querySelector('#vehicle [data-kind=carclim]');
+        if (ac2) { tap(ac2); ac2.click(); await wait(450); out.carClimOpens = card._info === 'carclim'; card._closeSheet(); }
+      }
       card.setConfig(c0); await wait(1300); card.hass = H;
       return Object.values(out).every(Boolean) || JSON.stringify(out);
     }); check('view only: locked tabs and cards open but need the PIN, locked / allowed devices, the 3D view, pop-ups keep their card, the rest works, selectors ask first', r === true, r); }
