@@ -1465,7 +1465,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
   }
 
   sync() {
-    const c = this.card; const T = this.T;
+    const c = this.card; const T = this.T; this._lblSync = (this._lblSync || 0) + 1; // labels' sizes are measured again after a sync
     this.zbSet(this.mode === 'zigbee' ? c._zb3d?.() : null); // Zigbee mode: the devices and their links
     for (const id in this.rooms) {
       const R = this.rooms[id]; const r = R.r;
@@ -1848,9 +1848,21 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     for (const id in this.rooms) {
       const R = this.rooms[id]; const el = this.lbls[id];
       v.set(R.cx, R.r.labelY ?? 1.75, R.cz).project(this.cam);
-      if (v.z > 1 || R.r.level !== this.level) { el.style.display = 'none'; continue; }
+      if (v.z > 1 || R.r.level !== this.level || (R.r.noLabel && this.sel !== id)) { el.style.display = 'none'; continue; } // `label: false`: only while selected
       el.style.display = '';
-      el.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H).toFixed(1)}px)`;
+      const lx = (v.x + 1) / 2 * W, ly = (1 - v.y) / 2 * H; el._x = lx; el._y = ly;
+      el.style.transform = `translate(-50%,-100%) translate(${lx.toFixed(1)}px,${ly.toFixed(1)}px)`;
+    }
+    { // a label that overlaps one with more to say (selected, motion, lit, a bigger room; outdoor ones rank lower) fades back;
+      // hovering it brings it up. Sizes are measured once per sync (reading them every frame would force layouts)
+      if (this._lblSz !== this._lblSync) { this._lblSz = this._lblSync; for (const id in this.lbls) { const el = this.lbls[id]; if (el.style.display !== 'none') { el._w = el.offsetWidth; el._h = el.offsetHeight; } } }
+      const rank = id => { const el = this.lbls[id], R = this.rooms[id]; return (this.sel === id ? 1e6 : 0) + (el.classList.contains('mo') ? 1e4 : 0) + (el.classList.contains('lit') ? 1e3 : 0) + (R.r.outdoor ? -500 : 0) + Math.abs((R.box[2] - R.box[0]) * (R.box[3] - R.box[1])); };
+      const shown = Object.keys(this.lbls).filter(id => this.rooms[id] && this.lbls[id].style.display !== 'none' && this.lbls[id]._w).sort((a, b) => rank(b) - rank(a)), kept = [];
+      for (const id of shown) {
+        const el = this.lbls[id], bx = [el._x - el._w / 2, el._y - el._h - 6, el._x + el._w / 2, el._y];
+        const hit = kept.some(k => bx[0] < k[2] - 2 && bx[2] > k[0] + 2 && bx[1] < k[3] - 2 && bx[3] > k[1] + 2);
+        el.classList.toggle('dim', hit); if (!hit) kept.push(bx);
+      }
     }
     for (const N of this.zbNodes || []) { // Zigbee mode: the devices' dots
       v.set(N.x, N.y, N.z).project(this.cam);
