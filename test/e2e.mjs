@@ -2899,13 +2899,57 @@ try {
       return Object.values(out).every(Boolean) || JSON.stringify(out);
     }); check('card editor: Tabs & panels → System → Card order moves cards and resets; Look → Modes on the 3D view', r === true, r); }
   { const r = await p.evaluate(async () => {
+      // Tabs & panels → Home: At a glance switches off; Your own cards adds a card, edits it (as JSON outside Home Assistant's
+      // own card editor), moves and removes it, and its cards join the Home tab's Card order
+      const wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, C = () => editor._config;
+      editor._step = 'panels'; editor._render(); await wait(50);
+      const det = name => [...editor.querySelectorAll('details.sh-panel')].find(d => d.querySelector('summary b')?.textContent === name);
+      const g = det('At a glance').querySelector('summary ha-switch'); g.checked = false; g.dispatchEvent(new Event('change')); await wait(50);
+      out.glance = C().panels?.glance === false;
+      // Card order marks a card that doesn't show (and counts them in its summary); switching a panel on opens its tab in the preview
+      const row = id => editor.querySelector(`section.sh-tg[data-tab=home] details.sh-cobox [data-co-id="${id}"]`);
+      out.offMark = row('glance')?.classList.contains('off') && /Not shown/.test(row('glance').textContent) && /not shown/.test(editor.querySelector('section.sh-tg[data-tab=home] details.sh-cobox summary small').textContent);
+      const g2 = det('At a glance').querySelector('summary ha-switch'); g2.checked = true; g2.dispatchEvent(new Event('change')); await wait(50);
+      out.glanceBack = !C().panels || !('glance' in C().panels);
+      out.onMark = !row('glance').classList.contains('off') && !/Not shown/.test(row('glance').textContent) && window.__sweetHomeFocus?.tab === 'home';
+      const add = type => { const s = det('Your own cards').querySelector('select[name=type]'); s.value = type; s.dispatchEvent(new Event('change')); det('Your own cards').querySelector('[data-oc-add]').click(); };
+      add('tile'); await wait(50);
+      out.added = JSON.stringify(C().cards) === '[{"type":"tile"}]';
+      const ta = det('Your own cards').querySelector('textarea.sh-octa'); ta.value = '{"type":"tile","entity":"light.kitchen"}'; ta.dispatchEvent(new Event('change'));
+      out.edited = C().cards[0].entity === 'light.kitchen';
+      ta.value = '{"entity":'; ta.dispatchEvent(new Event('change')); out.badKept = ta.classList.contains('bad') && C().cards[0].entity === 'light.kitchen';
+      const hf = det('Your own cards').querySelector('input[name=title]'); hf.value = 'Lights'; hf.dispatchEvent(new Event('change'));
+      out.heading = C().cards[0].title === 'Lights' && C().cards[0].card?.entity === 'light.kitchen';
+      const ta2 = det('Your own cards').querySelector('textarea.sh-octa'); ta2.value = '{"type":"tile","entity":"light.hall"}'; ta2.dispatchEvent(new Event('change'));
+      out.keepsHeading = C().cards[0].title === 'Lights' && C().cards[0].card?.entity === 'light.hall';
+      const hf2 = det('Your own cards').querySelector('input[name=title]'); hf2.value = ''; hf2.dispatchEvent(new Event('change'));
+      out.unwrap = C().cards[0].type === 'tile' && !('card' in C().cards[0]);
+      add('markdown'); await wait(50);
+      det('Your own cards').querySelector('[data-oc-mv="1"][data-d="-1"]').click(); await wait(50);
+      out.moved = C().cards.map(c => c.type).join() === 'markdown,tile';
+      const co = editor.querySelector('section.sh-tg[data-tab=home] details.sh-cobox');
+      out.order = !!co && /markdown \(card 1\)/.test(co.textContent) && /tile \(card 2\)/.test(co.textContent);
+      det('Your own cards').querySelector('[data-oc-del="0"]').click(); await wait(50);
+      det('Your own cards').querySelector('[data-oc-del="0"]').click(); await wait(50);
+      out.removed = !('cards' in C());
+      // another tab's own list: a card added there goes on that tab ({ tab, card }); Shown on moves it (back to Home: a plain card)
+      const md = () => editor.querySelector('section.sh-tg[data-tab=media] details[data-own-tab=media]');
+      { const s = md().querySelector('select[name=type]'); s.value = 'tile'; s.dispatchEvent(new Event('change')); md().querySelector('[data-oc-add]').click(); await wait(50); }
+      out.tabAdd = JSON.stringify(C().cards) === '[{"tab":"media","card":{"type":"tile"}}]' && !!md().querySelector('[data-oc-del="0"]') && !det('Your own cards').querySelector('[data-oc-del]') && window.__sweetHomeFocus?.tab === 'media';
+      { const s = md().querySelector('select[name=tab]'); s.value = 'home'; s.dispatchEvent(new Event('change')); await wait(50); }
+      out.tabMove = JSON.stringify(C().cards) === '[{"type":"tile"}]' && !!det('Your own cards').querySelector('[data-oc-del="0"]') && !md().querySelector('[data-oc-del]');
+      det('Your own cards').querySelector('[data-oc-del="0"]').click(); await wait(50);
+      out.tabGone = !('cards' in C());
+      return Object.values(out).every(Boolean) || JSON.stringify(out);
+    }); check('card editor: Tabs & panels → Home: At a glance switches off (Card order marks it Not shown); Your own cards adds, edits, moves and removes cards, which join Card order; each tab has its own list', r === true, r); }
+  { const r = await p.evaluate(async () => {
       // Tabs & panels: one group per tab in the tab bar's order, ↑ / ↓ moves a tab, panels sit under their tab with a badge
       // of what was found; Look & access: sections that fold, a change in one keeps a change made in another, and a search
       const out = {}, wait = ms => new Promise(r => setTimeout(r, ms)), C = editor._config, t0 = C.tab_order, ti0 = C.title, hh0 = C.house?.wall_height;
       editor._step = 'panels'; editor._render(); await wait(50);
       const tabs = () => [...editor.querySelectorAll('section.sh-tg')].map(g => g.dataset.tab).join();
       out.groups = tabs() === 'home,calendar,security,climate,energy,car,water,media,system';
-      out.under = !!editor.querySelector('section.sh-tg[data-tab=media] .sh-tgb details.sh-panel') && [...editor.querySelectorAll('section.sh-tg[data-tab=system] .sh-tgb > details.sh-panel summary b')].map(b => b.textContent).join() === 'Needs Attention,Online / offline timeline,Zigbee,Home Lab,Devices';
+      out.under = !!editor.querySelector('section.sh-tg[data-tab=media] .sh-tgb details.sh-panel') && [...editor.querySelectorAll('section.sh-tg[data-tab=system] .sh-tgb > details.sh-panel summary b')].map(b => b.textContent).join() === 'Needs Attention,Online / offline timeline,Zigbee,Home Lab,Devices,Your own cards';
       out.badges = [...editor.querySelectorAll('section.sh-tg[data-tab=security] .sh-badge')].map(b => b.textContent).join() === 'Found';
       editor.querySelector('section.sh-tg[data-tab=calendar] [data-to][data-d="-1"]').click(); await wait(50);
       out.moved = JSON.stringify(editor._config.tab_order) === '["calendar","home","security","climate","energy","car","water","media","system"]' && tabs().startsWith('calendar,home');
@@ -3060,6 +3104,48 @@ try {
       card._closeSheet();
       return Object.values(out).every(Boolean) || JSON.stringify(out);
     }); check('view_modes picks the 3D view\'s modes (one: no buttons), card_order orders each tab\'s cards, the Zigbee sheet is wide on a desktop', r === true, r); }
+  { const r = await p.evaluate(async () => {
+      // your own cards (cards): any card in the Home tab's side column, given hass with the card and placed by card_order; a type
+      // that can't be made says so; panels.glance: false hides At a glance, panels.cards: false hides your own cards
+      const R = card.shadowRoot, wait = ms => new Promise(r => setTimeout(r, ms)), c0 = card._config, out = {};
+      if (!customElements.get('test-own-card')) customElements.define('test-own-card', class extends HTMLElement { setConfig(c) { this.textContent = c.text; } set hass(h) { this._h = h; } });
+      const cfg = async c => { card.setConfig({ ...c0, ...c }); await wait(1300); };
+      const mine = { type: 'custom:test-own-card', text: 'Mine' };
+      await cfg({ cards: [mine, { type: 'custom:not-a-card' }], card_order: { home: ['card1', 'glance'] } }); card._setTab('home'); await wait(200);
+      const el = R.querySelector('#card1 test-own-card');
+      out.shown = !!el && el.textContent === 'Mine' && el._h === card._hass && !!R.getElementById('card1').closest('aside.col');
+      out.order = R.getElementById('card1').style.order === '0' && R.getElementById('glance').style.order === '1';
+      out.top = R.getElementById('card1').getBoundingClientRect().top < R.getElementById('glance').getBoundingClientRect().top;
+      out.bad = /not-a-card/.test(R.getElementById('card2').textContent);
+      const h = window.hassObj; card.hass = { ...h, states: { ...h.states } }; out.follows = el._h === card._hass;
+      await cfg({ cards: [{ title: 'My card', icon: 'mdi:star', card: mine }] }); const bx = R.getElementById('card1');
+      out.heading = bx.classList.contains('titled') && bx.querySelector('.ch h3')?.textContent === 'My card' && bx.querySelector('.ch ha-icon')?.getAttribute('icon') === 'mdi:star' && bx.querySelector('test-own-card')?.textContent === 'Mine';
+      { const o = getComputedStyle(bx.querySelector('test-own-card')), c = getComputedStyle(card), v = (s, k) => s.getPropertyValue(k).trim();
+        out.themed = v(o, '--primary-text-color') === v(c, '--tx') && v(o, '--success-color') === v(c, '--green') && v(o, '--ha-card-header-font-size') !== '' && v(o, '--sh-heading-icon-color') === v(c, '--teal'); }
+      // on another tab: { tab, card } puts it in that tab's grid, placed by that tab's card_order; a one-card tab (Climate) gets a
+      // column for it; a tab with nothing found but your own cards shows
+      await cfg({ cards: [{ tab: 'media', card: mine }, { title: 'Here', card: mine }], card_order: { media: ['card1'] } });
+      { const b1 = R.getElementById('card1'); out.onTab = !!b1.closest('section.tab[data-tab="media"] .tgrid') && b1.style.order === '0' && !!b1.querySelector('test-own-card') && !!R.getElementById('card2').closest('aside.col'); }
+      await cfg({ cards: [{ tab: 'climate', card: mine }] });
+      out.climate = R.getElementById('card1').parentElement === R.getElementById('climate').parentElement && R.getElementById('card1').parentElement.classList.contains('ownstack');
+      await cfg({ cards: [], panels: { water: false, irrigation: false } }); const hidden = !card._tabOn('water');
+      await cfg({ cards: [{ tab: 'water', card: mine }], panels: { water: false, irrigation: false } }); out.onlyOwn = hidden && card._tabOn('water') && !!R.querySelector('section.tab[data-tab="water"] #card1 test-own-card');
+      await cfg({ cards: [mine], panels: { glance: false } }); out.glanceOff = R.getElementById('glance').style.display === 'none' && !!R.querySelector('#card1 test-own-card');
+      await cfg({ cards: [mine], panels: { cards: false } }); out.cardsOff = R.getElementById('card1').style.display === 'none';
+      await cfg({}); out.gone = !R.getElementById('card1') && R.getElementById('glance').style.display !== 'none';
+      // the card editor's preview in Home Assistant's popup while Tabs & panels is open: its 3D view folds away (the cards under
+      // it come into sight) and the tab the editor just changed opens; back on Rooms, the Home tab and the 3D view (the card on
+      // the dashboard behind the popup doesn't fold)
+      { const real = window.__sweetHomeEditor, dlg = document.createElement('test-dialog'), fake = document.createElement('div'); dlg.appendChild(fake); document.body.appendChild(dlg);
+        fake._step = 'panels'; window.__sweetHomeEditor = fake; window.__sweetHomeFocus = { tab: 'media', at: Date.now() };
+        const pv = document.createElement('sweet-home-card'); pv.setConfig({ ...c0, cards: [{ tab: 'media', card: mine }] }); dlg.appendChild(pv); pv.hass = card._hass._raw || card._hass; await wait(1500);
+        out.fold = pv.hasAttribute('fold3d') && getComputedStyle(pv.shadowRoot.getElementById('viewport')).display === 'none' && getComputedStyle(pv.shadowRoot.querySelector('.foldnote')).display !== 'none' && !card.hasAttribute('fold3d');
+        out.focusTab = pv._tab === 'media' && !window.__sweetHomeFocus;
+        fake._step = 'rooms'; window.dispatchEvent(new Event('sweet-home-editor')); await wait(100);
+        out.unfold = !pv.hasAttribute('fold3d') && pv._tab === 'home' && getComputedStyle(pv.shadowRoot.getElementById('viewport')).display !== 'none';
+        delete window.__sweetHomeEditor; dlg.remove(); window.__sweetHomeEditor = real; window.dispatchEvent(new Event('sweet-home-editor')); await wait(100); }
+      return Object.values(out).every(Boolean) || JSON.stringify(out);
+    }); check('your own cards: any card in the Home tab\'s side column or on another tab, with hass, placed by card_order; panels.glance / panels.cards: false hide them; the editor\'s preview folds its 3D view on Tabs & panels and opens the tab being changed', r === true, r); }
   { const r = await p.evaluate(async () => {
       // View only: a non-admin looks but only controls what is allowed; the PIN unlocks the rest until the card is left
       // alone for view_pin_seconds; the PIN pad closes by itself after view_pin_close_seconds without a key

@@ -26,6 +26,29 @@ export const tabLabels = v => (TAB_LABELS.includes(v) ? v : 'auto');
 export const tabBadge = v => (v === 'bottom' ? 'bottom' : 'top');
 // the cards that can be put in another order on each tab, in their usual order (config `card_order`; card editor:
 // Tabs & panels → each tab's Card order)
+// `cards`: your own cards (any Home Assistant card), as card1, card2 … (card_order places them among a tab's cards). Each sits
+// on the Home tab's side column, or on the tab its { tab, card } names
+export const OWN_TABS = ['home', 'calendar', 'security', 'climate', 'energy', 'car', 'water', 'media', 'system'];
+export const ownTab = c => (c && typeof c.card === 'object' && c.card && OWN_TABS.includes(c.tab) ? c.tab : 'home');
+export const ownCardIds = (cfg, tab) => (Array.isArray(cfg?.cards) ? cfg.cards : []).map((c, i) => [c, 'card' + (i + 1)]).filter(([c]) => !tab || ownTab(c) === tab).map(x => x[1]);
+export const tabCards = (tab, cfg) => [...(CARD_ORDER[tab] || []), ...ownCardIds(cfg, tab)];
+// which of the cards are hidden: switched off in the card editor, or nothing found for them in Home Assistant ({ card id: true }).
+// M is buildModel's result; x what only the card itself knows: the kiosk tile, the Energy tab (from HA's Energy settings),
+// and Zigbee's source (the card editor leaves out what it can't tell, so those cards don't show as hidden there)
+export const cardsOff = (cfg, M, x = {}) => {
+  const E = M.E, P = cfg?.panels || {}, offP = k => P[k] === false, carOff = k => P.car?.[k] === false, zb = v => !E.zigbee.on || x.zigbee === false || !E.zigbee.views.includes(v);
+  return {
+    security: offP('security') || !(E.alarm || E.locks.length || E.doors.length || E.entrances.length), cams: offP('security') || offP('cameras') || !E.cameras.length, climate: offP('climate') || !M.has.climate,
+    glance: offP('glance'), modes: offP('modes') || !(E.modes.length || x.kioskTile), calendar: offP('calendar') || !E.calendar.cal, agenda: offP('calendar') || !E.calendar.home || !(E.calendar.cal || E.calendar.todo), todo: offP('calendar') || !E.calendar.todo, tvlight: offP('tv_light') || !(E.tvLight.light || E.media.echoes.length), car: !(E.car.charging || E.car.power || E.car.battery) || P.car === false || carOff('charging_card'),
+    vehicle: !M.has.car || carOff('vehicle_card'),
+    cartrip: !M.has.car || carOff('trip_card') || !E.car.battery || !(E.car.charging || E.car.odometer), music: !E.music.players.length,
+    water: offP('water') || !(E.water.tank || E.water.pumps.length || E.water.entities.length), irrigation: offP('irrigation') || !(E.irrigation.valves.length || E.irrigation.every || E.irrigation.day || E.irrigation.tomorrow || E.irrigation.next), media: !E.media.tv || P.media === false,
+    mserver: !M.hasMS || P.media_server === false, lab: !E.lab.cpu || P.homelab === false, devices: offP('devices') || !E.devices.length,
+    energy: x.energy === false, ehist: x.energy === false, alerts: P.attention === false, devlog: offP('timeline'),
+    // Zigbee: switched off, no Zigbee2MQTT / ZHA devices, or the view not picked (panels.zigbee.views)
+    zigbee: zb('summary'), zblist: zb('list'), zbmap: zb('map'),
+  };
+};
 export const CARD_ORDER = { home: ['glance', 'agenda', 'modes'], calendar: ['calendar', 'todo'], security: ['security', 'cams'], energy: ['energy', 'ehist'], car: ['vehicle', 'car', 'cartrip'], water: ['water', 'irrigation'], media: ['media', 'music', 'mserver', 'tvlight'], system: ['alerts', 'devlog', 'zigbee', 'zblist', 'zbmap', 'lab', 'devices'] };
 export const slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'room';
 export const arr = v => (v == null ? [] : Array.isArray(v) ? v : [v]);

@@ -13,6 +13,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 - Room pop-ups: All on / All off is a button (with a light bulb icon) instead of a switch.
 
 ### Added
+- Your own cards (`cards`): any Home Assistant card, a custom one too, in the Home tab's side column or on any other tab (`tab:`), in this card's look and theme (Home Assistant's theme variables point at this card's), with an optional heading, placed with Card order (`card1`, `card2` …). Card editor: Tabs & panels → each tab → Your own cards, each card with Home Assistant's own card editor. At a glance can be switched off too (`panels.glance: false`).
+- Card editor: Card order marks the cards that don't show (switched off, or nothing found) as *Not shown*, and its summary lists only the ones that do. While Tabs & panels is open, the preview in Home Assistant's popup folds its 3D view away, so the cards under it come into sight, and it opens the tab whose cards you just changed.
 
 ## v0.6.83-beta.7 — 2026-12-16
 

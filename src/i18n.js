@@ -546,6 +546,34 @@ const AR = {
   'Stems (more than 1: a clump, palms)': 'السيقان (أكثر من 1: كتلة، للنخيل)',
   // open doors flash red (an option)
   'Open doors flash red: a door whose sensor says it is open pulses red in 3D. Off: open doors are only shown open': 'الأبواب المفتوحة تومض بالأحمر: الباب الذي يقول حسّاسه إنه مفتوح ينبض بالأحمر في العرض ثلاثي الأبعاد. عند الإيقاف: تظهر الأبواب المفتوحة مفتوحة فقط',
+  // your own cards (cards) and the At a glance switch
+  'Add this card': 'إضافة هذه البطاقة',
+  'Always shown: the 3D house.': 'تظهر دائمًا: المنزل ثلاثي الأبعاد.',
+  'Any Home Assistant card in the Home tab’s side column, a custom card too (Card order moves it)': 'أي بطاقة من Home Assistant في العمود الجانبي لتبويب المنزل، والبطاقات المخصصة أيضًا (ترتيب البطاقات ينقلها)',
+  'Card to add': 'البطاقة المراد إضافتها',
+  'Gauge': 'مقياس',
+  'History graph': 'رسم السجل',
+  'Markdown': 'Markdown',
+  'Pick a card and add it. It shows under the other cards in the side column of the Home tab, styled like them; Card order moves it.': 'اختر بطاقة وأضفها. تظهر تحت البطاقات الأخرى في العمود الجانبي لتبويب المنزل وبنفس مظهرها؛ ترتيب البطاقات ينقلها.',
+  'Remove': 'إزالة',
+  'This card can’t be shown: {0}': 'لا يمكن عرض هذه البطاقة: {0}',
+  'Tile': 'مربع',
+  'A card of tiles in the Home tab’s side column: alarm, locks, temperatures, power, cameras, TV (the header’s chips: Look & access → Header chips)': 'بطاقة مربعات في العمود الجانبي لتبويب المنزل: الإنذار والأقفال ودرجات الحرارة والطاقة والكاميرات والتلفاز (شارات الترويسة: المظهر والوصول ← شارات الترويسة)',
+  'To-do list': 'قائمة المهام',
+  'Weather forecast': 'توقعات الطقس',
+  'Your own cards': 'بطاقاتك الخاصة',
+  'card {0}': 'بطاقة {0}',
+  'Heading (in this card’s look; empty: none)': 'العنوان (بمظهر هذه البطاقة؛ فارغ: بلا عنوان)',
+  'Heading icon': 'أيقونة العنوان',
+  // your own cards on any tab
+  'Any Home Assistant card on this tab, a custom card too (Card order moves it)': 'أي بطاقة من Home Assistant في هذا التبويب، والبطاقات المخصصة أيضًا (ترتيب البطاقات ينقلها)',
+  'Pick a card and add it. It shows under the other cards on this tab, styled like them; Card order moves it.': 'اختر بطاقة وأضفها. تظهر تحت البطاقات الأخرى في هذا التبويب وبنفس مظهرها؛ ترتيب البطاقات ينقلها.',
+  'Shown on': 'تظهر في',
+  // Card order: cards that don't show
+  'Not shown': 'غير معروضة',
+  '{0} not shown': '{0} غير معروضة',
+  'Cards marked Not shown are switched off or have nothing found; they keep their place for when they show. A change shows in the preview at once, and on the dashboard once you save.': 'البطاقات المعلّمة بـ«غير معروضة» معطّلة أو لم يُعثر لها على شيء؛ وتحتفظ بمكانها لحين ظهورها. يظهر أي تغيير في المعاينة فورًا، وفي لوحة التحكم بعد الحفظ.',
+  'The 3D view is folded while Tabs & panels is open, so the cards show here': 'يُطوى العرض ثلاثي الأبعاد ما دامت «التبويبات واللوحات» مفتوحة، لتظهر البطاقات هنا',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -1091,6 +1119,34 @@ const FR = {
   'Stems (more than 1: a clump, palms)': 'Tiges (plus de 1 : une touffe, palmiers)',
   // open doors flash red (an option)
   'Open doors flash red: a door whose sensor says it is open pulses red in 3D. Off: open doors are only shown open': 'Portes ouvertes en rouge clignotant : une porte dont le capteur indique qu’elle est ouverte clignote en rouge en 3D. Désactivé : les portes ouvertes sont seulement montrées ouvertes',
+  // your own cards (cards) and the At a glance switch
+  'Add this card': 'Ajouter cette carte',
+  'Always shown: the 3D house.': 'Toujours affichée : la maison 3D.',
+  'Any Home Assistant card in the Home tab’s side column, a custom card too (Card order moves it)': 'N’importe quelle carte Home Assistant dans la colonne de l’onglet Maison, une carte personnalisée aussi (Ordre des cartes la déplace)',
+  'Card to add': 'Carte à ajouter',
+  'Gauge': 'Jauge',
+  'History graph': 'Graphique d’historique',
+  'Markdown': 'Markdown',
+  'Pick a card and add it. It shows under the other cards in the side column of the Home tab, styled like them; Card order moves it.': 'Choisissez une carte et ajoutez-la. Elle s’affiche sous les autres cartes, dans la colonne de l’onglet Maison, avec le même style ; Ordre des cartes la déplace.',
+  'Remove': 'Retirer',
+  'This card can’t be shown: {0}': 'Impossible d’afficher cette carte : {0}',
+  'Tile': 'Tuile',
+  'A card of tiles in the Home tab’s side column: alarm, locks, temperatures, power, cameras, TV (the header’s chips: Look & access → Header chips)': 'Une carte de tuiles dans la colonne latérale de l’onglet Maison : alarme, serrures, températures, puissance, caméras, TV (les pastilles d’en-tête : Apparence et accès → Pastilles d’en-tête)',
+  'To-do list': 'Liste de tâches',
+  'Weather forecast': 'Prévisions météo',
+  'Your own cards': 'Vos propres cartes',
+  'card {0}': 'carte {0}',
+  'Heading (in this card’s look; empty: none)': 'Titre (dans le style de cette carte ; vide : aucun)',
+  'Heading icon': 'Icône du titre',
+  // your own cards on any tab
+  'Any Home Assistant card on this tab, a custom card too (Card order moves it)': 'N’importe quelle carte Home Assistant sur cet onglet, une carte personnalisée aussi (l’ordre des cartes la déplace)',
+  'Pick a card and add it. It shows under the other cards on this tab, styled like them; Card order moves it.': 'Choisissez une carte et ajoutez-la. Elle s’affiche sous les autres cartes de cet onglet, dans le même style ; l’ordre des cartes la déplace.',
+  'Shown on': 'Affichée sur',
+  // Card order: cards that don't show
+  'Not shown': 'Masquée',
+  '{0} not shown': '{0} masquée(s)',
+  'Cards marked Not shown are switched off or have nothing found; they keep their place for when they show. A change shows in the preview at once, and on the dashboard once you save.': 'Les cartes marquées Masquée sont désactivées ou n’ont rien trouvé ; elles gardent leur place pour quand elles s’afficheront. Un changement apparaît tout de suite dans l’aperçu, et sur le tableau de bord une fois enregistré.',
+  'The 3D view is folded while Tabs & panels is open, so the cards show here': 'La vue 3D est repliée tant qu’Onglets et panneaux est ouvert, pour que les cartes s’affichent ici',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';

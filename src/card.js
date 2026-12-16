@@ -6,7 +6,7 @@
 import { THREE_LIB } from './three.js'; // the parts of three.js the scene uses
 import INTER from './fonts/inter-latin-wght-normal.woff2'; // Inter (SIL Open Font License 1.1, see src/fonts/OFL-Inter.txt)
 import MARCELLUS from './fonts/marcellus-latin-400-normal.woff2'; // Marcellus, the Frieren theme's titles and clock (SIL Open Font License 1.1, see src/fonts/OFL-Marcellus.txt)
-import { buildModel, cleanConfig, movePiece, tabLabels, tabBadge } from './model.js';
+import { buildModel, cleanConfig, movePiece, tabLabels, tabBadge, ownCardIds, tabCards, cardsOff } from './model.js';
 import { t as tr, setLang, isRTL } from './i18n.js';
 import { VERSION, setLiteGL, MODEL, E, ROOMS, ROOM, DOOR_INFO, FURN, useModel, RN_SECS, TAB_SECS, CARD_ORDER, tc, ago, agoShort, esc, ic, clamp, BAD, FAHR, tempRGB, rgb, morph, COLORS, COARSE, pumpTime, WHITES, PICK, pretty, devType, devGet, devSet, SHARED, dropShared, SMART, btnIcon, cleanLabel, domIcon, ALL_TABS, wxName, WEATHER_ICON, acIcon, HVAC_ICON, setFahr, setShared, setSmart, bidi, lightCss } from './core.js';
 import { HouseScene } from './scene.js';
@@ -97,7 +97,22 @@ export class SweetHomeCard extends HTMLElement {
   _syncHold() {
     const inDialog = el => { for (let n = el, i = 0; n && i < 80; i++) { if (/-dialog$|^dialog$|^hui-card-preview$/i.test(n.tagName || '')) return true; n = n.host || n.parentNode; } return false; };
     const ed = window.__sweetHomeEditor, held = !!(ed?.isConnected && this.isConnected && inDialog(ed) && !inDialog(this));
-    this._three?.hold?.(held);
+    // the editor's preview while Tabs & panels is open: the 3D view folds away, so the cards under it (the Home tab's side
+    // column, which sits below the 3D view in the popup's narrow preview) come into sight and a change to them shows
+    const fold = !!(!this._solo && ed?.isConnected && ed._step === 'panels' && this.isConnected && inDialog(ed) && inDialog(this));
+    const was = this.hasAttribute('fold3d'); this.toggleAttribute('fold3d', fold);
+    if (was && !fold && ed?.isConnected && ed._step === 'rooms' && this._built && this._tab !== 'home') this._setTab('home'); // back to the rooms: the 3D house
+    this._three?.hold?.(held || fold);
+    this._takeFocus();
+  }
+  // the card editor just changed a card on a tab (Tabs & panels): its preview opens that tab (after a build, or once the
+  // new preview is in the popup)
+  _takeFocus() {
+    const fc = window.__sweetHomeFocus;
+    if (!fc || !this._built || !this.hasAttribute('fold3d')) return;
+    if (Date.now() - fc.at > 5000) { window.__sweetHomeFocus = null; return; }
+    if (!this._tabOn(fc.tab)) return;
+    window.__sweetHomeFocus = null; this._tookFocus = Date.now(); if (fc.tab !== this._tab) this._setTab(fc.tab);
   }
   _syncEditing() {
     const e = this._isEditing(); if (e === this._editing) return;
@@ -152,7 +167,7 @@ export class SweetHomeCard extends HTMLElement {
   }
   // which tabs have at least one card to show
   _secOff(id) { const sec = this._sections?.find(x => x.el.id === id); return !sec || !!sec.off; }
-  _tabOn(k) { return k === 'home' || (TAB_SECS[k] || []).some(id => !this._secOff(id)); }
+  _tabOn(k) { return k === 'home' || (TAB_SECS[k] || []).some(id => !this._secOff(id)) || (!this._solo && this._config?.panels?.cards !== false && ownCardIds(this._config, k).length > 0); } // a tab with only your own cards shows too
   // in the order picked (`tab_order`: the tabs it names first, then the rest as usual). The Water tab is named after what
   // it holds: "Water & Garden" (both cards), "Water" (no irrigation) or "Garden" (irrigation only); the Calendar tab too:
   // "Calendar & To-do", "Calendar" or "To-do"
@@ -187,6 +202,7 @@ export class SweetHomeCard extends HTMLElement {
   set hass(h) {
     h = this._withNames(h?._raw || h);
     this._hass = h;
+    for (const el of this._own || []) el.hass = h; // your own cards (`cards`) follow every change, as on a dashboard
     // another user signed in on this device (a wall tablet): every panel again, for their view-only lock
     if (this._uidSet && h?.user?.id !== this._uid && this._sections?.length) for (const sec of this._sections) sec.force = true;
     this._uidSet = true; this._uid = h?.user?.id;
@@ -331,6 +347,35 @@ export class SweetHomeCard extends HTMLElement {
   more(entityId) { if (!entityId || entityId === 'null' || entityId === 'undefined' || !this._hass?.states?.[entityId]) return; if (this._moreGuard(entityId)) return; this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId }, bubbles: true, composed: true })); }
 
   /* ---------- build ---------- */
+  // `cards` (your own cards): each is a card config, or { title, icon, tab, card } for one under this card's own heading and / or on another tab; it is made by Home Assistant (loadCardHelpers().createCardElement), so any card, a custom one
+  // included, works as it does on a dashboard. It sits in its box in the Home tab's side column or on its tab (card1, card2 …; card_order
+  // moves it) and gets hass with this card. `panels.cards: false` hides them.
+  async _mountOwn() {
+    const list = Array.isArray(this._config?.cards) ? this._config.cards : [], gen = (this._ownGen = (this._ownGen || 0) + 1);
+    this._own = [];
+    const boxes = ownCardIds(this._config).map(id => this.$(id)).filter(Boolean);
+    if (!boxes.length) return;
+    if (this._config?.panels?.cards === false) { boxes.forEach(b => { b.style.display = 'none'; }); return; }
+    const helpers = await (this._helpers ||= window.loadCardHelpers ? window.loadCardHelpers() : Promise.resolve(null));
+    if (gen !== this._ownGen) return; // the config changed meanwhile: a newer call mounts them
+    list.forEach((item, i) => {
+      const box = this.$('card' + (i + 1)); if (!box) return;
+      // a card, or { title, icon, card }: the card under a heading drawn by this card (in its theme)
+      const wrap = item && typeof item.card === 'object' && item.card, cfg = wrap || item, title = wrap ? String(item.title || '') : '';
+      box.classList.toggle('titled', !!title);
+      const head = title ? `<div class="ch">${ic(item.icon || 'mdi:card-text-outline')}<h3>${esc(title)}</h3></div>` : '';
+      let el = null;
+      try {
+        if (helpers) el = helpers.createCardElement(cfg);
+        else { const tag = String(cfg?.type || '').replace(/^custom:/, ''); if (tag && customElements.get(tag)) { el = document.createElement(tag); el.setConfig(cfg); } } // no helpers (outside Home Assistant): custom cards only
+      } catch (e) { el = null; }
+      if (!el) { box.innerHTML = `${head}<div class="empty">${ic('mdi:alert-outline')} ${esc(tr('This card can’t be shown: {0}', String(cfg?.type || '?')))}</div>`; return; }
+      // a custom card whose code loads later is replaced by Home Assistant's own request (ll-rebuild)
+      el.addEventListener('ll-rebuild', ev => { ev.stopPropagation(); if (gen === this._ownGen) this._mountOwn(); });
+      if (this._hass) el.hass = this._hass;
+      box.innerHTML = head; box.appendChild(el); this._own.push(el);
+    });
+  }
   _build() {
     this._built = true;
     if (!document.getElementById('h3d-font')) { // Inter, bundled with the card: nothing is loaded from outside (works offline, no third party)
@@ -375,6 +420,7 @@ export class SweetHomeCard extends HTMLElement {
               ${this._hass?.user?.is_admin && !MODEL.gltf ? `<button class="ibtn edit-only ${this._arrange ? 'on' : ''}" data-act="arrange" id="arrBtn" title="${tr('Move furniture')}" aria-label="${tr('Move furniture')}">${ic('mdi:cursor-move')}</button>` : ''}
             </div>
           </div>
+          <div class="foldnote">${ic('mdi:arrow-collapse-vertical')}<span>${tr('The 3D view is folded while Tabs & panels is open, so the cards show here')}</span></div>
           <div class="viewport" id="viewport">
             <canvas id="cv"></canvas>
             <div class="labels" id="labels"></div>
@@ -390,6 +436,7 @@ export class SweetHomeCard extends HTMLElement {
           <div class="card" id="glance"></div>
           <div class="card" id="agenda"></div>
           <div class="card" id="modes"></div>
+          ${this._solo ? '' : ownCardIds(this._config).map(id => `<div class="card own" id="${id}"></div>`).join('')}
         </aside>
        </div>
       </section>
@@ -500,29 +547,27 @@ export class SweetHomeCard extends HTMLElement {
       { el: $('devices'), deps: all(E.devices.map(d => [d.bat, d.chg, d.trk, d.chgState]), E.persons), render: () => this._rDevices() },
       { el: $('irrigation'), deps: all(E.irrigation.valves.map(v => v[0]), E.irrigation.every, E.irrigation.day, E.irrigation.tomorrow, E.irrigation.next, E.irrigation.notify, E.irrigation.time, E.irrigation.durations), render: () => this._rIrrigation() },
     ];
-    const offP = k => this._config?.panels?.[k] === false; // a panel switched off in the card editor
-    const carOff = k => this._config?.panels?.car?.[k] === false; // a card of the Car tab switched off (its box's switch in the card editor)
-    const off = {
-      security: offP('security') || !(E.alarm || E.locks.length || E.doors.length || E.entrances.length), cams: offP('security') || offP('cameras') || !E.cameras.length, climate: offP('climate') || !MODEL.has.climate,
-      modes: offP('modes') || !(E.modes.length || this._kioskTile()), calendar: offP('calendar') || !E.calendar.cal, agenda: offP('calendar') || !E.calendar.home || !(E.calendar.cal || E.calendar.todo), todo: offP('calendar') || !E.calendar.todo, tvlight: offP('tv_light') || !(E.tvLight.light || E.media.echoes.length), car: !(E.car.charging || E.car.power || E.car.battery) || this._config?.panels?.car === false || carOff('charging_card'),
-      vehicle: !MODEL.has.car || carOff('vehicle_card'),
-      cartrip: !MODEL.has.car || carOff('trip_card') || !E.car.battery || !(E.car.charging || E.car.odometer), music: !E.music.players.length,
-      water: offP('water') || !(E.water.tank || E.water.pumps.length || E.water.entities.length), irrigation: offP('irrigation') || !(E.irrigation.valves.length || E.irrigation.every || E.irrigation.day || E.irrigation.tomorrow || E.irrigation.next), media: !E.media.tv || MODEL.E && this._config?.panels?.media === false,
-      mserver: !MODEL.hasMS || this._config?.panels?.media_server === false, lab: !E.lab.cpu || this._config?.panels?.homelab === false, devices: offP('devices') || !E.devices.length,
-      energy: !this._eOnSoon(), ehist: !this._eOnSoon(), alerts: this._config?.panels?.attention === false, devlog: offP('timeline'),
-      // Zigbee: switched off, no Zigbee2MQTT / ZHA devices, or the view not picked (panels.zigbee.views)
-      zigbee: !E.zigbee.on || !this._zb()?.source || !E.zigbee.views.includes('summary'), zblist: !E.zigbee.on || !this._zb()?.source || !E.zigbee.views.includes('list'),
-      zbmap: !E.zigbee.on || !this._zb()?.source || !E.zigbee.views.includes('map'),
-    };
+    const off = cardsOff(this._config, MODEL, { kioskTile: !!this._kioskTile(), energy: this._eOnSoon(), zigbee: !!this._zb()?.source });
     if (this._solo) for (const sec of this._sections) if (sec.el.id !== 'drawer') off[sec.el.id] = true; // Sweet Home 3D: the room pop-up only
     for (const sec of this._sections) if (off[sec.el.id]) { sec.off = true; sec.el.style.display = 'none'; }
     // the cards' order on each tab (card_order): the named ones first, in that order, then the rest as they were
-    for (const [tab, ids] of Object.entries(CARD_ORDER)) {
-      const o = Array.isArray(MODEL.cardOrder[tab]) ? MODEL.cardOrder[tab] : [];
+    // your own cards on another tab than Home: their boxes move into that tab's grid (the tab itself when it has none)
+    for (const tab of ALL_TABS.map(x => x[0])) {
+      if (tab === 'home') continue;
+      const sec = this.shadowRoot.querySelector(`section.tab[data-tab="${tab}"]`); if (!sec) continue;
+      const ids = ownCardIds(this._config, tab); if (!ids.length) continue;
+      let host = sec.querySelector(':scope > .tgrid, :scope > .calg, :scope > .ownstack');
+      if (!host) { host = document.createElement('div'); host.className = 'ownstack'; host.append(...sec.children); sec.appendChild(host); } // a one-card tab (Climate): a column, so Card order can place them
+      for (const id of ids) { const b = $(id); if (b) host.appendChild(b); }
+    }
+    for (const tab of ALL_TABS.map(x => x[0])) {
+      const ids = tabCards(tab, this._config), o = Array.isArray(MODEL.cardOrder[tab]) ? MODEL.cardOrder[tab] : [];
       ids.forEach((id, i) => { const el = $(id); if (el) el.style.order = o.length ? String(o.includes(id) ? o.indexOf(id) : o.length + i) : ''; });
     }
+    this._mountOwn();
     const kt = this._keepTab; this._keepTab = null;
     this._setTab(this._solo ? 'home' : kt && this._tabOn(kt) ? kt : MODEL.startTab && this._tabOn(MODEL.startTab) ? MODEL.startTab : 'home');
+    this._syncHold(); // folded in the editor's preview, and the tab being changed opened
     const L = MODEL.levels || [{ level: 0 }];
     this._focus = this._focusId();
     if (this._focus) this._level = ROOM[this._focus].level; // zoomed on one room: its floor
@@ -1333,7 +1378,7 @@ export class SweetHomeCard extends HTMLElement {
     const L = MODEL.levels || [{ level: 0 }];
     if (S.level != null && L.some(l => l.level === S.level) && S.level !== this._level) this._setLevel(S.level);
     if (S.mode && S.mode !== this._mode) this._setMode(S.mode); else this._renderLegend();
-    if (S.tab && S.tab !== this._tab && this._tabOn(S.tab)) this._setTab(S.tab);
+    if (S.tab && S.tab !== this._tab && this._tabOn(S.tab) && !(Date.now() - (this._tookFocus || 0) < 5000)) this._setTab(S.tab); // unless the card editor just opened a tab (_takeFocus)
     if (S.sel && ROOM[S.sel]) setTimeout(() => this._select(S.sel), 0);
     sc.resume?.(); sc.sync(); sc._dirty = true;
     try { sc.renderer.render(sc.scene, sc.cam); } catch (e) { /* next frame */ }
