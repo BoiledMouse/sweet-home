@@ -8,9 +8,13 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ### Fixed
 
 ### Changed
-- Start view, made simpler: one **📷 button** in the 3D view's header, shown while the dashboard is being edited, opens the Start view sheet. **Save what I see** keeps what the 3D view shows (floor plan or 3D, the floor, the angle and zoom) for *Only this phone* (the default) or *All phones* (tablets, computers). Look → Start on shows it as **My view**; another choice there forgets it. This replaces the Save 3D angle buttons in the editor and holding the floor plan / 3D / floor buttons; an angle saved with the betas carries on as My view.
 
 ### Added
+
+## v0.6.83-beta.5 — 2026-12-16
+
+### Changed
+- Start view, made simpler: one **📷 button** in the 3D view's header, shown while the dashboard is being edited, opens the Start view sheet. **Save what I see** keeps what the 3D view shows (floor plan or 3D, the floor, the angle and zoom) for *Only this phone* (the default) or *All phones* (tablets, computers). Look → Start on shows it as **My view**; another choice there forgets it. This replaces the Save 3D angle buttons in the editor and holding the floor plan / 3D / floor buttons; an angle saved with the betas carries on as My view.
 
 ## v0.6.83-beta.4 — 2026-12-16
 
