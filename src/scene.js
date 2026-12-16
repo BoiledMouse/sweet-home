@@ -2,6 +2,7 @@
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { toColor, lineOf, inPoly, polyArea, zoneWalls, zonePoint, spotLayout, lightRegions } from './model.js';
 import { t as tr } from './i18n.js';
+import { plantParts } from './plants.js';
 import { outerWalls, bulbsAlong, treeSpot, BULB_COLORS } from './christmas.js';
 import { MODEL, E, ROOMS, ROOM, WALLS, DOORS, FURN, BADGES, CX, CZ, PLAN_W, PLAN_D, WALL_H, SPAN, tc, esc, ic, clamp, BAD, tempRGB, rgb, COARSE, plugCharger, plugIcon, domIcon, furnName, furnIcon, acMode, acIcon, liteGL } from './core.js';
 // metres of floor one texture repeat covers, by surface
@@ -819,9 +820,14 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       body.visible = m.visible = false;
       this.chargers.push({ m, glow, parts: [body, m], plug: f.plug || null, power: f.power || null, min: N(f.charging_w, 1.5), t: 0 });
     };
-    // a potted plant; `y` lifts it (a plant in a raised bed sits on its fill), `color` its leaves
+    // a plant: `kind` pot (a potted plant, the default), or palm, banana, fern, shrub, grass (built in plants.js); `y` lifts it
+    // (a plant in a raised bed sits on its fill), `color` its leaves, `stems` > 1 makes a palm a clump
     const shade = (c, k) => { const o = new T.Color(c); o.multiplyScalar(k); return o.getHex(); };
-    const plant = (room, x, z, s = 1, y = 0, color) => { cyl(room, x, z, 0.2 * s, 0.38 * s, 0xd6cfc4, y, { r: 0.6 }); ball(room, x, z, 0.32 * s, color ?? 0x2f6b3a, y + 0.62 * s); ball(room, x + 0.12 * s, z - 0.08 * s, 0.22 * s, color != null ? shade(color, 1.2) : 0x3f8a4c, y + 0.85 * s); };
+    const plant = (room, x, z, s = 1, y = 0, color, kind = 'pot', stems = 1) => {
+      const parts = kind !== 'pot' && plantParts(T, kind, s, { color, stems }, x * 7.31 + z * 3.17);
+      if (parts) { for (const { geo, mat } of parts) add(room, geo, mat, x, y, z); return; }
+      cyl(room, x, z, 0.2 * s, 0.38 * s, 0xd6cfc4, y, { r: 0.6 }); ball(room, x, z, 0.32 * s, color ?? 0x2f6b3a, y + 0.62 * s); ball(room, x + 0.12 * s, z - 0.08 * s, 0.22 * s, color != null ? shade(color, 1.2) : 0x3f8a4c, y + 0.85 * s);
+    };
     // textured surfaces for paths and raised beds: one texture per surface, repeated to the piece's size
     const surfTex = this._surfTex ||= {};
     const surfMat = (kind, w, d) => { const base = surfTex[kind] ||= this._tex(kind), map = base.clone(), rep = SURF_REP[kind] || 2.5; map.needsUpdate = true; map.repeat.set(w / rep, d / rep); return new T.MeshStandardMaterial({ map, roughness: 0.95 }); };
@@ -851,7 +857,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
           case 'bed': bed(rm, N(f.x, 0), N(f.z, 0), N(f.width, 1.4), N(f.length, 2.0), f.head || 'n', C(f.frame, 0x7c5a3c), C(f.duvet, 0x93c5fd), C(f.headboard, 0xe8dcc8), { pillow: C(f.pillow, 0xffffff), house: !!f.house_headboard, hbH: f.headboard_height }); break;
           case 'chair': chair(rm, N(f.x, 0), N(f.z, 0), f.face || 'n', C(f.color, 0x334155), f.seat != null ? C(f.seat) : undefined); break;
           case 'table': table(rm, N(f.x, 0), N(f.z, 0), N(f.w, 1.2), N(f.d, 0.8), N(f.h, 0.76), C(f.top, 0xd8ccb2), C(f.leg, 0xb7a684), opt(f)); break;
-          case 'plant': plant(rm, N(f.x, 0), N(f.z, 0), N(f.size, 1), N(f.y, 0), f.color != null ? C(f.color, 0x2f6b3a) : undefined); break;
+          case 'plant': plant(rm, N(f.x, 0), N(f.z, 0), N(f.size, 1), N(f.y, 0), f.color != null ? C(f.color, 0x2f6b3a) : undefined, f.kind || 'pot', N(f.stems, 1)); break;
           case 'tv': { // a screen that flickers while its media player plays; facing = the direction the screen looks
             const w = N(f.w, 1.6), hh = N(f.h, 0.9), y = N(f.y, 0.6), alongX = !['e', 'w'].includes(f.facing || 'n');
             const m = box(rm, N(f.x, 0), N(f.z, 0), alongX ? w : 0.05, alongX ? 0.05 : w, hh, 0x05070c, y, { r: 0.2, e: 0x3b82f6, ei: 0 });
