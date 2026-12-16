@@ -6,6 +6,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ## Unreleased
 
 ### Fixed
+- Card editor: Tabs & panels is much faster. A panel's settings are built when you open it, so a change (a switch, Card order) no longer rebuilds every closed panel's fields; Home Assistant's devices are also looked up once per change instead of twice.
 
 ### Changed
 

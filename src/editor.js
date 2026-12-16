@@ -404,7 +404,7 @@ class SweetHomeCardEditor extends HTMLElement {
     if (this._step !== this._stepSent) { this._stepSent = this._step; window.dispatchEvent(new Event('sweet-home-editor')); }
   }
   _render0() {
-    this._R = null;
+    this._R = null; this._renderN = (this._renderN || 0) + 1;
     this.innerHTML = `<style>
       .sh-ed{display:flex;flex-direction:column;gap:14px}
       .sh-steps,.sh-modes{display:flex;gap:6px;flex-wrap:wrap}
@@ -2377,261 +2377,264 @@ class SweetHomeCardEditor extends HTMLElement {
       sw.addEventListener('click', e => e.stopPropagation());
       sw.addEventListener('change', () => { if (sw.checked) this._showTab(PANEL_TAB[k] || 'home'); set(k, sw.checked ? undefined : false); this._render(); });
       det.querySelector('summary').appendChild(sw);
-      if (k === 'cards') { // Home's list here (with the switch for all of them); every other tab's list at the end of that tab's panels
-        if (on) { this._ownCards(det, 'home'); if (!this.solo) ownLater.push(...TAB_KEYS.map(x => x[0]).filter(tab => tab !== 'home' && groups[tab])); }
-        put(k, det); continue;
-      }
-      if (on && schemas[k].length) {
-        const cur = typeof P[k] === 'object' && P[k] ? P[k] : {};
-        // the form shows plain IDs: pumps written as {entity, power, timer} and devices excluded by name are kept as they are
-        const data = { ...cur };
-        if (k === 'water' && cur.pumps) data.pumps = arr(cur.pumps).map(entityId).filter(Boolean);
-        if (k === 'water' && cur.entities) data.entities = arr(cur.entities).map(entityId).filter(Boolean);
-        if (k === 'security' && cur.entrances) data.entrances = arr(cur.entrances).map(entityId).filter(Boolean);
-        if (k === 'security' && cur.locks) data.locks = arr(cur.locks).map(entityId).filter(Boolean);
-        if (k === 'energy' && cur.extra) data.extra = arr(cur.extra).map(entityId).filter(Boolean);
-        if (k === 'tv_light' && cur.selects) data.selects = arr(cur.selects).map(entityId).filter(Boolean);
-        if (k === 'devices') data.entities = arr(cur.entities).map(d => (typeof d === 'string' ? d : d?.battery)).filter(Boolean);
-        if (k === 'calendar') { delete data.show; Object.assign(data, { mode: ['calendar', 'todo'].includes(cur.mode) ? cur.mode : 'both', entities: arr(cur.entities).map(entityId).filter(Boolean), todo: arr(cur.todo).map(entityId).filter(Boolean), view: ['week', 'day'].includes(cur.view) ? cur.view : 'month', badge: ['tomorrow', 'today', 'off'].includes(cur.badge) ? cur.badge : 'both', days: cur.days ?? 7, home: cur.home !== false }); } // shown with their defaults
-        this._integrations(det, k, cur, set);
-        if (k === 'people') { this._mPeople(det); put(k, det); continue; }
-        // Energy: Month / Year from Home Assistant's Energy data (on by default) hide the Month / Year sensor fields
-        const enStats = k === 'energy' && cur.energy_dashboard_totals !== false;
-        if (k === 'energy') { data.energy_dashboard_totals = enStats; }
-        // Home Lab: every container / VM listed automatically (on by default); off: only the ones picked under Servers
-        const hlAuto = k === 'homelab' && cur.auto_guests !== false;
-        if (k === 'homelab') {
-          data.auto_guests = hlAuto; data.pinned = arr(cur.pinned).map(g => (typeof g === 'string' ? g : g?.key)).filter(Boolean);
-        }
-        if (k === 'modes') { // modes live in the card's own `modes` list (not under panels): a name or icon given in YAML stays
-          det.appendChild(this._form(schemas.modes, { modes: arr(this._config.modes).map(entityId).filter(Boolean) }, v => {
-            const old = arr(this._config.modes), val = arr(v.modes).map(id => old.find(o => typeof o === 'object' && entityId(o) === id) || id);
-            if (val.length) this._config.modes = val; else delete this._config.modes; this._emit();
-          }, { modes: 'Mode buttons (switches, helpers, scenes, scripts)' }));
-          if (!arr(this._config.modes).length) { // a head start: the on / off helpers the home already has
-            const sugg = Object.keys(this._hass.states).filter(x => x.startsWith('input_boolean.')).slice(0, 6);
-            if (sugg.length) { const b = document.createElement('div'); b.className = 'sh-hint'; b.innerHTML = `${t('Suggested')}: ${sugg.map(x => `<button class="sh-chip" data-msg="${esc(x)}">${esc(this._reg.name(x))}</button>`).join(' ')}`; b.querySelectorAll('[data-msg]').forEach(c => c.addEventListener('click', () => { this._config.modes = [...arr(this._config.modes), c.dataset.msg]; this._emit(); this._render(); })); det.appendChild(b); }
-          }
-          put(k, det); continue;
-        }
-        if (k === 'media_server') { // the TV that Jellyfin plays on: found by name (its entity id changes with each app session)
-          const tv = typeof cur.jellyfin_tv === 'object' && cur.jellyfin_tv ? cur.jellyfin_tv : {};
-          // Jellyfin (the official integration) or Jellyfin + JellyHA (playing on the TV through the official integration,
-          // the rest of the card from JellyHA); not set: the official one when installed, else Jellyfin + JellyHA
-          const hasP = p => Object.keys(this._hass.states).some(x => this._reg.platform(x) === p);
-          const integ = ['hybrid', 'jellyha'].includes(cur.integration) ? 'hybrid' : cur.integration === 'jellyfin' ? 'jellyfin'
-            : hasP('jellyfin') || !hasP('jellyha') ? 'jellyfin' : 'hybrid';
-          det.appendChild(this._form([{ name: 'integration', selector: sel([['jellyfin', 'Jellyfin'], ['hybrid', 'Jellyfin + JellyHA']].map(([v, n]) => [v, t(n)])) }],
-            { integration: integ }, v => {
-              const ms = { ...cur }; if (['jellyfin', 'hybrid'].includes(v.integration)) ms.integration = v.integration; else delete ms.integration;
-              set(k, Object.keys(ms).length ? ms : undefined); this._render();
-            }, { integration: 'Jellyfin integration (Jellyfin + JellyHA: playing on the TV through Jellyfin, the rest from JellyHA)' }));
-          // the "N clients" count next to Now Watching; empty: Jellyfin's active clients, or JellyHA's active sessions
-          det.appendChild(this._form([{ name: 'clients_sensor', selector: { entity: { domain: 'sensor' } } }], { clients_sensor: cur.clients_sensor || '' }, v => {
-            const ms = { ...cur }; if (v.clients_sensor) ms.clients_sensor = v.clients_sensor; else delete ms.clients_sensor;
-            set(k, Object.keys(ms).length ? ms : undefined);
-          }, { clients_sensor: integ === 'hybrid' ? 'Clients count (empty: JellyHA’s active sessions)' : 'Clients count (empty: Jellyfin’s active clients)' }));
-          // the Shows / Movies numbers on the Library tiles: everything in Sonarr / Radarr (unreleased ones too), only what the
-          // media server has, or both; named after what this home has (Jellyfin, JellyHA, Plex; else Radarr's downloads)
-          const arrs = ['sonarr', 'radarr'].filter(p => cur[p] !== false && hasP(p)).map(p => ({ sonarr: 'Sonarr', radarr: 'Radarr' })[p]);
-          const jf0 = cur.jellyfin !== false && (hasP('jellyfin') || hasP('jellyha')), px0 = cur.plex !== false && hasP('plex');
-          if (arrs.length && (jf0 || px0 || arrs.includes('Radarr'))) {
-            const jf = cur.jellyfin !== false && (hasP('jellyfin') || hasP('jellyha')), px = cur.plex !== false && hasP('plex');
-            const srv = jf ? (integ === 'hybrid' ? 'JellyHA' : 'Jellyfin') : px ? 'Plex' : null, arr2 = arrs.join(' / ');
-            const opts = srv
-              ? [['total', t('All in {0}, unreleased included', arr2)], ['library', t('Only what is in {0}', srv)], ['both', t('In {0} / all in {1}', srv, arr2)]]
-              : [['total', t('All in {0}, unreleased included', arr2)], ['library', t('Only downloaded movies')], ['both', t('Downloaded / all movies')]];
-            det.appendChild(this._form([{ name: 'library_count', selector: sel(opts) }], { library_count: ['library', 'both'].includes(cur.library_count) ? cur.library_count : 'total' }, v => {
-              const ms = { ...cur }; if (['library', 'both'].includes(v.library_count)) ms.library_count = v.library_count; else delete ms.library_count;
-              set(k, Object.keys(ms).length ? ms : undefined);
-            }, { library_count: 'Shows and Movies count' }));
-          }
-          // the TV's Jellyfin app: always an official Jellyfin player (playing goes through the official integration)
-          const players = Object.keys(this._hass.states).filter(x => x.startsWith('media_player.') && this._reg.platform(x) === 'jellyfin');
-          const pick = players.find(x => tv.session && new RegExp(tv.session.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(this._reg.name(x)));
-          det.appendChild(this._form([
-            { name: 'tv_player', selector: { entity: { domain: 'media_player', integration: 'jellyfin' } } }, { name: 'tv_name', selector: { text: {} } },
-            { name: 'app_player', selector: { entity: { domain: 'media_player' } } }, { name: 'quick_connect', selector: { boolean: {} } },
-          ], { tv_player: pick || '', tv_name: tv.name || '', app_player: tv.app_player || '', quick_connect: !!tv.quick_connect }, (v, typing) => {
-            const o = { ...tv }; delete o.session; delete o.name; delete o.app_player; delete o.quick_connect; delete o.on_tap; if (v.quick_connect) o.quick_connect = true;
-            // the player's name without the session number HA adds ("Living Room TV 3" → "Living Room TV")
-            if (v.tv_player) o.session = this._reg.name(v.tv_player).replace(/\s*\d+$/, '').trim() || this._reg.name(v.tv_player);
-            if (v.tv_name) o.name = v.tv_name; if (v.app_player) o.app_player = v.app_player;
-            const ms = { ...cur }; if (Object.keys(o).length) ms.jellyfin_tv = o; else delete ms.jellyfin_tv;
-            set(k, Object.keys(ms).length ? ms : undefined);
-          }, { tv_player: 'Jellyfin app on the TV (optional: only needed when several TVs run Jellyfin)', tv_name: 'Name of the TV (shown as “play on …”)', app_player: 'TV to open Jellyfin on (optional: found by itself from the TVs that list Jellyfin as a source)', quick_connect: 'The TV signs in to Jellyfin with Quick Connect (ask me to sign in before playing)' }));
-          put(k, det); continue;
-        }
-        if (k === 'irrigation' && (cur.zones || cur.valves)) { data.zones = arr(cur.zones ?? cur.valves).map(entityId).filter(Boolean); delete data.valves; }
-        if (k === 'car' && cur.color) data.color = hex2rgb(cur.color);
-        let schema = enStats ? schemas[k].filter(f => !['month_sensor', 'year_sensor'].includes(f.name)) : schemas[k];
-        if (k === 'calendar') { const m = data.mode; schema = schema.filter(f => !(m === 'todo' && ['entities', 'view', 'badge', 'days'].includes(f.name)) && !(m === 'calendar' && f.name === 'todo')); } // only what the tab holds
-        if (k === 'security' && cur.doors_view === 'list') schema = schema.filter(f => !['doors_timeline', 'doors_hours'].includes(f.name)); // the bars' layout and span are for the timeline
-        if (k === 'security') data.doors_hours = String(cur.doors_hours || 24); // shown as the default (24 h) when not set
-        if (k === 'water') data.trend_hours = String(cur.trend_hours || 6); // shown as the default (6 h) when not set
-        if (k === 'attention') { // shown as the default list when none are picked; the integrations to pick from: the ones Home Assistant has
-          data.unavailable_domains = arr(cur.unavailable_domains ?? UNAVAIL_DEFAULT);
-          const plats = [...new Set(Object.values(this._hass.entities || {}).map(e => e.platform).filter(Boolean))].sort();
-          const opts = [...new Set([...plats, ...arr(cur.unavailable_integrations)])].map(v => ({ value: v, label: v }));
-          schema = schema.map(f => (f.name === 'unavailable_integrations' ? { ...f, selector: { select: { ...f.selector.select, options: opts } } } : f));
-        }
-        if (k === 'timeline') { // shown with their defaults; the ranking's order and rows only while it shows (rows: only when folded)
-          Object.assign(data, { hours: String(cur.hours || 24), layout: cur.layout || 'split', show: cur.show || 'both', min_offline: cur.min_offline ?? 30, max_events: cur.max_events ?? 40, fold_events: cur.fold_events ?? 0,
-            zigbee: cur.zigbee !== false, tunnels: cur.tunnels !== false, device_pulse: cur.device_pulse !== false, ignore_windows: Array.isArray(cur.ignore_windows) ? cur.ignore_windows.join(', ') : cur.ignore_windows || '',
-            ranking: cur.ranking || 'collapsed', ranking_sort: cur.ranking_sort || 'drops', ranking_rows: cur.ranking_rows ?? (['collapsed', 'above'].includes(cur.ranking || 'collapsed') ? 3 : 0) });
-          // the integrations to pick from: the ones Home Assistant has (with a count of their devices); "only these" once one is picked
-          const devs = {}; for (const e of Object.values(this._hass.entities || {})) if (e.platform && e.device_id) (devs[e.platform] ||= new Set()).add(e.device_id);
-          const plats = [...new Set([...Object.values(this._hass.entities || {}).map(e => e.platform).filter(Boolean), ...arr(cur.integrations)])].sort();
-          const opts = plats.map(v => ({ value: v, label: devs[v]?.size ? `${v} (${devs[v].size})` : v }));
-          data.integrations = arr(cur.integrations); data.integrations_only = cur.integrations_only === true;
-          schema = schema.map(f => (f.name === 'integrations' ? { ...f, selector: { select: { ...f.selector.select, options: opts } } } : f)).filter(f => f.name !== 'integrations_only' || data.integrations.length);
-          const rk = data.ranking;
-          schema = schema.filter(f => !(['ranking_sort', 'ranking_rows'].includes(f.name) && rk === 'off')
-            && !(['layout', 'show', 'max_events', 'fold_events'].includes(f.name) && rk === 'only')); // ranking only: no timeline to lay out
-          // Device Pulse: asked only when it is installed (or was switched off)
-          if (!Object.values(this._hass.entities || {}).some(e => e.platform === 'device_pulse') && cur.device_pulse !== false) schema = schema.filter(f => f.name !== 'device_pulse');
-        }
-        if (k === 'zigbee') { // shown with their defaults when not set; the base topic is only asked for Zigbee2MQTT
-          Object.assign(data, { source: cur.source || '', views: arr(cur.views ?? ZB_VIEWS), alerts: arr(cur.alerts ?? ZB_ALERTS), lqi_min: cur.lqi_min ?? ZB_LQI_MIN, auto_scan: cur.auto_scan !== false, base_topic: cur.base_topic || 'zigbee2mqtt' });
-          if (cur.source === 'zha') { schema = schema.filter(f => f.name !== 'base_topic'); delete data.base_topic; }
-        }
-        if (k === 'homelab') { // which Proxmox node shows first: only asked with several nodes
-          const nodes = [...new Set(Object.keys(this._hass.states).map(id => id.match(/^sensor\.node_(.+)_cpu_used$/)?.[1]).filter(Boolean))];
-          if (nodes.length > 1) { schema = schema.map(f => (f.name === 'node' ? { ...f, selector: sel([['', 'The first one'], ...[...new Set([...nodes, ...(cur.node ? [cur.node] : [])])].map(n => [n, n])]) } : f)); data.node = cur.node || ''; }
-          else { schema = schema.filter(f => f.name !== 'node'); delete data.node; } // one node: nothing to pick (a node set in YAML stays)
-        }
-        if (k === 'homelab') { // the Proxmox guests Home Assistant has (sensor / binary_sensor <lxc|qemu>_…_status), by name
-          const keys = [...new Set(Object.keys(this._hass.states).map(id => id.match(/^(?:binary_)?sensor\.((?:lxc|qemu)_.+)_status$/)?.[1]).filter(Boolean))];
-          const nm = g => (this._reg.name(`sensor.${g}_status`) || this._reg.name(`binary_sensor.${g}_status`) || g).replace(/\s*status$/i, '');
-          const options = [...new Set([...keys, ...data.pinned])].map(g => ({ value: g, label: nm(g) })).sort((a, b) => a.label.localeCompare(b.label));
-          schema = schema.map(f => (f.name === 'pinned' ? { ...f, selector: { select: { multiple: true, mode: 'list', options } } } : f));
-        }
-        const onForm = v => {
-          const next = { ...(typeof P[k] === 'object' && P[k] ? P[k] : {}) };
-          for (const [kk, vv] of Object.entries(v)) {
-            let val = vv;
-            if (k === 'homelab' && kk === 'auto_guests') { // on is the default: stored only when off; the Servers label changes with it
-              const was = next[kk] !== false; if (vv === false) next[kk] = false; else delete next[kk];
-              if (was !== (vv !== false)) { set(k, next); this._render(); return; }
-              continue;
-            }
-            if (k === 'homelab' && kk === 'pinned') // a guest written with its own name / icon keeps them
-              val = (Array.isArray(vv) ? vv : String(vv || '').split(',').map(x => x.trim()).filter(Boolean)).map(g => arr(next.pinned).find(o => typeof o === 'object' && o?.key === g) || g);
-            if (k === 'security' && kk === 'doors_view' && (vv === 'list') !== (next.doors_view === 'list')) { // the Timeline bars field comes and goes with it
-              if (vv) next[kk] = vv; else delete next[kk]; set(k, next); this._render(); return;
-            }
-            if (k === 'energy' && kk === 'energy_dashboard_totals') { // on is the default: stored only when off; the form changes with it
-              const was = next[kk] !== false; if (vv === false) next[kk] = false; else delete next[kk];
-              if (was !== (vv !== false)) { set(k, next); this._render(); return; }
-              continue;
-            }
-            if (k === 'water' && (kk === 'pumps' || kk === 'entities')) val = arr(vv).map(id => arr(next[kk]).find(o => typeof o === 'object' && entityId(o) === id) || id);
-            if (k === 'devices' && kk === 'entities') val = arr(vv).map(id => arr(next.entities).find(o => typeof o === 'object' && o.battery === id) || id); // a device's name / icon stay
-            if (k === 'calendar') { // a calendar's / list's own name / colour / icon stay; the defaults are not stored (both, month, today and tomorrow, 7 days)
-              if (kk === 'mode' && (vv || 'both') !== (next.mode || 'both')) { if (['calendar', 'todo'].includes(vv)) next.mode = vv; else delete next.mode; delete next.show; set(k, next); this._render(); return; } // its fields come and go
-              if (kk === 'mode') { delete next.show; continue; }
-              if (kk === 'entities' || kk === 'todo') { // a list picked or removed: its row of options below comes or goes
-                val = arr(vv).map(id => arr(next[kk]).find(o => typeof o === 'object' && entityId(o) === id) || id);
-                if (arr(next[kk]).map(entityId).join() !== val.map(entityId).join()) { if (val.length) next[kk] = val; else delete next[kk]; set(k, next); this._render(); return; }
-              }
-              if (kk === 'view') val = ['week', 'day'].includes(vv) ? vv : null;
-              if (kk === 'badge') val = ['tomorrow', 'today', 'off'].includes(vv) ? vv : null;
-              if (kk === 'days') { const n = Math.round(Number(vv)); val = vv === '' || vv == null || !isFinite(n) || n === 7 ? null : Math.min(31, Math.max(1, n)); }
-              if (kk === 'home') { if (vv === false) next.home = false; else delete next.home; continue; } // on by default: stored only when off
-            }
-            if (k === 'tv_light' && kk === 'selects') val = arr(vv).map(id => arr(next.selects).find(o => typeof o === 'object' && entityId(o) === id) || id); // a selector's name / icon stay
-            if (k === 'security' && kk === 'locks') val = arr(vv).map(id => arr(next.locks).find(o => typeof o === 'object' && entityId(o) === id) || id); // a lock's name, kind and icon stay
-            if (k === 'energy' && kk === 'extra') val = arr(vv).map(id => arr(next.extra).find(o => typeof o === 'object' && entityId(o) === id) || id); // a row's name and icon stay
-            if (k === 'security' && kk === 'entrances') val = arr(vv).map(id => arr(next.entrances).find(o => typeof o === 'object' && entityId(o) === id) || id); // a gate's sensor and name stay
-            if (k === 'irrigation' && kk === 'zones') { val = arr(vv).map(id => arr(next.zones ?? next.valves).find(o => typeof o === 'object' && entityId(o) === id) || id); delete next.valves; } // a zone's name and duration are kept
-            if (k === 'car' && kk === 'color') val = rgb2hex(vv);
-            if (k === 'water' && kk === 'trend_hours') { const h = Number(vv); val = [2, 12, 24].includes(h) ? h : null; } // 6 h is the default: not stored
-            if (k === 'security' && kk === 'doors_hours') { const h = Number(vv); val = [6, 12, 18].includes(h) ? h : null; } // 24 h is the default: not stored
-            if (k === 'zigbee') { // the defaults are not stored: every view, both alert kinds, LQI 60, topic zigbee2mqtt
-              if (kk === 'source' && (vv || '') !== (next.source || '')) { if (vv) next.source = vv; else delete next.source; set(k, next); this._render(); return; } // the base topic field comes and goes
-              if (kk === 'views' || kk === 'alerts') {
-                const all = kk === 'views' ? ZB_VIEWS : ZB_ALERTS, v2 = (Array.isArray(vv) ? vv : String(vv || '').split(',').map(x => x.trim())).filter(x => all.includes(x));
-                if ([...v2].sort().join() === [...all].sort().join()) delete next[kk]; else next[kk] = v2; // none picked: [] (nothing shown)
-                continue;
-              }
-              if (kk === 'lqi_min') { const n = Number(vv); if (!isFinite(n) || n === ZB_LQI_MIN || vv === '' || vv == null) delete next[kk]; else next[kk] = n; continue; }
-              if (kk === 'auto_scan') { if (vv === false) next[kk] = false; else delete next[kk]; continue; } // on by default: stored only when off
-              if (kk === 'base_topic') { const b = String(vv || '').trim().replace(/^\/+|\/+$/g, ''); if (!b || b === 'zigbee2mqtt') delete next[kk]; else next[kk] = b; continue; }
-            }
-            if (k === 'timeline') { // the defaults are not stored: 24 h, two sides, both kinds, 30 s, 40 events
-              const D = { hours: 24, layout: 'split', show: 'both', min_offline: 30, max_events: 40, fold_events: 0, ranking: 'collapsed', ranking_sort: 'drops' };
-              if (kk === 'ranking_rows') { // its default follows the ranking: 3 when folded (under / above the timeline), every one otherwise
-                const d = ['collapsed', 'above'].includes(next.ranking || 'collapsed') ? 3 : 0, n = Math.round(Number(vv));
-                if (vv === '' || vv == null || !isFinite(n) || n === d) delete next[kk]; else next[kk] = Math.max(0, n); continue;
-              }
-              if (kk === 'ranking' && (vv || 'collapsed') !== (next.ranking || 'collapsed')) { if (vv && vv !== 'collapsed') next.ranking = vv; else delete next.ranking; set(k, next); this._render(); return; } // its fields come and go
-              if (kk === 'zigbee' || kk === 'tunnels' || kk === 'device_pulse') { if (vv === false) next[kk] = false; else delete next[kk]; continue; } // on by default: stored only when off
-              if (kk === 'integrations') { // a multiple select (a comma list in plain forms); "only these" comes and goes with it
-                const v2 = Array.isArray(vv) ? vv : String(vv || '').split(',').map(x => x.trim()).filter(Boolean), had = arr(next.integrations).length > 0;
-                if (v2.length) next[kk] = v2; else { delete next[kk]; delete next.integrations_only; }
-                if (had !== v2.length > 0) { set(k, next); this._render(); return; }
-                continue;
-              }
-              if (kk === 'integrations_only') { if (vv === true) next[kk] = true; else delete next[kk]; continue; } // off by default
-              if (kk === 'ignore_windows') { const w = String(vv || '').trim(); if (w) next[kk] = w; else delete next[kk]; continue; }
-              if (kk in D) { const n = typeof D[kk] === 'number' ? Number(vv) : vv; if (vv === '' || vv == null || n === D[kk] || (typeof D[kk] === 'number' && !isFinite(n))) delete next[kk]; else next[kk] = n; continue; }
-            }
-            if (k === 'attention' && /^unavailable_/.test(kk)) { // a multiple select (a comma list in plain forms); the default domains are not stored
-              val = Array.isArray(vv) ? vv : String(vv || '').split(',').map(x => x.trim()).filter(Boolean);
-              if (kk === 'unavailable_domains') { if ([...val].sort().join() === [...UNAVAIL_DEFAULT].sort().join()) { delete next[kk]; continue; } if (!val.length) { next[kk] = []; continue; } } // none picked: no domain is listed
-            }
-            if (k === 'attention' && /devices$/.test(kk)) val = [...arr(next[kk]).filter(x => !this._hass.devices?.[x] && !arr(vv).includes(x)), ...arr(vv)]; // names stay
-            if (val === '' || val == null || (Array.isArray(val) && !val.length)) delete next[kk]; else next[kk] = val;
-          }
-          set(k, next);
-        };
-        const formLabels = { exclude_devices: 'Hidden devices', exclude_entities: 'Hidden entities', battery_exclude_devices: 'Hidden from low batteries only', battery_threshold: 'Battery alert below', wifi_threshold: 'Weak Wi-Fi below', tunnels: k === 'timeline' ? 'Include Cloudflare tunnels (down while not healthy)' : 'Cloudflare tunnels', device_pulse: 'Include Device Pulse devices (offline while their pings fail)',
-          name: k === 'car' ? 'Name' : undefined, color: 'Colour', charging: 'Charging (on while it charges)', power: 'Charging power', battery: 'Battery level', range: 'Range',
-          status: 'Status (parked, driving…)', time: k === 'car' ? 'Charging time / time left' : 'Watering time', zones: 'Valves (one per zone)', entrances: 'Gates, garage doors, barriers, shutters', doors_view: 'Doors view', doors_timeline: 'Timeline bars', doors_hours: 'Timeline span', trend_hours: 'Tank trend from the last', locks: 'Locks', notification: 'Reminder notification', interval: 'Water every', weekday: 'Day of the week', tomorrow: 'Water tomorrow (switch)', next: 'Next watering', energy_per_charge: 'This charge: energy', cost_per_charge: 'This charge: cost', energy_month: 'This month: energy',
-          cost_month: 'This month: cost', energy_year: 'This year: energy', cost_year: 'This year: cost',
-          model: 'Car model (draws its picture)', device: 'The car’s device (empty: found from the entities below)', image: 'Your own picture of the car from above (URL, e.g. /local/car.png; empty: drawn)',
-          cabin_image: 'Your own picture of the cabin (URL; empty: drawn)', drive: 'Steering wheel side', capacity: 'Battery capacity (for kWh used since the last charge)',
-          lock: k === 'car' ? 'Lock' : undefined, location: 'Location tracker', odometer: 'Odometer', inside_temp: 'Cabin temperature', outside_temp: 'Outside temperature', pm25: 'PM2.5 (air quality)',
-          power_state: 'Car on / off (or gear)', sentry: 'Sentry / guard mode', sunroof: 'Sunroof', windows: 'Windows', boot: 'Boot / trunk', frunk: 'Frunk', charge_port: 'Charge port', plugged: 'Cable plugged in',
-          charge_switch: 'Start / stop charging (switch)', charge_start: 'Start charging (button)', charge_stop: 'Stop charging (button)', charge_limit: 'Charge limit', charge_current: 'Charging current',
-          fuel: 'Fuel level (hybrid, petrol, diesel)', fuel_range: 'Fuel range', battery_12v: '12V battery', service: 'Next service (date, distance or days)', software: 'Software update',
-          flash: 'Flash the lights', horn: 'Horn', doors: k === 'car' ? 'Doors (open / closed)' : undefined, tire_fl: 'Tyre front left', tire_fr: 'Tyre front right', tire_rl: 'Tyre rear left', tire_rr: 'Tyre rear right',
-          climate: k === 'car' ? 'Climate' : undefined, ac: 'A/C (when there is no climate entity)', fresh_air: 'Fresh air / recirculation', steering_heat: 'Heated steering wheel', battery_heat: 'Battery heating',
-          defrost: 'Defrost', defrost_rear: 'Rear defrost', seat_heat_driver: 'Driver seat heating', seat_vent_driver: 'Driver seat cooling', seat_heat_passenger: 'Passenger seat heating', seat_vent_passenger: 'Passenger seat cooling',
-          seat_heat_rear_left: 'Rear left seat heating', seat_heat_rear_center: 'Rear middle seat heating', seat_heat_rear_right: 'Rear right seat heating', players: 'Music players (empty: found on their own)',
-          energy_dashboard_totals: 'Month and Year from Home Assistant’s Energy data (like Energy History); off: pick your own sensors', month_sensor: 'Month total sensor', year_sensor: 'Year total sensor',
-          stored_sensor: 'Energy stored (shown as Stored on the Energy card; empty: not shown)',
-          extra: 'More rows on the Energy card', exclude: 'Meters to leave out (e.g. a charger that is not behind the house meter)',
-          cpu: 'CPU', memory: 'Memory', disk: 'Disk', swap: 'Swap', containers: 'Containers running', vms: 'VMs running', updates: 'Updates',
-          source: 'Integration', base_topic: 'Zigbee2MQTT base topic', views: 'Show on the System tab', alerts: 'Needs Attention: list', lqi_min: 'Weak signal below (LQI)', auto_scan: 'Scan the network when the map opens (when the last map is 10 min old or more)',
-          zigbee: 'Include Zigbee devices (every kind: sensors and buttons too)',
-          integrations: 'Integrations: watch every device of these', integrations_only: 'Only these integrations (leave out the kinds Needs Attention watches)',
-          ignore_windows: 'Ignore windows: drops that start and end inside these times (e.g. 03:00-03:30, 23:55-00:10 for a nightly reboot)',
-          ranking: 'Stability ranking', ranking_sort: 'Ranking order', ranking_rows: 'Ranking: devices shown before Show all (0: every one)', badge: 'The header badge lights up for', mode: k === 'calendar' ? 'The tab shows' : undefined, todo: 'To-do lists', view: k === 'calendar' ? 'The calendar opens on' : undefined, days: 'Days ahead (today included)', home: k === 'calendar' ? 'Today & tomorrow card on the Home tab (bins to put out, tasks due)' : undefined, fold_events: 'Events shown before Show more (0: every one)',
-          hours: 'Timeline span', layout: 'Layout', show: 'Events to show', min_offline: 'Leave out drops shorter than', max_events: 'Events shown at most',
-          devices: k === 'timeline' ? 'Only these devices (empty: the ones Needs Attention watches)' : undefined,
-          node: 'Node shown first', battery_exclude: 'Batteries hidden from low batteries',
-          unavailable_domains: 'Unavailable: list these kinds of entities', unavailable_integrations: 'Unavailable: also list everything from these integrations',
-          auto_guests: 'Show every container and VM automatically (off: only the servers picked below)',
-          pinned: k === 'homelab' && cur.auto_guests === false ? 'Servers to show' : 'Servers pinned at the top',
-          player: 'TV', speakers: 'Speakers', watch_timer: 'Screen time: watched today (H:MM:SS)', watch_limit: 'Screen time: daily limit (H:MM:SS)', limit_select: 'Screen time: daily limit picker',
-          block_switch: 'Screen time: Block switch', unblock_switch: 'Screen time: Force Unblock switch', light: k === 'tv_light' ? 'TV backlight' : undefined, selects: 'Backlight modes / effects (selectors)',
-          pumps: 'Pumps', entities: k === 'calendar' ? 'Calendars' : k === 'devices' ? 'Batteries to show (empty: every phone, tablet and watch with the Home Assistant app)' : 'Other entities (valves, flow, pressure…)', tank: 'Tank level', quality: 'Water quality', face: 'Face recognition: the last recognised face (badge on the Cameras card; empty: the cameras’ own face sensors)', temperature: k === 'homelab' ? 'CPU temperature' : 'Water temperature' };
-        if (k === 'calendar') this._calForms(det, P, schema, data, onForm, formLabels); // grouped: the tab, then Calendars, then To-do lists
-        else if (k === 'car') this._carForms(det, cur, schema, data, onForm, formLabels, set); // grouped: the car, then one box per card with its switch
-        else det.appendChild(this._form(schema, data, onForm, formLabels));
-        if (k === 'car') { // what was found on the car's device, so it is clear what is left to pick
-          const C = buildModel(this._config, this._hass).E.car, found = [C.lock, C.location, C.battery, C.range, C.odometer, C.climate, ...Object.values(C.tires), ...Object.values(C.seats.heat)].filter(Boolean).length;
-          det.insertAdjacentHTML('beforeend', `<div class="sh-hint" style="margin-top:6px">${C.device ? t('Found on {0}: {1} entities. Pick one only to use another.', esc(this._hass.devices?.[C.device]?.name_by_user || this._hass.devices?.[C.device]?.name || C.device), found) : t('Pick the car’s device (or its battery sensor) and the rest is found on it.')}${C.model ? ' ' + t('Picture: {0}.', esc(C.model.name)) : ''}</div>`);
-        }
-        if (['security', 'media', 'irrigation', 'energy', 'music'].includes(k)) det.insertAdjacentHTML('beforeend', `<div class="sh-hint" style="margin-top:6px">${t('Leave every field empty and they are found on their own. Once you pick one, only what you pick shows.')}</div>`);
-        if (k === 'security') { this._lockOptions(det, P); this._entranceSensors(det, P); }
-        if (k === 'irrigation') this._zoneOptions(det, P);
-        if (k === 'water') this._pumpOptions(det, P);
-        if (k === 'devices') this._deviceOptions(det, P);
-        if (k === 'calendar' && !arr(cur.entities).length && !arr(cur.todo).length) det.insertAdjacentHTML('beforeend', `<div class="sh-hint" style="margin-top:6px">${t('Pick one or more calendars or to-do lists: the tab shows once you do.')}</div>`);
-      } else if (on && k !== 'glance') det.insertAdjacentHTML('beforeend', '<div class="sh-hint">Found automatically from the integrations.</div>');
       put(k, det);
+      if (k === 'cards') { // Home's list here (with the switch for all of them); every other tab's list at the end of that tab's panels
+        if (on) { this._lazy(det, () => this._ownCards(det, 'home')); if (!this.solo) ownLater.push(...TAB_KEYS.map(x => x[0]).filter(tab => tab !== 'home' && groups[tab])); }
+        continue;
+      }
+      // a panel's fields are built when it is first opened: a closed panel costs nothing on each redraw
+      this._lazy(det, () => {
+        if (on && schemas[k].length) {
+          const cur = typeof P[k] === 'object' && P[k] ? P[k] : {};
+          // the form shows plain IDs: pumps written as {entity, power, timer} and devices excluded by name are kept as they are
+          const data = { ...cur };
+          if (k === 'water' && cur.pumps) data.pumps = arr(cur.pumps).map(entityId).filter(Boolean);
+          if (k === 'water' && cur.entities) data.entities = arr(cur.entities).map(entityId).filter(Boolean);
+          if (k === 'security' && cur.entrances) data.entrances = arr(cur.entrances).map(entityId).filter(Boolean);
+          if (k === 'security' && cur.locks) data.locks = arr(cur.locks).map(entityId).filter(Boolean);
+          if (k === 'energy' && cur.extra) data.extra = arr(cur.extra).map(entityId).filter(Boolean);
+          if (k === 'tv_light' && cur.selects) data.selects = arr(cur.selects).map(entityId).filter(Boolean);
+          if (k === 'devices') data.entities = arr(cur.entities).map(d => (typeof d === 'string' ? d : d?.battery)).filter(Boolean);
+          if (k === 'calendar') { delete data.show; Object.assign(data, { mode: ['calendar', 'todo'].includes(cur.mode) ? cur.mode : 'both', entities: arr(cur.entities).map(entityId).filter(Boolean), todo: arr(cur.todo).map(entityId).filter(Boolean), view: ['week', 'day'].includes(cur.view) ? cur.view : 'month', badge: ['tomorrow', 'today', 'off'].includes(cur.badge) ? cur.badge : 'both', days: cur.days ?? 7, home: cur.home !== false }); } // shown with their defaults
+          this._integrations(det, k, cur, set);
+          if (k === 'people') { this._mPeople(det); return; }
+          // Energy: Month / Year from Home Assistant's Energy data (on by default) hide the Month / Year sensor fields
+          const enStats = k === 'energy' && cur.energy_dashboard_totals !== false;
+          if (k === 'energy') { data.energy_dashboard_totals = enStats; }
+          // Home Lab: every container / VM listed automatically (on by default); off: only the ones picked under Servers
+          const hlAuto = k === 'homelab' && cur.auto_guests !== false;
+          if (k === 'homelab') {
+            data.auto_guests = hlAuto; data.pinned = arr(cur.pinned).map(g => (typeof g === 'string' ? g : g?.key)).filter(Boolean);
+          }
+          if (k === 'modes') { // modes live in the card's own `modes` list (not under panels): a name or icon given in YAML stays
+            det.appendChild(this._form(schemas.modes, { modes: arr(this._config.modes).map(entityId).filter(Boolean) }, v => {
+              const old = arr(this._config.modes), val = arr(v.modes).map(id => old.find(o => typeof o === 'object' && entityId(o) === id) || id);
+              if (val.length) this._config.modes = val; else delete this._config.modes; this._emit();
+            }, { modes: 'Mode buttons (switches, helpers, scenes, scripts)' }));
+            if (!arr(this._config.modes).length) { // a head start: the on / off helpers the home already has
+              const sugg = Object.keys(this._hass.states).filter(x => x.startsWith('input_boolean.')).slice(0, 6);
+              if (sugg.length) { const b = document.createElement('div'); b.className = 'sh-hint'; b.innerHTML = `${t('Suggested')}: ${sugg.map(x => `<button class="sh-chip" data-msg="${esc(x)}">${esc(this._reg.name(x))}</button>`).join(' ')}`; b.querySelectorAll('[data-msg]').forEach(c => c.addEventListener('click', () => { this._config.modes = [...arr(this._config.modes), c.dataset.msg]; this._emit(); this._render(); })); det.appendChild(b); }
+            }
+            return;
+          }
+          if (k === 'media_server') { // the TV that Jellyfin plays on: found by name (its entity id changes with each app session)
+            const tv = typeof cur.jellyfin_tv === 'object' && cur.jellyfin_tv ? cur.jellyfin_tv : {};
+            // Jellyfin (the official integration) or Jellyfin + JellyHA (playing on the TV through the official integration,
+            // the rest of the card from JellyHA); not set: the official one when installed, else Jellyfin + JellyHA
+            const hasP = p => Object.keys(this._hass.states).some(x => this._reg.platform(x) === p);
+            const integ = ['hybrid', 'jellyha'].includes(cur.integration) ? 'hybrid' : cur.integration === 'jellyfin' ? 'jellyfin'
+              : hasP('jellyfin') || !hasP('jellyha') ? 'jellyfin' : 'hybrid';
+            det.appendChild(this._form([{ name: 'integration', selector: sel([['jellyfin', 'Jellyfin'], ['hybrid', 'Jellyfin + JellyHA']].map(([v, n]) => [v, t(n)])) }],
+              { integration: integ }, v => {
+                const ms = { ...cur }; if (['jellyfin', 'hybrid'].includes(v.integration)) ms.integration = v.integration; else delete ms.integration;
+                set(k, Object.keys(ms).length ? ms : undefined); this._render();
+              }, { integration: 'Jellyfin integration (Jellyfin + JellyHA: playing on the TV through Jellyfin, the rest from JellyHA)' }));
+            // the "N clients" count next to Now Watching; empty: Jellyfin's active clients, or JellyHA's active sessions
+            det.appendChild(this._form([{ name: 'clients_sensor', selector: { entity: { domain: 'sensor' } } }], { clients_sensor: cur.clients_sensor || '' }, v => {
+              const ms = { ...cur }; if (v.clients_sensor) ms.clients_sensor = v.clients_sensor; else delete ms.clients_sensor;
+              set(k, Object.keys(ms).length ? ms : undefined);
+            }, { clients_sensor: integ === 'hybrid' ? 'Clients count (empty: JellyHA’s active sessions)' : 'Clients count (empty: Jellyfin’s active clients)' }));
+            // the Shows / Movies numbers on the Library tiles: everything in Sonarr / Radarr (unreleased ones too), only what the
+            // media server has, or both; named after what this home has (Jellyfin, JellyHA, Plex; else Radarr's downloads)
+            const arrs = ['sonarr', 'radarr'].filter(p => cur[p] !== false && hasP(p)).map(p => ({ sonarr: 'Sonarr', radarr: 'Radarr' })[p]);
+            const jf0 = cur.jellyfin !== false && (hasP('jellyfin') || hasP('jellyha')), px0 = cur.plex !== false && hasP('plex');
+            if (arrs.length && (jf0 || px0 || arrs.includes('Radarr'))) {
+              const jf = cur.jellyfin !== false && (hasP('jellyfin') || hasP('jellyha')), px = cur.plex !== false && hasP('plex');
+              const srv = jf ? (integ === 'hybrid' ? 'JellyHA' : 'Jellyfin') : px ? 'Plex' : null, arr2 = arrs.join(' / ');
+              const opts = srv
+                ? [['total', t('All in {0}, unreleased included', arr2)], ['library', t('Only what is in {0}', srv)], ['both', t('In {0} / all in {1}', srv, arr2)]]
+                : [['total', t('All in {0}, unreleased included', arr2)], ['library', t('Only downloaded movies')], ['both', t('Downloaded / all movies')]];
+              det.appendChild(this._form([{ name: 'library_count', selector: sel(opts) }], { library_count: ['library', 'both'].includes(cur.library_count) ? cur.library_count : 'total' }, v => {
+                const ms = { ...cur }; if (['library', 'both'].includes(v.library_count)) ms.library_count = v.library_count; else delete ms.library_count;
+                set(k, Object.keys(ms).length ? ms : undefined);
+              }, { library_count: 'Shows and Movies count' }));
+            }
+            // the TV's Jellyfin app: always an official Jellyfin player (playing goes through the official integration)
+            const players = Object.keys(this._hass.states).filter(x => x.startsWith('media_player.') && this._reg.platform(x) === 'jellyfin');
+            const pick = players.find(x => tv.session && new RegExp(tv.session.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(this._reg.name(x)));
+            det.appendChild(this._form([
+              { name: 'tv_player', selector: { entity: { domain: 'media_player', integration: 'jellyfin' } } }, { name: 'tv_name', selector: { text: {} } },
+              { name: 'app_player', selector: { entity: { domain: 'media_player' } } }, { name: 'quick_connect', selector: { boolean: {} } },
+            ], { tv_player: pick || '', tv_name: tv.name || '', app_player: tv.app_player || '', quick_connect: !!tv.quick_connect }, (v, typing) => {
+              const o = { ...tv }; delete o.session; delete o.name; delete o.app_player; delete o.quick_connect; delete o.on_tap; if (v.quick_connect) o.quick_connect = true;
+              // the player's name without the session number HA adds ("Living Room TV 3" → "Living Room TV")
+              if (v.tv_player) o.session = this._reg.name(v.tv_player).replace(/\s*\d+$/, '').trim() || this._reg.name(v.tv_player);
+              if (v.tv_name) o.name = v.tv_name; if (v.app_player) o.app_player = v.app_player;
+              const ms = { ...cur }; if (Object.keys(o).length) ms.jellyfin_tv = o; else delete ms.jellyfin_tv;
+              set(k, Object.keys(ms).length ? ms : undefined);
+            }, { tv_player: 'Jellyfin app on the TV (optional: only needed when several TVs run Jellyfin)', tv_name: 'Name of the TV (shown as “play on …”)', app_player: 'TV to open Jellyfin on (optional: found by itself from the TVs that list Jellyfin as a source)', quick_connect: 'The TV signs in to Jellyfin with Quick Connect (ask me to sign in before playing)' }));
+            return;
+          }
+          if (k === 'irrigation' && (cur.zones || cur.valves)) { data.zones = arr(cur.zones ?? cur.valves).map(entityId).filter(Boolean); delete data.valves; }
+          if (k === 'car' && cur.color) data.color = hex2rgb(cur.color);
+          let schema = enStats ? schemas[k].filter(f => !['month_sensor', 'year_sensor'].includes(f.name)) : schemas[k];
+          if (k === 'calendar') { const m = data.mode; schema = schema.filter(f => !(m === 'todo' && ['entities', 'view', 'badge', 'days'].includes(f.name)) && !(m === 'calendar' && f.name === 'todo')); } // only what the tab holds
+          if (k === 'security' && cur.doors_view === 'list') schema = schema.filter(f => !['doors_timeline', 'doors_hours'].includes(f.name)); // the bars' layout and span are for the timeline
+          if (k === 'security') data.doors_hours = String(cur.doors_hours || 24); // shown as the default (24 h) when not set
+          if (k === 'water') data.trend_hours = String(cur.trend_hours || 6); // shown as the default (6 h) when not set
+          if (k === 'attention') { // shown as the default list when none are picked; the integrations to pick from: the ones Home Assistant has
+            data.unavailable_domains = arr(cur.unavailable_domains ?? UNAVAIL_DEFAULT);
+            const plats = [...new Set(Object.values(this._hass.entities || {}).map(e => e.platform).filter(Boolean))].sort();
+            const opts = [...new Set([...plats, ...arr(cur.unavailable_integrations)])].map(v => ({ value: v, label: v }));
+            schema = schema.map(f => (f.name === 'unavailable_integrations' ? { ...f, selector: { select: { ...f.selector.select, options: opts } } } : f));
+          }
+          if (k === 'timeline') { // shown with their defaults; the ranking's order and rows only while it shows (rows: only when folded)
+            Object.assign(data, { hours: String(cur.hours || 24), layout: cur.layout || 'split', show: cur.show || 'both', min_offline: cur.min_offline ?? 30, max_events: cur.max_events ?? 40, fold_events: cur.fold_events ?? 0,
+              zigbee: cur.zigbee !== false, tunnels: cur.tunnels !== false, device_pulse: cur.device_pulse !== false, ignore_windows: Array.isArray(cur.ignore_windows) ? cur.ignore_windows.join(', ') : cur.ignore_windows || '',
+              ranking: cur.ranking || 'collapsed', ranking_sort: cur.ranking_sort || 'drops', ranking_rows: cur.ranking_rows ?? (['collapsed', 'above'].includes(cur.ranking || 'collapsed') ? 3 : 0) });
+            // the integrations to pick from: the ones Home Assistant has (with a count of their devices); "only these" once one is picked
+            const devs = {}; for (const e of Object.values(this._hass.entities || {})) if (e.platform && e.device_id) (devs[e.platform] ||= new Set()).add(e.device_id);
+            const plats = [...new Set([...Object.values(this._hass.entities || {}).map(e => e.platform).filter(Boolean), ...arr(cur.integrations)])].sort();
+            const opts = plats.map(v => ({ value: v, label: devs[v]?.size ? `${v} (${devs[v].size})` : v }));
+            data.integrations = arr(cur.integrations); data.integrations_only = cur.integrations_only === true;
+            schema = schema.map(f => (f.name === 'integrations' ? { ...f, selector: { select: { ...f.selector.select, options: opts } } } : f)).filter(f => f.name !== 'integrations_only' || data.integrations.length);
+            const rk = data.ranking;
+            schema = schema.filter(f => !(['ranking_sort', 'ranking_rows'].includes(f.name) && rk === 'off')
+              && !(['layout', 'show', 'max_events', 'fold_events'].includes(f.name) && rk === 'only')); // ranking only: no timeline to lay out
+            // Device Pulse: asked only when it is installed (or was switched off)
+            if (!Object.values(this._hass.entities || {}).some(e => e.platform === 'device_pulse') && cur.device_pulse !== false) schema = schema.filter(f => f.name !== 'device_pulse');
+          }
+          if (k === 'zigbee') { // shown with their defaults when not set; the base topic is only asked for Zigbee2MQTT
+            Object.assign(data, { source: cur.source || '', views: arr(cur.views ?? ZB_VIEWS), alerts: arr(cur.alerts ?? ZB_ALERTS), lqi_min: cur.lqi_min ?? ZB_LQI_MIN, auto_scan: cur.auto_scan !== false, base_topic: cur.base_topic || 'zigbee2mqtt' });
+            if (cur.source === 'zha') { schema = schema.filter(f => f.name !== 'base_topic'); delete data.base_topic; }
+          }
+          if (k === 'homelab') { // which Proxmox node shows first: only asked with several nodes
+            const nodes = [...new Set(Object.keys(this._hass.states).map(id => id.match(/^sensor\.node_(.+)_cpu_used$/)?.[1]).filter(Boolean))];
+            if (nodes.length > 1) { schema = schema.map(f => (f.name === 'node' ? { ...f, selector: sel([['', 'The first one'], ...[...new Set([...nodes, ...(cur.node ? [cur.node] : [])])].map(n => [n, n])]) } : f)); data.node = cur.node || ''; }
+            else { schema = schema.filter(f => f.name !== 'node'); delete data.node; } // one node: nothing to pick (a node set in YAML stays)
+          }
+          if (k === 'homelab') { // the Proxmox guests Home Assistant has (sensor / binary_sensor <lxc|qemu>_…_status), by name
+            const keys = [...new Set(Object.keys(this._hass.states).map(id => id.match(/^(?:binary_)?sensor\.((?:lxc|qemu)_.+)_status$/)?.[1]).filter(Boolean))];
+            const nm = g => (this._reg.name(`sensor.${g}_status`) || this._reg.name(`binary_sensor.${g}_status`) || g).replace(/\s*status$/i, '');
+            const options = [...new Set([...keys, ...data.pinned])].map(g => ({ value: g, label: nm(g) })).sort((a, b) => a.label.localeCompare(b.label));
+            schema = schema.map(f => (f.name === 'pinned' ? { ...f, selector: { select: { multiple: true, mode: 'list', options } } } : f));
+          }
+          const onForm = v => {
+            const next = { ...(typeof P[k] === 'object' && P[k] ? P[k] : {}) };
+            for (const [kk, vv] of Object.entries(v)) {
+              let val = vv;
+              if (k === 'homelab' && kk === 'auto_guests') { // on is the default: stored only when off; the Servers label changes with it
+                const was = next[kk] !== false; if (vv === false) next[kk] = false; else delete next[kk];
+                if (was !== (vv !== false)) { set(k, next); this._render(); return; }
+                continue;
+              }
+              if (k === 'homelab' && kk === 'pinned') // a guest written with its own name / icon keeps them
+                val = (Array.isArray(vv) ? vv : String(vv || '').split(',').map(x => x.trim()).filter(Boolean)).map(g => arr(next.pinned).find(o => typeof o === 'object' && o?.key === g) || g);
+              if (k === 'security' && kk === 'doors_view' && (vv === 'list') !== (next.doors_view === 'list')) { // the Timeline bars field comes and goes with it
+                if (vv) next[kk] = vv; else delete next[kk]; set(k, next); this._render(); return;
+              }
+              if (k === 'energy' && kk === 'energy_dashboard_totals') { // on is the default: stored only when off; the form changes with it
+                const was = next[kk] !== false; if (vv === false) next[kk] = false; else delete next[kk];
+                if (was !== (vv !== false)) { set(k, next); this._render(); return; }
+                continue;
+              }
+              if (k === 'water' && (kk === 'pumps' || kk === 'entities')) val = arr(vv).map(id => arr(next[kk]).find(o => typeof o === 'object' && entityId(o) === id) || id);
+              if (k === 'devices' && kk === 'entities') val = arr(vv).map(id => arr(next.entities).find(o => typeof o === 'object' && o.battery === id) || id); // a device's name / icon stay
+              if (k === 'calendar') { // a calendar's / list's own name / colour / icon stay; the defaults are not stored (both, month, today and tomorrow, 7 days)
+                if (kk === 'mode' && (vv || 'both') !== (next.mode || 'both')) { if (['calendar', 'todo'].includes(vv)) next.mode = vv; else delete next.mode; delete next.show; set(k, next); this._render(); return; } // its fields come and go
+                if (kk === 'mode') { delete next.show; continue; }
+                if (kk === 'entities' || kk === 'todo') { // a list picked or removed: its row of options below comes or goes
+                  val = arr(vv).map(id => arr(next[kk]).find(o => typeof o === 'object' && entityId(o) === id) || id);
+                  if (arr(next[kk]).map(entityId).join() !== val.map(entityId).join()) { if (val.length) next[kk] = val; else delete next[kk]; set(k, next); this._render(); return; }
+                }
+                if (kk === 'view') val = ['week', 'day'].includes(vv) ? vv : null;
+                if (kk === 'badge') val = ['tomorrow', 'today', 'off'].includes(vv) ? vv : null;
+                if (kk === 'days') { const n = Math.round(Number(vv)); val = vv === '' || vv == null || !isFinite(n) || n === 7 ? null : Math.min(31, Math.max(1, n)); }
+                if (kk === 'home') { if (vv === false) next.home = false; else delete next.home; continue; } // on by default: stored only when off
+              }
+              if (k === 'tv_light' && kk === 'selects') val = arr(vv).map(id => arr(next.selects).find(o => typeof o === 'object' && entityId(o) === id) || id); // a selector's name / icon stay
+              if (k === 'security' && kk === 'locks') val = arr(vv).map(id => arr(next.locks).find(o => typeof o === 'object' && entityId(o) === id) || id); // a lock's name, kind and icon stay
+              if (k === 'energy' && kk === 'extra') val = arr(vv).map(id => arr(next.extra).find(o => typeof o === 'object' && entityId(o) === id) || id); // a row's name and icon stay
+              if (k === 'security' && kk === 'entrances') val = arr(vv).map(id => arr(next.entrances).find(o => typeof o === 'object' && entityId(o) === id) || id); // a gate's sensor and name stay
+              if (k === 'irrigation' && kk === 'zones') { val = arr(vv).map(id => arr(next.zones ?? next.valves).find(o => typeof o === 'object' && entityId(o) === id) || id); delete next.valves; } // a zone's name and duration are kept
+              if (k === 'car' && kk === 'color') val = rgb2hex(vv);
+              if (k === 'water' && kk === 'trend_hours') { const h = Number(vv); val = [2, 12, 24].includes(h) ? h : null; } // 6 h is the default: not stored
+              if (k === 'security' && kk === 'doors_hours') { const h = Number(vv); val = [6, 12, 18].includes(h) ? h : null; } // 24 h is the default: not stored
+              if (k === 'zigbee') { // the defaults are not stored: every view, both alert kinds, LQI 60, topic zigbee2mqtt
+                if (kk === 'source' && (vv || '') !== (next.source || '')) { if (vv) next.source = vv; else delete next.source; set(k, next); this._render(); return; } // the base topic field comes and goes
+                if (kk === 'views' || kk === 'alerts') {
+                  const all = kk === 'views' ? ZB_VIEWS : ZB_ALERTS, v2 = (Array.isArray(vv) ? vv : String(vv || '').split(',').map(x => x.trim())).filter(x => all.includes(x));
+                  if ([...v2].sort().join() === [...all].sort().join()) delete next[kk]; else next[kk] = v2; // none picked: [] (nothing shown)
+                  continue;
+                }
+                if (kk === 'lqi_min') { const n = Number(vv); if (!isFinite(n) || n === ZB_LQI_MIN || vv === '' || vv == null) delete next[kk]; else next[kk] = n; continue; }
+                if (kk === 'auto_scan') { if (vv === false) next[kk] = false; else delete next[kk]; continue; } // on by default: stored only when off
+                if (kk === 'base_topic') { const b = String(vv || '').trim().replace(/^\/+|\/+$/g, ''); if (!b || b === 'zigbee2mqtt') delete next[kk]; else next[kk] = b; continue; }
+              }
+              if (k === 'timeline') { // the defaults are not stored: 24 h, two sides, both kinds, 30 s, 40 events
+                const D = { hours: 24, layout: 'split', show: 'both', min_offline: 30, max_events: 40, fold_events: 0, ranking: 'collapsed', ranking_sort: 'drops' };
+                if (kk === 'ranking_rows') { // its default follows the ranking: 3 when folded (under / above the timeline), every one otherwise
+                  const d = ['collapsed', 'above'].includes(next.ranking || 'collapsed') ? 3 : 0, n = Math.round(Number(vv));
+                  if (vv === '' || vv == null || !isFinite(n) || n === d) delete next[kk]; else next[kk] = Math.max(0, n); continue;
+                }
+                if (kk === 'ranking' && (vv || 'collapsed') !== (next.ranking || 'collapsed')) { if (vv && vv !== 'collapsed') next.ranking = vv; else delete next.ranking; set(k, next); this._render(); return; } // its fields come and go
+                if (kk === 'zigbee' || kk === 'tunnels' || kk === 'device_pulse') { if (vv === false) next[kk] = false; else delete next[kk]; continue; } // on by default: stored only when off
+                if (kk === 'integrations') { // a multiple select (a comma list in plain forms); "only these" comes and goes with it
+                  const v2 = Array.isArray(vv) ? vv : String(vv || '').split(',').map(x => x.trim()).filter(Boolean), had = arr(next.integrations).length > 0;
+                  if (v2.length) next[kk] = v2; else { delete next[kk]; delete next.integrations_only; }
+                  if (had !== v2.length > 0) { set(k, next); this._render(); return; }
+                  continue;
+                }
+                if (kk === 'integrations_only') { if (vv === true) next[kk] = true; else delete next[kk]; continue; } // off by default
+                if (kk === 'ignore_windows') { const w = String(vv || '').trim(); if (w) next[kk] = w; else delete next[kk]; continue; }
+                if (kk in D) { const n = typeof D[kk] === 'number' ? Number(vv) : vv; if (vv === '' || vv == null || n === D[kk] || (typeof D[kk] === 'number' && !isFinite(n))) delete next[kk]; else next[kk] = n; continue; }
+              }
+              if (k === 'attention' && /^unavailable_/.test(kk)) { // a multiple select (a comma list in plain forms); the default domains are not stored
+                val = Array.isArray(vv) ? vv : String(vv || '').split(',').map(x => x.trim()).filter(Boolean);
+                if (kk === 'unavailable_domains') { if ([...val].sort().join() === [...UNAVAIL_DEFAULT].sort().join()) { delete next[kk]; continue; } if (!val.length) { next[kk] = []; continue; } } // none picked: no domain is listed
+              }
+              if (k === 'attention' && /devices$/.test(kk)) val = [...arr(next[kk]).filter(x => !this._hass.devices?.[x] && !arr(vv).includes(x)), ...arr(vv)]; // names stay
+              if (val === '' || val == null || (Array.isArray(val) && !val.length)) delete next[kk]; else next[kk] = val;
+            }
+            set(k, next);
+          };
+          const formLabels = { exclude_devices: 'Hidden devices', exclude_entities: 'Hidden entities', battery_exclude_devices: 'Hidden from low batteries only', battery_threshold: 'Battery alert below', wifi_threshold: 'Weak Wi-Fi below', tunnels: k === 'timeline' ? 'Include Cloudflare tunnels (down while not healthy)' : 'Cloudflare tunnels', device_pulse: 'Include Device Pulse devices (offline while their pings fail)',
+            name: k === 'car' ? 'Name' : undefined, color: 'Colour', charging: 'Charging (on while it charges)', power: 'Charging power', battery: 'Battery level', range: 'Range',
+            status: 'Status (parked, driving…)', time: k === 'car' ? 'Charging time / time left' : 'Watering time', zones: 'Valves (one per zone)', entrances: 'Gates, garage doors, barriers, shutters', doors_view: 'Doors view', doors_timeline: 'Timeline bars', doors_hours: 'Timeline span', trend_hours: 'Tank trend from the last', locks: 'Locks', notification: 'Reminder notification', interval: 'Water every', weekday: 'Day of the week', tomorrow: 'Water tomorrow (switch)', next: 'Next watering', energy_per_charge: 'This charge: energy', cost_per_charge: 'This charge: cost', energy_month: 'This month: energy',
+            cost_month: 'This month: cost', energy_year: 'This year: energy', cost_year: 'This year: cost',
+            model: 'Car model (draws its picture)', device: 'The car’s device (empty: found from the entities below)', image: 'Your own picture of the car from above (URL, e.g. /local/car.png; empty: drawn)',
+            cabin_image: 'Your own picture of the cabin (URL; empty: drawn)', drive: 'Steering wheel side', capacity: 'Battery capacity (for kWh used since the last charge)',
+            lock: k === 'car' ? 'Lock' : undefined, location: 'Location tracker', odometer: 'Odometer', inside_temp: 'Cabin temperature', outside_temp: 'Outside temperature', pm25: 'PM2.5 (air quality)',
+            power_state: 'Car on / off (or gear)', sentry: 'Sentry / guard mode', sunroof: 'Sunroof', windows: 'Windows', boot: 'Boot / trunk', frunk: 'Frunk', charge_port: 'Charge port', plugged: 'Cable plugged in',
+            charge_switch: 'Start / stop charging (switch)', charge_start: 'Start charging (button)', charge_stop: 'Stop charging (button)', charge_limit: 'Charge limit', charge_current: 'Charging current',
+            fuel: 'Fuel level (hybrid, petrol, diesel)', fuel_range: 'Fuel range', battery_12v: '12V battery', service: 'Next service (date, distance or days)', software: 'Software update',
+            flash: 'Flash the lights', horn: 'Horn', doors: k === 'car' ? 'Doors (open / closed)' : undefined, tire_fl: 'Tyre front left', tire_fr: 'Tyre front right', tire_rl: 'Tyre rear left', tire_rr: 'Tyre rear right',
+            climate: k === 'car' ? 'Climate' : undefined, ac: 'A/C (when there is no climate entity)', fresh_air: 'Fresh air / recirculation', steering_heat: 'Heated steering wheel', battery_heat: 'Battery heating',
+            defrost: 'Defrost', defrost_rear: 'Rear defrost', seat_heat_driver: 'Driver seat heating', seat_vent_driver: 'Driver seat cooling', seat_heat_passenger: 'Passenger seat heating', seat_vent_passenger: 'Passenger seat cooling',
+            seat_heat_rear_left: 'Rear left seat heating', seat_heat_rear_center: 'Rear middle seat heating', seat_heat_rear_right: 'Rear right seat heating', players: 'Music players (empty: found on their own)',
+            energy_dashboard_totals: 'Month and Year from Home Assistant’s Energy data (like Energy History); off: pick your own sensors', month_sensor: 'Month total sensor', year_sensor: 'Year total sensor',
+            stored_sensor: 'Energy stored (shown as Stored on the Energy card; empty: not shown)',
+            extra: 'More rows on the Energy card', exclude: 'Meters to leave out (e.g. a charger that is not behind the house meter)',
+            cpu: 'CPU', memory: 'Memory', disk: 'Disk', swap: 'Swap', containers: 'Containers running', vms: 'VMs running', updates: 'Updates',
+            source: 'Integration', base_topic: 'Zigbee2MQTT base topic', views: 'Show on the System tab', alerts: 'Needs Attention: list', lqi_min: 'Weak signal below (LQI)', auto_scan: 'Scan the network when the map opens (when the last map is 10 min old or more)',
+            zigbee: 'Include Zigbee devices (every kind: sensors and buttons too)',
+            integrations: 'Integrations: watch every device of these', integrations_only: 'Only these integrations (leave out the kinds Needs Attention watches)',
+            ignore_windows: 'Ignore windows: drops that start and end inside these times (e.g. 03:00-03:30, 23:55-00:10 for a nightly reboot)',
+            ranking: 'Stability ranking', ranking_sort: 'Ranking order', ranking_rows: 'Ranking: devices shown before Show all (0: every one)', badge: 'The header badge lights up for', mode: k === 'calendar' ? 'The tab shows' : undefined, todo: 'To-do lists', view: k === 'calendar' ? 'The calendar opens on' : undefined, days: 'Days ahead (today included)', home: k === 'calendar' ? 'Today & tomorrow card on the Home tab (bins to put out, tasks due)' : undefined, fold_events: 'Events shown before Show more (0: every one)',
+            hours: 'Timeline span', layout: 'Layout', show: 'Events to show', min_offline: 'Leave out drops shorter than', max_events: 'Events shown at most',
+            devices: k === 'timeline' ? 'Only these devices (empty: the ones Needs Attention watches)' : undefined,
+            node: 'Node shown first', battery_exclude: 'Batteries hidden from low batteries',
+            unavailable_domains: 'Unavailable: list these kinds of entities', unavailable_integrations: 'Unavailable: also list everything from these integrations',
+            auto_guests: 'Show every container and VM automatically (off: only the servers picked below)',
+            pinned: k === 'homelab' && cur.auto_guests === false ? 'Servers to show' : 'Servers pinned at the top',
+            player: 'TV', speakers: 'Speakers', watch_timer: 'Screen time: watched today (H:MM:SS)', watch_limit: 'Screen time: daily limit (H:MM:SS)', limit_select: 'Screen time: daily limit picker',
+            block_switch: 'Screen time: Block switch', unblock_switch: 'Screen time: Force Unblock switch', light: k === 'tv_light' ? 'TV backlight' : undefined, selects: 'Backlight modes / effects (selectors)',
+            pumps: 'Pumps', entities: k === 'calendar' ? 'Calendars' : k === 'devices' ? 'Batteries to show (empty: every phone, tablet and watch with the Home Assistant app)' : 'Other entities (valves, flow, pressure…)', tank: 'Tank level', quality: 'Water quality', face: 'Face recognition: the last recognised face (badge on the Cameras card; empty: the cameras’ own face sensors)', temperature: k === 'homelab' ? 'CPU temperature' : 'Water temperature' };
+          if (k === 'calendar') this._calForms(det, P, schema, data, onForm, formLabels); // grouped: the tab, then Calendars, then To-do lists
+          else if (k === 'car') this._carForms(det, cur, schema, data, onForm, formLabels, set); // grouped: the car, then one box per card with its switch
+          else det.appendChild(this._form(schema, data, onForm, formLabels));
+          if (k === 'car') { // what was found on the car's device, so it is clear what is left to pick
+            const C = buildModel(this._config, this._hass).E.car, found = [C.lock, C.location, C.battery, C.range, C.odometer, C.climate, ...Object.values(C.tires), ...Object.values(C.seats.heat)].filter(Boolean).length;
+            det.insertAdjacentHTML('beforeend', `<div class="sh-hint" style="margin-top:6px">${C.device ? t('Found on {0}: {1} entities. Pick one only to use another.', esc(this._hass.devices?.[C.device]?.name_by_user || this._hass.devices?.[C.device]?.name || C.device), found) : t('Pick the car’s device (or its battery sensor) and the rest is found on it.')}${C.model ? ' ' + t('Picture: {0}.', esc(C.model.name)) : ''}</div>`);
+          }
+          if (['security', 'media', 'irrigation', 'energy', 'music'].includes(k)) det.insertAdjacentHTML('beforeend', `<div class="sh-hint" style="margin-top:6px">${t('Leave every field empty and they are found on their own. Once you pick one, only what you pick shows.')}</div>`);
+          if (k === 'security') { this._lockOptions(det, P); this._entranceSensors(det, P); }
+          if (k === 'irrigation') this._zoneOptions(det, P);
+          if (k === 'water') this._pumpOptions(det, P);
+          if (k === 'devices') this._deviceOptions(det, P);
+          if (k === 'calendar' && !arr(cur.entities).length && !arr(cur.todo).length) det.insertAdjacentHTML('beforeend', `<div class="sh-hint" style="margin-top:6px">${t('Pick one or more calendars or to-do lists: the tab shows once you do.')}</div>`);
+        } else if (on && k !== 'glance') det.insertAdjacentHTML('beforeend', '<div class="sh-hint">Found automatically from the integrations.</div>');
+      });
     }
     for (const tab of ownLater) { // Your own cards on this tab
       const det = document.createElement('details'); det.className = 'sh-panel'; det.dataset.ownTab = tab;
@@ -2639,7 +2642,7 @@ class SweetHomeCardEditor extends HTMLElement {
       det.addEventListener('toggle', () => { if (det.open) opened.add(key); else opened.delete(key); });
       const n = arr(this._config.cards).filter(c => ownTab(c) === tab).length;
       det.innerHTML = `<summary><span><b>${t('Your own cards')}</b><br><small>${t('Any Home Assistant card on this tab, a custom card too (Card order moves it)')}</small></span>${n ? `<em class="sh-badge ok">${n}</em>` : ''}</summary>`;
-      this._ownCards(det, tab); groups[tab].appendChild(det);
+      this._lazy(det, () => this._ownCards(det, tab)); groups[tab].appendChild(det);
     }
     // the search: the panels whose name or description match (a tab's name matches all its panels); tabs left empty hide
     this._searchBox(body, 'Find a panel: Zigbee, cameras, music…', q => {
@@ -2728,6 +2731,12 @@ class SweetHomeCardEditor extends HTMLElement {
   // Panels: whether Home Assistant has something for each panel, from the model the card builds (true / false), or
   // 'auto' for the panels that watch the whole house (Needs Attention, Online / offline) or read HA's Energy settings
   // the preview opens this tab when it redraws for the change being made (card.js, after a build), so the change is seen
+  // build a <details> box's contents now when it is open, else the first time it is opened
+  _lazy(det, fill) {
+    if (det.open) { fill(); return; }
+    const once = () => { if (!det.open) return; det.removeEventListener('toggle', once); fill(); };
+    det.addEventListener('toggle', once);
+  }
   _showTab(tab) { window.__sweetHomeFocus = { tab, at: Date.now() }; }
   // Card order: which cards don't show ({ card id: true }), as the card works it out (model.js cardsOff), and your own
   // cards when they are all switched off. What only the card can know (HA's Energy settings, Zigbee's source) counts as shown
@@ -2803,7 +2812,11 @@ class SweetHomeCardEditor extends HTMLElement {
     det.appendChild(add);
     if (!mine.length) det.insertAdjacentHTML('beforeend', `<div class="sh-hint">${t(tab === 'home' ? 'Pick a card and add it. It shows under the other cards in the side column of the Home tab, styled like them; Card order moves it.' : 'Pick a card and add it. It shows under the other cards on this tab, styled like them; Card order moves it.')}</div>`);
   }
-  _panelFound() {
+  _panelFound() { // once per redraw: it builds the whole model
+    if (this._pfFor === this._renderN) return this._pf;
+    this._pfFor = this._renderN; return (this._pf = this._panelFound0());
+  }
+  _panelFound0() {
     let E = {}; try { E = buildModel(this._config, this._hass).E || {}; } catch (e) { /* not ready */ }
     const ents = this._hass?.entities || {}, states = this._hass?.states || {}, plat = p => Object.keys(ents).some(id => ents[id].platform === p && states[id]);
     const n = x => (Array.isArray(x) ? x.length : 0) > 0;
