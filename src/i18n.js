@@ -483,6 +483,11 @@ const AR = {
   'This angle is now the start on this device': 'أصبحت هذه الزاوية هي البداية على هذا الجهاز', 'This angle is now the start on all {0}': 'أصبحت هذه الزاوية هي البداية على كل {0}',
   'The angle for all {0} is forgotten': 'أُلغيت الزاوية المحفوظة لكل {0}', 'long press: start view and 3D angle': 'ضغطة مطوّلة: عرض البداية وزاوية العرض',
   'Forget the saved 3D angle': 'إلغاء زاوية العرض المحفوظة', 'Saved 3D angle': 'زاوية محفوظة',
+  'Save 3D angle': 'حفظ زاوية العرض', 'Save the angle again': 'حفظ الزاوية من جديد',
+  'Save the preview’s 3D angle as the start on phones': 'حفظ زاوية العرض في المعاينة كبداية على الهواتف', 'Save the preview’s 3D angle as the start on tablets': 'حفظ زاوية العرض في المعاينة كبداية على الأجهزة اللوحية', 'Save the preview’s 3D angle as the start on computers': 'حفظ زاوية العرض في المعاينة كبداية على الحواسيب',
+  'Save 3D angle: turn and zoom the 3D view in the preview the way you like (no room open), then tap it on a row. That kind of device opens the 3D view like that.': 'حفظ زاوية العرض: أدِر العرض ثلاثي الأبعاد في المعاينة وكبّره كما تحب (دون غرفة مفتوحة)، ثم اضغط الزر في الصف المطلوب. سيفتح هذا النوع من الأجهزة العرض ثلاثي الأبعاد بهذا الشكل.',
+  'Show the 3D view in the preview first (not the floor plan, no room open), then turn it the way you like.': 'اعرض العرض ثلاثي الأبعاد في المعاينة أولًا (وليس المخطط، ودون غرفة مفتوحة)، ثم أدِره كما تحب.',
+  'The preview’s 3D view isn’t ready: wait for it to show, then try again.': 'العرض ثلاثي الأبعاد في المعاينة غير جاهز بعد: انتظر حتى يظهر ثم حاول مرة أخرى.',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -965,6 +970,11 @@ const FR = {
   'This angle is now the start on this device': 'Cet angle est maintenant le départ sur cet appareil', 'This angle is now the start on all {0}': 'Cet angle est maintenant le départ sur tous les {0}',
   'The angle for all {0} is forgotten': 'L’angle pour tous les {0} est oublié', 'long press: start view and 3D angle': 'appui long : vue de départ et angle 3D',
   'Forget the saved 3D angle': 'Oublier l’angle 3D enregistré', 'Saved 3D angle': 'Angle 3D enregistré',
+  'Save 3D angle': 'Enregistrer l’angle 3D', 'Save the angle again': 'Réenregistrer l’angle',
+  'Save the preview’s 3D angle as the start on phones': 'Enregistrer l’angle 3D de l’aperçu comme départ sur les téléphones', 'Save the preview’s 3D angle as the start on tablets': 'Enregistrer l’angle 3D de l’aperçu comme départ sur les tablettes', 'Save the preview’s 3D angle as the start on computers': 'Enregistrer l’angle 3D de l’aperçu comme départ sur les ordinateurs',
+  'Save 3D angle: turn and zoom the 3D view in the preview the way you like (no room open), then tap it on a row. That kind of device opens the 3D view like that.': 'Enregistrer l’angle 3D : tournez et zoomez la vue 3D de l’aperçu comme vous le souhaitez (aucune pièce ouverte), puis touchez le bouton sur une ligne. Ce type d’appareil ouvrira la vue 3D ainsi.',
+  'Show the 3D view in the preview first (not the floor plan, no room open), then turn it the way you like.': 'Affichez d’abord la vue 3D dans l’aperçu (pas le plan, aucune pièce ouverte), puis tournez-la comme vous le souhaitez.',
+  'The preview’s 3D view isn’t ready: wait for it to show, then try again.': 'La vue 3D de l’aperçu n’est pas prête : attendez qu’elle s’affiche, puis réessayez.',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';

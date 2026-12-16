@@ -467,6 +467,8 @@ class SweetHomeCardEditor extends HTMLElement {
       .sh-startm{padding:10px 0;border-bottom:1px dashed var(--divider-color);display:flex;flex-direction:column;gap:8px}
       .sh-startm .h{display:flex;flex-direction:column;font-size:14px}.sh-startm .h small{font-size:12px;color:var(--secondary-text-color)}
       .sh-startm .r{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.sh-startm .d{flex:1 1 110px;display:flex;align-items:center;gap:6px;font-size:14px}.sh-startm .d ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
+      .sh-startm .angs{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}.sh-startm .ang.on{border-color:var(--primary-color);color:var(--primary-color)}
+      .sh-startm .tip,.sh-startm .angmsg{font-size:12px;color:var(--secondary-text-color)}.sh-startm .angmsg{color:var(--warning-color,#f59e0b)}.sh-startm .angmsg:empty{display:none}
       .sh-startm .ang{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--primary-text-color);font:inherit;font-size:13px;cursor:pointer}.sh-startm .ang ha-icon{--mdc-icon-size:16px;color:var(--secondary-text-color)}
       .sh-startm select{min-height:36px;border-radius:10px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--primary-text-color);font:inherit;font-size:13px;padding:0 8px}
       @media (prefers-reduced-motion:reduce){.sh-sec>summary>.chev{transition:none}}
@@ -2768,8 +2770,9 @@ class SweetHomeCardEditor extends HTMLElement {
         const o = {}; for (const d of ['phone', 'tablet', 'pc']) { const x = v[pre + d]; if (x != null && x !== '' && x !== 'auto') o[d] = num ? Number(x) : x; }
         if (Object.keys(o).length) C[key] = o; else delete C[key];
       }
-      // a saved 3D angle (saved from the card: long press on its 3D button) can only be cleared here
-      if (C.default_angle) { for (const d of ['phone', 'tablet', 'pc']) if (v['angle_' + d] === 'auto') delete C.default_angle[d]; if (!Object.keys(C.default_angle).length) delete C.default_angle; }
+      // the 3D angle per kind of device: saved here from the preview (Save 3D angle) or on the card (long press on its 3D button)
+      for (const d of ['phone', 'tablet', 'pc']) { const x = v['angle_' + d]; if (x && typeof x === 'object') (C.default_angle ||= {})[d] = x; else if (x === 'auto' && C.default_angle) delete C.default_angle[d]; }
+      if (C.default_angle && !Object.keys(C.default_angle).length) delete C.default_angle;
       if (!Object.keys(H).length) delete C.house;
       this._emit(typing);
       if (was !== H.type) this._render();
@@ -2923,11 +2926,26 @@ class SweetHomeCardEditor extends HTMLElement {
         + `<div class="sh-seg" role="radiogroup" data-seg="view_${d}" aria-label="${esc(t('Start view on ' + { phone: 'phones', tablet: 'tablets', pc: 'computers' }[d]))}">`
         + V.map(([v, l]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${data['view_' + d] === v}" class="${data['view_' + d] === v ? 'on' : ''}">${esc(t(l))}</button>`).join('') + '</div>'
         + (many ? `<select data-floor="${d}" aria-label="${esc(t('Start floor'))}">${fl.map(([v, l]) => `<option value="${esc(v)}" ${String(data['floor_' + d]) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : '')
-        + (data['angle_' + d] === 'saved' ? `<button type="button" class="ang" data-angclear="${d}" title="${esc(t('Forget the saved 3D angle'))}"><ha-icon icon="mdi:camera-outline"></ha-icon>${esc(t('Saved 3D angle'))}<ha-icon icon="mdi:close"></ha-icon></button>` : '') + '</div>').join('');
+        + `<div class="angs"><button type="button" class="ang" data-angsave="${d}" title="${esc(t('Save the preview’s 3D angle as the start on ' + { phone: 'phones', tablet: 'tablets', pc: 'computers' }[d]))}"><ha-icon icon="mdi:camera-plus-outline"></ha-icon>${esc(t(data['angle_' + d] === 'auto' ? 'Save 3D angle' : 'Save the angle again'))}</button>`
+        + (data['angle_' + d] !== 'auto' ? `<button type="button" class="ang on" data-angclear="${d}" title="${esc(t('Forget the saved 3D angle'))}"><ha-icon icon="mdi:camera-outline"></ha-icon>${esc(t('Saved 3D angle'))}<ha-icon icon="mdi:close"></ha-icon></button>` : '') + '</div></div>').join('')
+      + `<small class="tip">${esc(t('Save 3D angle: turn and zoom the 3D view in the preview the way you like (no room open), then tap it on a row. That kind of device opens the 3D view like that.'))}</small><small class="angmsg" role="status"></small>`;
     box.querySelectorAll('[data-seg] button').forEach(b => b.addEventListener('click', e => { e.preventDefault(); const k = b.parentNode.dataset.seg; if (data[k] !== b.dataset.v) set(k, b.dataset.v); }));
     box.querySelectorAll('select[data-floor]').forEach(s => s.addEventListener('change', () => set('floor_' + s.dataset.floor, s.value)));
     box.querySelectorAll('[data-angclear]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); set('angle_' + b.dataset.angclear, 'auto'); }));
+    box.querySelectorAll('[data-angsave]').forEach(b => b.addEventListener('click', e => {
+      e.preventDefault(); const r = this._previewAngle();
+      if (r.A) { set('angle_' + b.dataset.angsave, r.A); return; }
+      box.querySelector('.angmsg').textContent = t(r.err === '3d' ? 'Show the 3D view in the preview first (not the floor plan, no room open), then turn it the way you like.' : 'The preview’s 3D view isn’t ready: wait for it to show, then try again.');
+    }));
     return box;
+  }
+  // the 3D angle the card's preview shows now (Save 3D angle): { A } or { err: '3d' | 'none' }
+  _previewAngle() {
+    const inDialog = el => { for (let n = el, i = 0; n && i < 80; i++) { if (/-dialog$|^dialog$|^hui-card-preview$/i.test(n.tagName || '')) return true; n = n.host || n.parentNode; } return false; };
+    const cards = [...(window.__sweetHomeCards || [])].filter(c => c.isConnected && c._three);
+    const c = cards.find(x => x._previewProp) || cards.find(inDialog) || (cards.length === 1 ? cards[0] : null);
+    if (!c) return { err: 'none' };
+    const A = c._three.angleNow?.(); return A ? { A } : { err: '3d' };
   }
   // a search box at the top of a step: `run(q)` gets the lower-case text typed ('' when cleared); it is kept across redraws
   _searchBox(body, place, run) {

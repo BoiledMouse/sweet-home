@@ -1356,6 +1356,17 @@ try {
     v('phone', 'auto').click(); const s2 = fl('tablet'); s2.value = 'auto'; s2.dispatchEvent(new Event('change'));
     return ok && !editor._config.default_view && !editor._config.default_floor;
   }));
+  check('Look: Save 3D angle takes the preview\'s 3D angle for that kind of device (a message from the floor plan); ✕ forgets it', await p.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)), sv = d => editor.querySelector(`.sh-startm [data-angsave=${d}]`), msg = () => editor.querySelector('.sh-startm .angmsg')?.textContent || '';
+    if (!sv('phone') || !sv('pc')) return 'no buttons';
+    card._three.view('top'); await wait(50); sv('phone').click();
+    const blocked = !editor._config.default_angle && /3D view/.test(msg());
+    card._three.view('reset'); await wait(50); Object.assign(card._three.goal, { theta: 0.9, phi: 0.7 }); card._three.goal.target.set(0.5, 0, 0);
+    sv('phone').click(); const A = editor._config.default_angle?.phone;
+    const saved = A && Math.abs(A.theta - 0.9) < 0.01 && Math.abs(A.phi - 0.7) < 0.01 && Math.abs(A.x - 0.5) < 0.01 && !editor._config.default_angle.pc;
+    const chip = editor.querySelector('.sh-startm [data-angclear=phone]'); chip?.click();
+    return (blocked && saved && !!chip && !editor._config.default_angle) || JSON.stringify({ blocked, A, chip: !!chip, after: editor._config.default_angle, msg: msg() });
+  }) === true);
   check('Look: the tip switch is "Hide the tip", off by default', await p.evaluate(() => { const i = editor.querySelector('ha-form input[name=hide_hint]'); return !!i && !i.checked && !editor.querySelector('ha-form input[name=hint]'); }));
   await p.evaluate(() => { const i = editor.querySelector('ha-form input[name=hide_hint]'); i.checked = true; i.dispatchEvent(new Event('change')); });
   check('…turning it on hides the tip (hint: false)', await p.evaluate(() => editor._config.hint === false));
