@@ -689,8 +689,13 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       const len = Math.hypot(x2 - x1, z2 - z1);
       const m = new T.Mesh(new T.BoxGeometry(len + over, h, thick), mat);
       const [cx, cz] = this.w((x1 + x2) / 2, (z1 + z2) / 2);
-      m.position.set(cx, y0 + h / 2, cz); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); m.castShadow = cast; m.receiveShadow = true; this._at().add(m); cur?.push(m); return m;
+      m.position.set(cx, y0 + h / 2, cz); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); m.castShadow = cast; m.receiveShadow = true; this._at().add(m); cur?.push(m);
+      if (cut) { m.userData.y0 = y0; m.userData.h = h; m.userData.cap = mat === capMat; cut.push(m); }
+      return m;
     };
+    // `wall_fade: cutaway`: walls in front of the rooms are cut down low, the back walls stay up (a dollhouse
+    // walls-down look; doors stay as they are); the cut walls keep their dark cap on top
+    const cutaway = this.card?._config?.wall_fade === 'cutaway'; let cut = null; this.cutWalls = [];
     // `wall_fade`: the outer walls whose outside faces the camera turn see-through (a cut-away view that follows the camera)
     const fade = this.card?._config?.wall_fade === true; let cur = null; this.fadeWalls = [];
     // an outer wall has no room on one of its sides: it is drawn thicker
@@ -704,6 +709,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       const outer = !o && (!inside(mx + nx, mz + nz, lvl ?? 0) || !inside(mx - nx, mz - nz, lvl ?? 0));
       const t = o ? 0.1 : outer ? 0.22 : 0.12, over = o?.bent ? t * 0.6 : t;
       cur = fade && outer ? [] : null;
+      cut = cutaway && (!type || type === 'w' || type === 'win') ? [] : null;
       if (type === 'half') { // a low wall (kitchen bar, stair rail): `height`, else about two thirds of the wall
         const h = Math.min(WALL_H, o?.h ?? Math.max(0.5, WALL_H * 0.62));
         add(wallMat, x1, z1, x2, z2, 0, h, t, true, over); add(capMat, x1, z1, x2, z2, h, 0.04, t + 0.01, false, over);
@@ -751,13 +757,19 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
         for (const m of cur) { m.material = m.material.clone(); m.userData.op0 = m.material.opacity; m.userData.cast0 = m.castShadow; }
         this.fadeWalls.push({ meshes: cur, out, op: 1 });
       }
+      if (cut?.length) {
+        const inN = inside(mx + nx, mz + nz, lvl ?? 0), n = [inN ? -nx / 0.3 : nx / 0.3, inN ? -nz / 0.3 : nz / 0.3];
+        const top = Math.max(...cut.filter(m => !m.userData.cap).map(m => m.userData.y0 + m.userData.h));
+        this.cutWalls.push({ meshes: cut, n, outer, top, f: 0 });
+      }
     }
-    cur = null;
+    cur = null; cut = null;
   }
 
   // see-through walls (`wall_fade`): an outer wall fades while its outside faces the camera, and comes back as the view
   // turns away; seen from above (the floor plan) nothing fades. Returns how much is still changing.
   _fadeWalls(k) {
+    if (this.cutWalls?.length) return this._cutWalls(k);
     if (!this.fadeWalls?.length) return 0;
     const o = this.orbit, sp = Math.sin(o.phi), vx = sp * Math.sin(o.theta), vz = sp * Math.cos(o.theta); // towards the camera, flat
     const flat = Math.hypot(vx, vz); let mv = 0;
@@ -769,6 +781,26 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       for (const m of W.meshes) {
         const mat = m.material, op = (m.userData.op0 ?? 1) * W.op;
         mat.opacity = op; mat.transparent = op < 0.999 || (m.userData.op0 ?? 1) < 1; mat.depthWrite = W.op > 0.6; m.castShadow = !!m.userData.cast0 && W.op > 0.6; mat.needsUpdate = true;
+      }
+    }
+    return mv;
+  }
+
+  _cutWalls(k) {
+    const o = this.orbit, sp = Math.sin(o.phi), vx = sp * Math.sin(o.theta), vz = sp * Math.cos(o.theta);
+    const flat = Math.hypot(vx, vz), low = Math.max(0.2, WALL_H * 0.26); let mv = 0;
+    for (const W of this.cutWalls) {
+      const d0 = flat < 0.25 ? -1 : (W.n[0] * vx + W.n[1] * vz) / flat, face = W.outer ? d0 : Math.abs(d0);
+      const goal = face > 0.45 ? 1 : face > 0.2 ? (face - 0.2) / 0.25 : 0;
+      const d = goal - W.f; if (Math.abs(d) < 0.003) continue;
+      W.f += d * k; mv += Math.abs(d);
+      const C = W.top + (low - W.top) * W.f;
+      for (const m of W.meshes) {
+        const { y0, h, cap } = m.userData;
+        if (cap) { m.position.y = Math.min(y0, C) + h / 2; continue; }
+        const nh = Math.min(y0 + h, C) - y0;
+        m.visible = nh > 0.005; if (!m.visible) continue;
+        m.scale.y = nh / h; m.position.y = y0 + nh / 2;
       }
     }
     return mv;

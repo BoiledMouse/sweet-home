@@ -229,15 +229,8 @@ export const NAME_ICONS = [[/exhaust|ventilat|extract|\bfans?\b|مروحة|شف�
   [/do not disturb|\bdnd\b/, 'mdi:minus-circle'], [/guest/, 'mdi:account-multiple'], [/sleep|night|نوم/, 'mdi:weather-night'], [/away|vacation|holiday/, 'mdi:airplane'],
   [/motion|presence|occupan/, 'mdi:motion-sensor'], [/plug|socket|outlet|power ?strip|extension|قابس|مقبس/, 'mdi:power-socket-eu']];
 export const NAMED_DOMAINS = ['switch', 'input_boolean', 'fan', 'button', 'input_button', 'script', 'automation', 'valve', 'humidifier'];
-// the kind of device the card runs on: a phone or tablet (touch first; a tablet has a screen side of 600 px or more) or a PC
-export const devType = () => {
-  if (!(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)) return 'pc';
-  return Math.min(screen.width || 0, screen.height || 0) >= 600 ? 'tablet' : 'phone';
-};
-// a default kept by this browser only (long press on a floor or view button): sweet-home:<dashboard>:<kind>
-export const devKey = k => `sweet-home:${location.pathname.split('/')[1] || 'lovelace'}:${k}`;
-export const devGet = k => { try { return localStorage.getItem(devKey(k)); } catch (e) { return null; } };
-export const devSet = (k, v) => { try { if (v == null) localStorage.removeItem(devKey(k)); else localStorage.setItem(devKey(k), String(v)); } catch (e) { /* storage off */ } };
+// the kind of device, and what this browser keeps (devGet / devSet): in myview.js, which the card editor reads too
+export { devType, devKey, devGet, devSet } from './myview.js';
 // The card editor's preview: Home Assistant makes a NEW card for every change typed or picked in the editor (hui-card
 // rebuilds its element in preview mode). The card it removes hands its 3D view (canvas, labels, camera) over here, and
 // the new card takes it instead of building the house again. Not taken within a few seconds: it is thrown away.

@@ -285,7 +285,7 @@ Each 3D view uses the device's graphics. One or two on a dashboard is fine; it p
 | `devices` | Phones and tablets with battery and charging state (default: every Companion app battery sensor) |
 | `hint` | `false` hides the "tap a room" tip shown on first use |
 | `fit_view` | `true`: the angled 3D view zooms so the floor shown fills the window, clear of its buttons, each floor framed on its own; the house is turned (and, in a tall window, seen more from above) so its long side runs along the window's long side, and the floor plan from above is turned the same way. Default off: the whole plan, north up, as before. Card editor: Look → 3D house |
-| `wall_fade` | `true`: see-through walls. The outer walls whose outside faces the camera fade, so you look into the rooms from any side; they come back as you turn the view. Seen from above nothing fades. Default off. Card editor: Look → 3D house |
+| `wall_fade` | `cutaway`: cutaway walls. The walls in front of the rooms drop to a low stub (with their dark top) and the back walls stay up, like a dollhouse; they follow the camera as you turn the view (doors stay as they are). `true`: see-through walls. The outer walls whose outside faces the camera fade, so you look into the rooms from any side; they come back as you turn the view. Seen from above nothing fades. Default off. Card editor: Look → 3D house |
 | `label_fade` | `true`: on a crowded plan, a room label that overlaps a more important one (the selected room, motion, lights on, a bigger room; outdoor rooms rank lower) fades back; hovering it brings it up. Default off: every label as it is. Card editor: Look → 3D house |
 | `door_flash` | `false`: an open door (its sensor says open) is shown open without pulsing red. Default `true`. Card editor: Look → 3D house → Open doors flash red |
 | `room_backdrop` | Phones: the 3D view behind an open room is dimmed and blurred, and a tap outside the room closes it (default). `false`: no blur, and a tap on another room switches to it. Card editor: Look |
@@ -584,6 +584,7 @@ listed below).
   title, artist and album, a progress bar to seek, previous / play / next, shuffle, repeat, volume and mute, source and
   sound mode, power, and **Browse library** to pick something to play from the player's own media library.
   - optional screen-time limits: `watch_timer` (watched today) and `watch_limit` (the daily limit), both as H:MM:SS, `limit_select` (a select to change the limit), `block_switch`, `unblock_switch` (Force Unblock). Pick them in the card editor under Tabs & panels → Media
+  - optional `buttons`: your own buttons on the Media card, `entity_id` or `{entity, name, icon}`. A switch, input_boolean, light or fan turns on / off and lights up while on; a button or input_button is pressed; a script or scene runs. Pick them in the card editor under Tabs & panels → Media, then give each one its name and icon there.
 - **media_server**: found from the Jellyfin, Plex, Sonarr, Radarr and qBittorrent integrations. Tap a movie or an episode
   in the Shows / Movies browser and it plays on your TV, with no setup: the card finds a TV whose source list has
   Jellyfin (Android TV, Google TV and Fire TV over the Android TV integration first, then Android TV Remote, webOS,

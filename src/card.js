@@ -64,9 +64,9 @@ export class SweetHomeCard extends HTMLElement {
   setConfig(config) {
     const prev = this._cfgJSON, prevHouse = this._houseJSON;
     this._config = cleanConfig(config); this._cfgJSON = JSON.stringify(this._config); // what can't be used is left out
-    // what the 3D view is built from: the house without the entity names given per room (names don't change the 3D view)
+    // what the 3D view is built from (the walls' look, `wall_fade`, too: changing it redraws the house): the house without the entity names given per room (names don't change the 3D view)
     const NAMES = ['names', 'light_names', 'lightNames', 'motion_names', 'motionNames'];
-    this._houseJSON = JSON.stringify([this._config.house ?? null, this._config.language ?? null], (k, v) => (NAMES.includes(k) ? undefined : v));
+    this._houseJSON = JSON.stringify([this._config.house ?? null, this._config.language ?? null, this._config.wall_fade ?? null], (k, v) => (NAMES.includes(k) ? undefined : v));
     setSmart(this._config.smart_icons !== false);
     this._applyLook();
     this._kiosk(); // kiosk mode: Home Assistant's bars hidden or shown for the new settings
@@ -537,7 +537,7 @@ export class SweetHomeCard extends HTMLElement {
       // Music (panels/media.js): the music players; the progress bar moves with the clock (_tick)
       { el: $('music'), deps: E.music.players, render: () => this._rMusic() },
       { el: $('cams'), deps: all(E.cameras.map(c => [c.person, c.car, c.motion, c.face, c.plate, c.relay, c.door]), E.face), render: () => this._rCams(), after: () => this._refreshCams(true) },
-      { el: $('media'), deps: all(E.media.tv, E.media.shield, E.media.echoes, E.media.ytTimer, E.media.ytLimit, E.media.ytBlock, E.media.ytForce, E.media.ytSelect), render: () => this._rMedia() },
+      { el: $('media'), deps: all(E.media.tv, E.media.shield, E.media.echoes, E.media.ytTimer, E.media.ytLimit, E.media.ytBlock, E.media.ytForce, E.media.ytSelect, E.media.buttons.map(b => b.id)), render: () => this._rMedia() },
       { el: $('mserver'), deps: all(Object.values(E.mserver).map(o => [Object.values(o).filter(v => typeof v === 'string'), (o.more || []).map(m => Object.values(m))]), this._jfPlayers()), render: () => this._rMServer() },
       // Zigbee: the Summary and Device list cards (panels/zigbee.js); also redrawn when something new is heard on MQTT / from ZHA
       { el: $('zigbee'), deps: zbEnts, render: () => this._rZigbee() },

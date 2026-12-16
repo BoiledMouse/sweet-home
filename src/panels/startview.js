@@ -6,25 +6,16 @@
 // _defFloor and by scene.js through _startAngle (the angle's zoom is against the fitted framing, so it suits any window).
 // Methods of the card (installed on SweetHomeCard.prototype in card.js): `this` is the card.
 import { t as tr } from '../i18n.js';
-import { devType, devGet, devSet, esc, ic, MODEL } from '../core.js';
-import { angleOk, myViewOk } from '../myview.js';
+import { devType, esc, ic, MODEL } from '../core.js';
+import { angleOk, myViewOk, devSet, ownView, forgetOwn } from '../myview.js';
 
 const KIND = { phone: 'phones', tablet: 'tablets', pc: 'computers' };
 const ONE = { phone: 'this phone', tablet: 'this tablet', pc: 'this computer' };
-// what the betas kept in this browser (a start view, floor or 3D angle on its own) reads as a saved view
-const legacyOwn = () => {
-  let a = null; try { a = angleOk(JSON.parse(devGet('angle') || 'null')); } catch (e) { /* ignored */ }
-  const v = devGet('view'), f = devGet('floor');
-  if (!a && v !== 'top' && v !== '3d' && (f == null || f === '')) return null;
-  return myViewOk({ view: a ? '3d' : v === 'top' ? 'top' : '3d', floor: f, angle: a });
-};
-const OWN_KEYS = ['myview', 'angle', 'view', 'floor'];
 
 export class StartViewPanels {
   // My view on this device: { view, floor?, angle?, by: 'device' | 'all' }, or null (the Look settings decide)
   _myView() {
-    let own = null; try { own = myViewOk(JSON.parse(devGet('myview') || 'null')); } catch (e) { /* bad value: ignored */ }
-    own ||= legacyOwn();
+    const own = ownView();
     if (own) return { ...own, by: 'device' };
     const d = devType(), C = this._config || {};
     const cfg = myViewOk(C.my_view?.[d]) || (angleOk(C.default_angle?.[d]) ? myViewOk({ view: '3d', floor: C.default_floor?.[d], angle: C.default_angle[d] }) : null);
@@ -84,7 +75,7 @@ export class StartViewPanels {
     const scope = this._svScope === 'all' && admin ? 'all' : 'device', m = what === 'save' ? this._viewNow() : null;
     if (what === 'save' && !m) return;
     if (scope === 'device') {
-      for (const k of OWN_KEYS) devSet(k, null);
+      forgetOwn();
       if (m) devSet('myview', JSON.stringify(m));
       this._startReframe();
     } else {

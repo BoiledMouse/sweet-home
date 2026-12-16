@@ -574,6 +574,13 @@ const AR = {
   '{0} not shown': '{0} غير معروضة',
   'Cards marked Not shown are switched off or have nothing found; they keep their place for when they show. A change shows in the preview at once, and on the dashboard once you save.': 'البطاقات المعلّمة بـ«غير معروضة» معطّلة أو لم يُعثر لها على شيء؛ وتحتفظ بمكانها لحين ظهورها. يظهر أي تغيير في المعاينة فورًا، وفي لوحة التحكم بعد الحفظ.',
   'The 3D view is folded while Tabs & panels is open, so the cards show here': 'يُطوى العرض ثلاثي الأبعاد ما دامت «التبويبات واللوحات» مفتوحة، لتظهر البطاقات هنا',
+  'Walls (they follow the view as you turn it; seen from above every wall stands)': 'الجدران (تتبع زاوية العرض أثناء التدوير؛ من الأعلى تظهر كل الجدران)',
+  'Off: every wall as it is': 'إيقاف: كل جدار كما هو',
+  'See-through: the outer walls turned towards you fade': 'شفافة: تتلاشى الجدران الخارجية المواجهة لك',
+  'Cutaway: the walls in front of the rooms drop low, the back walls stay up': 'مقطوعة: تنخفض الجدران الأمامية للغرف وتبقى الجدران الخلفية قائمة',
+  'Buttons': 'الأزرار',
+  'Buttons (switches turn on / off; buttons, scripts and scenes run)': 'الأزرار (المفاتيح تُشغَّل وتُطفأ؛ الأزرار والسكربتات والمشاهد تُنفَّذ)',
+  'Icon (empty: the entity’s icon)': 'الأيقونة (فارغ: أيقونة الكيان)',
 };
 const FR = {
   'Shows and Movies count': 'Nombre de séries et de films', 'All in {0}, unreleased included': 'Tout dans {0}, non sortis compris', 'Only what is in {0}': 'Seulement ce qui est dans {0}', 'In {0} / all in {1}': 'Dans {0} / tout dans {1}', 'Only downloaded movies': 'Seulement les films téléchargés', 'Downloaded / all movies': 'Téléchargés / tous les films',
@@ -1147,6 +1154,13 @@ const FR = {
   '{0} not shown': '{0} masquée(s)',
   'Cards marked Not shown are switched off or have nothing found; they keep their place for when they show. A change shows in the preview at once, and on the dashboard once you save.': 'Les cartes marquées Masquée sont désactivées ou n’ont rien trouvé ; elles gardent leur place pour quand elles s’afficheront. Un changement apparaît tout de suite dans l’aperçu, et sur le tableau de bord une fois enregistré.',
   'The 3D view is folded while Tabs & panels is open, so the cards show here': 'La vue 3D est repliée tant qu’Onglets et panneaux est ouvert, pour que les cartes s’affichent ici',
+  'Walls (they follow the view as you turn it; seen from above every wall stands)': 'Murs (ils suivent la vue quand vous la tournez ; vus du dessus, tous les murs restent debout)',
+  'Off: every wall as it is': 'Désactivé : chaque mur tel quel',
+  'See-through: the outer walls turned towards you fade': 'Transparents : les murs extérieurs tournés vers vous s’estompent',
+  'Cutaway: the walls in front of the rooms drop low, the back walls stay up': 'En coupe : les murs devant les pièces s’abaissent, les murs du fond restent debout',
+  'Buttons': 'Boutons',
+  'Buttons (switches turn on / off; buttons, scripts and scenes run)': 'Boutons (les interrupteurs s’allument / s’éteignent ; boutons, scripts et scènes se lancent)',
+  'Icon (empty: the entity’s icon)': 'Icône (vide : celle de l’entité)',
 };
 export const DICTS = { ar: AR, fr: FR };
 let DICT = null, LANG = 'en';
