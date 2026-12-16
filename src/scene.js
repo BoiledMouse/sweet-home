@@ -4,6 +4,9 @@ import { toColor, lineOf, inPoly, polyArea, zoneWalls, zonePoint, spotLayout, li
 import { t as tr } from './i18n.js';
 import { outerWalls, bulbsAlong, treeSpot, BULB_COLORS } from './christmas.js';
 import { MODEL, E, ROOMS, ROOM, WALLS, DOORS, FURN, BADGES, CX, CZ, PLAN_W, PLAN_D, WALL_H, SPAN, tc, esc, ic, clamp, BAD, tempRGB, rgb, COARSE, plugCharger, plugIcon, domIcon, furnName, furnIcon, acMode, acIcon, liteGL } from './core.js';
+// metres of floor one texture repeat covers, by surface
+const N0 = (v, d) => (v == null || isNaN(Number(v)) ? d : Number(v));
+const SURF_REP = { marble: 1.6, tile: 1.2, wood: 2.2, asphalt: 4, patio: 2.4, slabs: 1.8, gravel: 1.2, bark: 1.4, soil: 1.4, decking: 2.2 };
 
 export class HouseScene {
   constructor(THREE, card) {
@@ -282,6 +285,12 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     this.scene.add(d);
   }
 
+  // a square lattice (trellis): white bars on a clear background, 4 squares a repeat (15 cm)
+  _latticeTex() {
+    const T = this.T, c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fff';
+    for (let i = 0; i < 4; i++) { const p = Math.round(i * 128 / 4); g.fillRect(p, 0, 7, 128); g.fillRect(0, p, 128, 7); }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
+  }
   _tex(kind) {
     const T = this.T; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
     const rnd = (a, b) => a + Math.random() * (b - a);
@@ -306,6 +315,24 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     } else if (kind === 'tile') {
       g.fillStyle = '#eef2f6'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(100,116,139,.25)'; g.lineWidth = 2;
       for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); }
+    } else if (kind === 'patio') { // garden surfaces. Patio: 60 cm grey stone tiles, 4 × 4 on one repeat
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = rnd(118, 150) | 0; g.fillStyle = `rgb(${v},${v + 3},${v + 6})`; g.fillRect(i * 64, j * 64, 64, 64); for (let k = 0; k < 260; k++) { const u = rnd(-28, 28) | 0; g.fillStyle = `rgba(${v + u},${v + u + 3},${v + u + 6},.55)`; g.fillRect(i * 64 + rnd(0, 64), j * 64 + rnd(0, 64), 2, 2); } }
+      g.strokeStyle = 'rgba(55,60,66,.55)'; g.lineWidth = 2; for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); }
+    } else if (kind === 'slabs') { // paving slabs: warm sandstone rectangles, laid in a stretcher bond
+      g.fillStyle = '#6f6658'; g.fillRect(0, 0, 256, 256);
+      for (let j = 0; j < 8; j++) for (let i = -1; i < 3; i++) { const v = rnd(170, 215) | 0, x = i * 128 + (j % 2) * 64; g.fillStyle = `rgb(${v},${v - 12 | 0},${v - 30 | 0})`; g.fillRect(x + 1, j * 32 + 1, 126, 30); }
+    } else if (kind === 'gravel') {
+      g.fillStyle = '#a39886'; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 5200; i++) { const v = rnd(120, 225) | 0, r = rnd(1, 2.6); g.fillStyle = `rgb(${v},${v - rnd(4, 14) | 0},${v - rnd(12, 30) | 0})`; g.beginPath(); g.arc(rnd(0, 256), rnd(0, 256), r, 0, 7); g.fill(); }
+    } else if (kind === 'bark') {
+      g.fillStyle = '#4a2f20'; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1400; i++) { const v = rnd(0.6, 1.25); g.fillStyle = `rgb(${130 * v | 0},${82 * v | 0},${58 * v | 0})`; g.save(); g.translate(rnd(0, 256), rnd(0, 256)); g.rotate(rnd(0, 3.2)); g.fillRect(-rnd(3, 7), -1.5, rnd(6, 14), rnd(2, 4)); g.restore(); }
+    } else if (kind === 'soil') {
+      g.fillStyle = '#4a3627'; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 6000; i++) { const v = rnd(0.6, 1.3); g.fillStyle = `rgba(${92 * v | 0},${68 * v | 0},${48 * v | 0},.6)`; g.fillRect(rnd(0, 256), rnd(0, 256), 2, 2); }
+    } else if (kind === 'decking') { // decking boards, about 14 cm wide
+      g.fillStyle = '#5a3d27'; g.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 16) { const v = rnd(0.85, 1.1); g.fillStyle = `rgb(${170 * v | 0},${118 * v | 0},${78 * v | 0})`; g.fillRect(0, y + 1, 256, 14); for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(70,45,25,.18)'; g.fillRect(0, y + rnd(2, 14), 256, 1); } }
     } else {
       g.fillStyle = '#b8b1a5'; g.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 4000; i++) { const v = rnd(150, 200) | 0; g.fillStyle = `rgba(${v},${v - 5},${v - 12},.4)`; g.fillRect(rnd(0, 256), rnd(0, 256), 2, 2); }
@@ -344,7 +371,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       const grp = new T.Group(); this._at().add(grp);
       const mats = [];
       let minx = 1e9, minz = 1e9, maxx = -1e9, maxz = -1e9, area = 0, sx = 0, sz = 0;
-      const rep = r.floor === 'marble' ? 1.6 : r.floor === 'tile' ? 1.2 : r.floor === 'wood' ? 2.2 : r.floor === 'asphalt' ? 4 : 2.5;
+      const rep = SURF_REP[r.floor] || 2.5;
       const floorMat = map => new T.MeshStandardMaterial({ map, roughness: r.floor === 'marble' || r.floor === 'tile' ? 0.35 : r.floor === 'asphalt' ? 0.85 : 0.95, metalness: 0.0, emissive: 0x000000 });
       if (r.poly) { // an outline (slanted or bent edges): one floor slab cut to its shape, with a hole for each stairwell
         const P = r.poly.map(([x, z]) => this.w(x, z)), sh = new T.Shape(P.map(([x, z]) => new T.Vector2(x, -z)));
@@ -426,6 +453,9 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
           }
           m.position.y = y + (style === 'pedestal' ? 0.02 : 0); h.position.y = m.position.y; h.scale.setScalar(style === 'uplight' ? 0.3 : 0.38); p.position.y = Math.max(0.3, y); p.distance = 4.5;
           fp.scale.setScalar(style === 'uplight' ? 0.35 : style === 'pedestal' ? 0.6 : 0.75);
+          // a garden light standing in a raised bed or on a path sits on top of it
+          const top = zone === 'c' ? 0 : FURN.reduce((a, f) => (f.type === 'planter' || f.type === 'path') && (f.level ?? 0) === (r.level ?? 0) && pts[0][0] >= Math.min(f.x0, f.x1) && pts[0][0] <= Math.max(f.x0, f.x1) && pts[0][1] >= Math.min(f.z0, f.z1) && pts[0][1] <= Math.max(f.z0, f.z1) ? Math.max(a, f.type === 'planter' ? N0(f.h, 0.45) - 0.05 : N0(f.h, 0.03)) : a, 0);
+          if (top) for (const o of grp.children.slice(-8)) if (o.position && Math.abs(o.position.x - x) < 0.01 && Math.abs(o.position.z - z) < 0.01) o.position.y += top;
         }
         return { id: lid, lamp: m, halo: h, pl: p, pool: fp, beam, t: 0, l: 0, col: new T.Color(0xffc27a), colT: new T.Color(0xffc27a), ck: 0, ckT: 0 };
       });
@@ -678,6 +708,15 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       } else if (type === 'fence') { // a garden fence: posts, two rails and upright boards with gaps (`height`, else 1.2 m)
         const h = Math.min(WALL_H, o?.h ?? 1.2), len = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / len, uz = (z2 - z1) / len;
         const at = (s, w) => [x1 + ux * s - ux * w / 2, z1 + uz * s - uz * w / 2, x1 + ux * s + ux * w / 2, z1 + uz * s + uz * w / 2];
+        if (o?.style === 'trellis') { // a trellis fence: a square lattice between posts every ~1.8 m and a top rail (`height`, else 1.8 m)
+          const th = Math.min(WALL_H, o?.h ?? 1.8), col = o.color != null ? toColor(o.color, 0x1f1f22) : 0x1f1f22;
+          const pm = new T.MeshStandardMaterial({ color: col, roughness: 0.8 });
+          const lm = new T.MeshStandardMaterial({ color: col, roughness: 0.85, map: (this._lattice ||= this._latticeTex()).clone(), alphaTest: 0.5, side: T.DoubleSide });
+          lm.map.needsUpdate = true; lm.map.repeat.set(len / 0.6, th / 0.6);
+          const np = Math.max(1, Math.round(len / 1.8)); for (let i = 0; i <= np; i++) add(pm, ...at(i * len / np, 0.08), 0, th + 0.04, 0.08);
+          add(lm, x1, z1, x2, z2, 0.02, th - 0.06, 0.02, false, 0); add(pm, x1, z1, x2, z2, th - 0.04, 0.05, 0.06, false, 0);
+          continue;
+        }
         add(fenceMat, ...at(0, 0.09), 0, h + 0.05, 0.09); add(fenceMat, ...at(len, 0.09), 0, h + 0.05, 0.09); // the posts
         add(fenceMat, x1, z1, x2, z2, h * 0.22, 0.06, 0.05, false, 0); add(fenceMat, x1, z1, x2, z2, h * 0.78, 0.06, 0.05, false, 0); // the rails
         const n = Math.max(1, Math.round(len / 0.16)); // the boards, about 10 cm wide with a 6 cm gap
@@ -802,7 +841,12 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       body.visible = m.visible = false;
       this.chargers.push({ m, glow, parts: [body, m], plug: f.plug || null, power: f.power || null, min: N(f.charging_w, 1.5), t: 0 });
     };
-    const plant = (room, x, z, s = 1) => { cyl(room, x, z, 0.2 * s, 0.38 * s, 0xd6cfc4, 0, { r: 0.6 }); ball(room, x, z, 0.32 * s, 0x2f6b3a, 0.62 * s); ball(room, x + 0.12 * s, z - 0.08 * s, 0.22 * s, 0x3f8a4c, 0.85 * s); };
+    // a potted plant; `y` lifts it (a plant in a raised bed sits on its fill), `color` its leaves
+    const shade = (c, k) => { const o = new T.Color(c); o.multiplyScalar(k); return o.getHex(); };
+    const plant = (room, x, z, s = 1, y = 0, color) => { cyl(room, x, z, 0.2 * s, 0.38 * s, 0xd6cfc4, y, { r: 0.6 }); ball(room, x, z, 0.32 * s, color ?? 0x2f6b3a, y + 0.62 * s); ball(room, x + 0.12 * s, z - 0.08 * s, 0.22 * s, color != null ? shade(color, 1.2) : 0x3f8a4c, y + 0.85 * s); };
+    // textured surfaces for paths and raised beds: one texture per surface, repeated to the piece's size
+    const surfTex = this._surfTex ||= {};
+    const surfMat = (kind, w, d) => { const base = surfTex[kind] ||= this._tex(kind), map = base.clone(), rep = SURF_REP[kind] || 2.5; map.needsUpdate = true; map.repeat.set(w / rep, d / rep); return new T.MeshStandardMaterial({ map, roughness: 0.95 }); };
 
     // pieces from the config (house.furniture / room.furniture, or the automatic set for automatic rooms)
     this.tvs = []; this.chargers = []; this.lamps = []; this.fans = []; this.markers = []; this.fpieces = []; this.blinds = []; this.vacuums = []; this.cars = []; this.pools = []; this.sprinklers = []; this.washers = []; this.steams = [];
@@ -829,7 +873,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
           case 'bed': bed(rm, N(f.x, 0), N(f.z, 0), N(f.width, 1.4), N(f.length, 2.0), f.head || 'n', C(f.frame, 0x7c5a3c), C(f.duvet, 0x93c5fd), C(f.headboard, 0xe8dcc8), { pillow: C(f.pillow, 0xffffff), house: !!f.house_headboard, hbH: f.headboard_height }); break;
           case 'chair': chair(rm, N(f.x, 0), N(f.z, 0), f.face || 'n', C(f.color, 0x334155), f.seat != null ? C(f.seat) : undefined); break;
           case 'table': table(rm, N(f.x, 0), N(f.z, 0), N(f.w, 1.2), N(f.d, 0.8), N(f.h, 0.76), C(f.top, 0xd8ccb2), C(f.leg, 0xb7a684), opt(f)); break;
-          case 'plant': plant(rm, N(f.x, 0), N(f.z, 0), N(f.size, 1)); break;
+          case 'plant': plant(rm, N(f.x, 0), N(f.z, 0), N(f.size, 1), N(f.y, 0), f.color != null ? C(f.color, 0x2f6b3a) : undefined); break;
           case 'tv': { // a screen that flickers while its media player plays; facing = the direction the screen looks
             const w = N(f.w, 1.6), hh = N(f.h, 0.9), y = N(f.y, 0.6), alongX = !['e', 'w'].includes(f.facing || 'n');
             const m = box(rm, N(f.x, 0), N(f.z, 0), alongX ? w : 0.05, alongX ? 0.05 : w, hh, 0x05070c, y, { r: 0.2, e: 0x3b82f6, ei: 0 });
@@ -1074,6 +1118,59 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
             for (const [a, b, c, d] of [[x0, z0, x1, z0 + e], [x0, z1 - e, x1, z1], [x0, z0 + e, x0 + e, z1 - e], [x1 - e, z0 + e, x1, z1 - e]]) ext(rm, a, b, c, d, 0.08, 0xf1f5f9, 0, { r: 0.5 });
             const water = ext(rm, x0 + e, z0 + e, x1 - e, z1 - e, 0.05, C(f.color, 0x22d3ee), 0, { r: 0.08, m: 0.1, op: 0.85, e: 0x0e7490, ei: 0.35 });
             water.castShadow = false; this.pools.push(water);
+            break;
+          }
+          case 'path': { // a path or paved area: a thin slab of its surface (`surface`, `h` its height)
+            const x0 = N(f.x0, 0), z0 = N(f.z0, 0), x1 = N(f.x1, 1), z1 = N(f.z1, 3), w = Math.abs(x1 - x0), d = Math.abs(z1 - z0), h = N(f.h, 0.03);
+            add(rm, new T.BoxGeometry(w, h, d), surfMat(f.surface || 'stone', w, d), (x0 + x1) / 2, h / 2, (z0 + z1) / 2, false);
+            break;
+          }
+          case 'planter': { // a raised bed: a timber (or `color`) border round a bed of `fill` (bark, soil, gravel…), `h` high
+            const x0 = Math.min(N(f.x0, 0), N(f.x1, 2)), x1 = Math.max(N(f.x0, 0), N(f.x1, 2)), z0 = Math.min(N(f.z0, 0), N(f.z1, 0.8)), z1 = Math.max(N(f.z0, 0), N(f.z1, 0.8));
+            const h = N(f.h, 0.45), e = Math.min(N(f.edge, 0.08), (x1 - x0) / 3, (z1 - z0) / 3), col = C(f.color, 0xb06a2c);
+            for (const [a, b, c, dd] of [[x0, z0, x1, z0 + e], [x0, z1 - e, x1, z1], [x0, z0 + e, x0 + e, z1 - e], [x1 - e, z0 + e, x1, z1 - e]]) ext(rm, a, b, c, dd, h, col, 0, { r: 0.8 });
+            const w = x1 - x0 - 2 * e, d = z1 - z0 - 2 * e, fh = h - 0.05;
+            add(rm, new T.BoxGeometry(w, fh, d), surfMat(f.fill || 'bark', w, d), (x0 + x1) / 2, fh / 2, (z0 + z1) / 2, false);
+            break;
+          }
+          case 'bench': { // a built-in timber bench: a seat block (`h` high) with a back on its `back` side (none: no back)
+            const x0 = Math.min(N(f.x0, 0), N(f.x1, 1.6)), x1 = Math.max(N(f.x0, 0), N(f.x1, 1.6)), z0 = Math.min(N(f.z0, 0), N(f.z1, 0.6)), z1 = Math.max(N(f.z0, 0), N(f.z1, 0.6));
+            const h = N(f.h, 0.45), col = C(f.color, 0xa8694a), bt = 0.12, bk = f.back || 'n';
+            ext(rm, x0, z0, x1, z1, h - 0.04, shade(col, 0.82), 0, { r: 0.85 });
+            const n = Math.max(2, Math.round(((bk === 'n' || bk === 's') ? z1 - z0 : x1 - x0) / 0.12)); // the seat's slats, running along the bench
+            for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n - 0.012; if (bk === 'n' || bk === 's' || bk === 'none' && x1 - x0 >= z1 - z0) ext(rm, x0, z0 + (z1 - z0) * t0, x1, z0 + (z1 - z0) * t1, 0.04, col, h - 0.04, { r: 0.8 }); else ext(rm, x0 + (x1 - x0) * t0, z0, x0 + (x1 - x0) * t1, z1, 0.04, col, h - 0.04, { r: 0.8 }); }
+            const bh = N(f.back_h, 0.9);
+            if (bk === 'n') ext(rm, x0, z0, x1, z0 + bt, bh, col, 0, { r: 0.8 }); if (bk === 's') ext(rm, x0, z1 - bt, x1, z1, bh, col, 0, { r: 0.8 });
+            if (bk === 'w') ext(rm, x0, z0, x0 + bt, z1, bh, col, 0, { r: 0.8 }); if (bk === 'e') ext(rm, x1 - bt, z0, x1, z1, bh, col, 0, { r: 0.8 });
+            break;
+          }
+          case 'picnic': { // a picnic table: a long top with a bench along each long side
+            const x0 = Math.min(N(f.x0, 0), N(f.x1, 1.6)), x1 = Math.max(N(f.x0, 0), N(f.x1, 1.6)), z0 = Math.min(N(f.z0, 0), N(f.z1, 1.8)), z1 = Math.max(N(f.z0, 0), N(f.z1, 1.8));
+            const col = C(f.color, 0xa86f3c), alongX = x1 - x0 >= z1 - z0, S = alongX ? z1 - z0 : x1 - x0, tw = Math.min(0.85, S * 0.48), bw = Math.min(0.3, (S - tw) / 2 - 0.08), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+            const strip = (a0, a1, y, hh, c) => alongX ? ext(rm, x0 + 0.05, cz + a0, x1 - 0.05, cz + a1, hh, c, y, { r: 0.8 }) : ext(rm, cx + a0, z0 + 0.05, cx + a1, z1 - 0.05, hh, c, y, { r: 0.8 });
+            strip(-tw / 2, tw / 2, 0.71, 0.05, col); strip(-S / 2, -S / 2 + bw, 0.41, 0.045, col); strip(S / 2 - bw, S / 2, 0.41, 0.045, col);
+            for (const e of [0.25, 0.75]) { const leg = shade(col, 0.8); if (alongX) { const lx = x0 + (x1 - x0) * e; ext(rm, lx - 0.04, cz - S / 2 + 0.05, lx + 0.04, cz + S / 2 - 0.05, 0.06, leg, 0.33); ext(rm, lx - 0.04, cz - 0.04, lx + 0.04, cz + 0.04, 0.71, leg, 0); } else { const lz = z0 + (z1 - z0) * e; ext(rm, cx - S / 2 + 0.05, lz - 0.04, cx + S / 2 - 0.05, lz + 0.04, 0.06, leg, 0.33); ext(rm, cx - 0.04, lz - 0.04, cx + 0.04, lz + 0.04, 0.71, leg, 0); } }
+            break;
+          }
+          case 'shed': { // a garden shed: timber walls (`h` high), a roof that overhangs, a door on its `facing` side
+            const x0 = Math.min(N(f.x0, 0), N(f.x1, 2)), x1 = Math.max(N(f.x0, 0), N(f.x1, 2)), z0 = Math.min(N(f.z0, 0), N(f.z1, 1.2)), z1 = Math.max(N(f.z0, 0), N(f.z1, 1.2));
+            const h = N(f.h, 2), col = C(f.color, 0x8a6a4a), fc = f.facing || 's';
+            ext(rm, x0, z0, x1, z1, h, col, 0, { r: 0.9 });
+            const n = Math.max(2, Math.round(Math.max(x1 - x0, z1 - z0) / 0.25)); // board joints
+            for (let i = 1; i < n; i++) { const t = i / n; if (fc === 'n' || fc === 's') { const xx = x0 + (x1 - x0) * t, zz = fc === 's' ? z1 : z0; ext(rm, xx - 0.012, zz - 0.006, xx + 0.012, zz + 0.006, h, shade(col, 0.7), 0); } else { const zz = z0 + (z1 - z0) * t, xx = fc === 'e' ? x1 : x0; ext(rm, xx - 0.006, zz - 0.012, xx + 0.006, zz + 0.012, h, shade(col, 0.7), 0); } }
+            ext(rm, x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1, 0.07, C(f.roof, 0x3f3f46), h, { r: 0.9 });
+            const dw = Math.min(0.85, ((fc === 'n' || fc === 's') ? x1 - x0 : z1 - z0) * 0.4), dh = Math.min(1.85, h - 0.15), dc = C(f.door, shade(col, 0.72)), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+            if (fc === 's') ext(rm, mx - dw / 2, z1, mx + dw / 2, z1 + 0.03, dh, dc, 0); if (fc === 'n') ext(rm, mx - dw / 2, z0 - 0.03, mx + dw / 2, z0, dh, dc, 0);
+            if (fc === 'e') ext(rm, x1, mz - dw / 2, x1 + 0.03, mz + dw / 2, dh, dc, 0); if (fc === 'w') ext(rm, x0 - 0.03, mz - dw / 2, x0, mz + dw / 2, dh, dc, 0);
+            break;
+          }
+          case 'bbq': { // a kamado / kettle barbecue on a stand
+            const x = N(f.x, 0), z = N(f.z, 0), col = C(f.color, 0xc81e1e), dark = 0x27272a;
+            for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3; cyl(rm, x + Math.cos(a) * 0.2, z + Math.sin(a) * 0.2, 0.022, 0.5, dark, 0, { r: 0.5, m: 0.6 }); }
+            add(rm, new T.TorusGeometry(0.22, 0.02, 8, 24), M(dark, { r: 0.5, m: 0.6 }), x, 0.32, z).rotation.x = Math.PI / 2;
+            add(rm, new T.SphereGeometry(0.3, 24, 18), M(col, { r: 0.35 }), x, 0.82, z).scale.set(1, 1.15, 1);
+            add(rm, new T.TorusGeometry(0.3, 0.018, 8, 28), M(dark, { r: 0.5, m: 0.6 }), x, 0.84, z).rotation.x = Math.PI / 2;
+            cyl(rm, x, z, 0.05, 0.05, dark, 1.16, { r: 0.5, m: 0.6 });
             break;
           }
           case 'sprinkler': { // a garden sprinkler: sprays water while its valve / switch is on

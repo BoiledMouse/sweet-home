@@ -233,6 +233,20 @@ try {
     });
     check('room pop-up: All on / All off switches every light in the room with one call; lights_switch: false hides it', r.btn && r.svc === r.want && r.n === r.ids && r.hidden === true, JSON.stringify(r));
   }
+  { // garden pieces: a path, a raised bed (with a plant on it), a bench, a picnic table, a shed and a BBQ are built in 3D
+    const r = await p.evaluate(async () => {
+      const meshes = () => { let n = 0; card._three.scene.traverse(o => { if (o.isMesh) n++; }); return n; };
+      const before = meshes(), c = JSON.parse(JSON.stringify(card._config)), keep = JSON.stringify(card._config), rc = c.house.rooms.find(x => x.area === 'balcony');
+      rc.furniture = [...(rc.furniture || []), { type: 'path', from: [6.2, 5.2], to: [7, 8.8], surface: 'gravel' }, { type: 'planter', from: [7.2, 5.2], to: [9, 6] }, { type: 'plant', x: 8, z: 5.6 },
+        { type: 'bench', from: [7.2, 8.2], to: [8.8, 8.8], back: 's' }, { type: 'picnic', x: 8, z: 7, w: 1.4, d: 1.6 }, { type: 'shed', from: [9, 6.2], to: [9.9, 7.4], facing: 'w' }, { type: 'bbq', x: 9.5, z: 8.5 }];
+      card.setConfig(c); await new Promise(res => setTimeout(res, 1500));
+      const after = meshes(), plant = card._model.furniture.find(f => f.type === 'plant' && f.z === 5.6); // x is shifted with the house, z is not
+      card.setConfig(JSON.parse(keep)); for (let i = 0; i < 50 && !card._three?.scene; i++) await new Promise(res => setTimeout(res, 100)); // rebuilt: wait for the 3D view
+      await new Promise(res => setTimeout(res, 800));
+      return { before, after, plantY: plant?.y };
+    });
+    check('garden pieces: a path, a raised bed with a plant sitting on it, a bench, a picnic table, a shed and a BBQ are drawn', r.after - r.before > 30 && r.plantY === 0.4, JSON.stringify(r));
+  }
   { // garden lights: a pedestal, a wall lantern and an uplight are drawn at their places, the uplight with a beam that lights up
     const r = await p.evaluate(async () => {
       const c = JSON.parse(JSON.stringify(card._config)), rc = c.house.rooms.find(x => x.area && card._model.rooms.find(m => m.area === x.area)?.lights?.length);
@@ -1266,6 +1280,11 @@ try {
   await drag([8.3, 8.9], [9.3, 8.9]);
   check('dragging a lock badge', await p.evaluate(() => editor._config.house.lock_badges[0].x === 9.3));
   await p.evaluate(() => { editor._sel = 2; editor._mode = 'furniture'; editor._fsel = null; editor._render(); });
+  check('an outdoor room\'s furniture palette starts with the garden pieces (path, raised bed, plant…), with a tip and a Fences & trellis button', await p.evaluate(() => {
+    const i = editor._config.house.rooms.findIndex(r => r.outdoor); if (i < 0) return 'no outdoor room'; const was = editor._sel;
+    editor._sel = i; editor._render(); const pal = [...editor.querySelectorAll('[data-pal]')].map(b => b.dataset.pal).slice(0, 3).join(), go = !!editor.querySelector('[data-gofence]');
+    editor._sel = was; editor._render(); return (pal === 'path,planter,plant' && go) || pal;
+  }) === true);
   await p.click('[data-pal="blinds"]'); await p.mouse.click(...await pt(3, 5.2)); await p.waitForTimeout(150);
   check('placing blinds', await p.evaluate(() => editor._config.house.rooms[2].furniture.at(-1).type === 'blinds'));
   await p.click('[data-pal="curtain"]'); await p.mouse.click(...await pt(3, 5.2)); await p.waitForTimeout(150);
@@ -2094,6 +2113,14 @@ try {
   await drag([1, 1.5], [3, 3.5]);
   await p.evaluate(() => { const s = editor.querySelector('[data-wt]'); s.value = 'half'; s.dispatchEvent(new Event('change')); });
   check('drawing a separate wall at an angle and making it a half wall', await p.evaluate(n => { const w = editor._config.house.extra_walls; return w.length === n + 1 && JSON.stringify(w.at(-1)) === '{"from":[1,1.5],"to":[3,3.5],"type":"half"}'; }, nw));
+  check('separate walls: listed as buttons (kind and length) to pick a thin fence; a trellis fence has a colour', await p.evaluate(async () => {
+    const n = editor._config.house.extra_walls.length, btn = editor.querySelector(`[data-wpick="${n - 1}"]`); if (!btn) return 'no list';
+    const s = editor.querySelector('[data-wt]'); s.value = 'trellis'; s.dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 30));
+    const c = editor.querySelector('[data-wc]'); if (!c) return 'no colour'; c.value = '#336699'; c.dispatchEvent(new Event('change'));
+    const w = editor._config.house.extra_walls.at(-1), ok = w.type === 'trellis' && w.color === '#336699' && /Trellis/.test(editor.querySelector(`[data-wpick="${n - 1}"]`)?.textContent || '');
+    const s2 = editor.querySelector('[data-wt]'); s2.value = 'half'; s2.dispatchEvent(new Event('change')); delete editor._config.house.extra_walls.at(-1).color; editor._emit(); editor._render();
+    return ok || JSON.stringify(w);
+  }) === true);
   await p.waitForTimeout(1500);
   check('the card draws the new shapes', await p.evaluate(() => card._model.rooms.find(r => r.id === 'kitchen').poly.length > 8 && card._model.walls.some(w => w[4] === 'half' && w[0] !== w[2] && w[1] !== w[3])));
   { const r = await p.evaluate(async () => {
