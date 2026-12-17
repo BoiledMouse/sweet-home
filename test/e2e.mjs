@@ -455,16 +455,16 @@ try {
     put('sensor.tv1_watched', '0:30:00', { friendly_name: 'TV one watched' }); put('sensor.tv1_limit', '1:00:00'); put('sensor.kid_watched', '1:00:00', { friendly_name: 'Kid watched' }); put('switch.kid_block', 'on');
     put('select.kid_day', '1 hour', { options: ['1 hour', '2 hours'], friendly_name: 'Kid day' }); put('select.kid_weekend', '2 hours', { options: ['1 hour', '2 hours'], friendly_name: 'Kid weekend' }); put('select.kid_bed', '21:00', { options: ['20:00', '21:00'], friendly_name: 'Kid bed' });
     card.setConfig({ ...cfg0, panels: { ...(cfg0.panels || {}), media: { ...(cfg0.panels?.media || {}), watch_timer: 'sensor.tv1_watched', watch_limit: 'sensor.tv1_limit', watch_name: 'Living room TV',
-      screen_time: [{ watch_timer: 'sensor.kid_watched', block_switch: 'switch.kid_block', icon: 'mdi:human-child', limit_select: 'select.kid_day', limit_selects: ['select.kid_weekend', { entity: 'select.kid_bed', name: 'Bedtime', icon: 'mdi:bed' }] }, { name: 'Nothing set' }] } } });
+      screen_time: [{ watch_timer: 'sensor.kid_watched', block_switch: 'switch.kid_block', icon: 'mdi:human-child', limit_select: 'select.kid_day', limit_selects: ['select.kid_weekend', { entity: 'select.kid_bed', name: 'Bed time on school days', icon: 'mdi:bed' }] }, { name: 'Nothing set' }] } } });
     card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
     const t = document.createElement('template'); t.innerHTML = card._rMedia();
     const boxes = [...t.content.querySelectorAll('.yt')].map(b => [b.querySelector('.ytl span').textContent, b.querySelector('.ytl ha-icon')?.getAttribute('icon'), b.querySelector('.ytl').dataset.id, b.querySelector('.bar i').style.width, [...b.querySelectorAll('[data-act=toggle]')].map(x => x.dataset.id).join(),
       [...b.querySelectorAll('.pick')].map(x => [x.dataset.id, x.querySelector('span').textContent, x.querySelector('ha-icon')?.getAttribute('icon')])]);
     card.setConfig(cfg0); for (const id of ['sensor.tv1_watched', 'sensor.tv1_limit', 'sensor.kid_watched', 'switch.kid_block', 'select.kid_day', 'select.kid_weekend', 'select.kid_bed']) delete h.states[id]; card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
     const want = [['Living room TV · Watched today', 'mdi:youtube', 'sensor.tv1_watched', '50%', '', []], ['Kid Watched · Watched today', 'mdi:human-child', 'sensor.kid_watched', '0%', 'switch.kid_block',
-      [['select.kid_day', 'Daily Limit', 'mdi:timer-sand'], ['select.kid_weekend', 'Kid Weekend', 'mdi:timer-sand'], ['select.kid_bed', 'Bedtime', 'mdi:bed']]]];
+      [['select.kid_day', 'Daily Limit', 'mdi:timer-sand'], ['select.kid_weekend', 'Kid Weekend', 'mdi:timer-sand'], ['select.kid_bed', 'Bed time on school days', 'mdi:bed']]]];
     return JSON.stringify(boxes) === JSON.stringify(want) || JSON.stringify(boxes);
-  }); check('media: several screen times show one box each, with its own name, icon, bar, pickers (Daily limit, then the more pickers by name) and Block button', r === true, r); }
+  }); check('media: several screen times show one box each, with its own name, icon, bar, pickers (Daily limit, then the more pickers by name, a typed name as written) and Block button', r === true, r); }
   { const r = await p.evaluate(async () => {
     // Media, the card's own buttons: the name and icon given (else the entity's); a switch toggles (lit while on), a button
     // is pressed, a script runs; one whose entity does not exist is not drawn

@@ -481,7 +481,7 @@ export class MediaPanels {
     return `<div class="yt">
         <div class="ytl" data-act="more" data-id="${x.timer}" data-id2="${x.limit || ''}">${ic(x.icon || 'mdi:youtube')}<span>${name ? `<em>${esc(name)}</em> · ` : ''}${tr('Watched today')}</span><b>${esc(this.v(x.timer) || '—')}</b></div>
         <div class="bar"><i style="width:${pct}%;background:${pct > 90 ? '#f43f5e' : pct > 70 ? '#fbbf24' : '#f472b6'}"></i></div>
-        ${x.selects.length ? `<div class="picks col">${x.selects.map(o => this.pickChip(o.id, 'select', o.name || (o.def ? 'Daily limit' : this.s(o.id)?.attributes.friendly_name || o.id), o.icon || 'mdi:timer-sand')).join('')}</div>` : ''}
+        ${x.selects.length ? `<div class="picks col">${x.selects.map(o => this.pickChip(o.id, 'select', o.name || (o.def ? 'Daily limit' : this.s(o.id)?.attributes.friendly_name || o.id), o.icon || 'mdi:timer-sand', !!o.name)).join('')}</div>` : ''}
         ${!(has(x.block) || has(x.force)) ? '' : `<div class="tiles two">
           ${has(x.block) ? `<button class="tile ${this.on(x.block) ? 'on red' : ''}" data-act="toggle" data-id="${x.block}">${ic('mdi:cancel')}<span>${tr('Block')}</span></button>` : ''}
           ${has(x.force) ? `<button class="tile ${this.on(x.force) ? 'on' : ''}" data-act="toggle" data-id="${x.force}">${ic('mdi:lock-open-variant')}<span>${tr('Force Unblock')}</span></button>` : ''}

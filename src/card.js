@@ -815,9 +815,10 @@ export class SweetHomeCard extends HTMLElement {
     if (this._wxUnsub) { this._wxUnsub.forEach(u => { try { u(); } catch (e) { /* closed */ } }); this._wxUnsub = null; }
     if (this._keyH) { window.removeEventListener('keydown', this._keyH); this._keyH = null; }
   }
-  pickChip(id, kind, label, icon) {
+  // asIs: the label is a name the user typed (shown as written, not translated or title-cased)
+  pickChip(id, kind, label, icon, asIs = false) {
     const st = this.s(id); if (!st) return '';
-    const P = PICK[kind]; const opts = P.list(st) || []; if (!opts.length) return ''; label = tr(label) !== label ? tr(label) : tr(tc(label));
+    const P = PICK[kind]; const opts = P.list(st) || []; if (!opts.length) return ''; if (!asIs) label = tr(label) !== label ? tr(label) : tr(tc(label));
     return `<button class="pick" data-act="pick" data-id="${id}" data-kind="${kind}">${icon ? ic(icon) : ''}<span>${esc(label)}</span><b>${bidi(esc(pretty(P.cur(st))))}</b>${ic('mdi:chevron-down', 'chev')}</button>`;
   }
   // colour swatches + custom picker for RGB lights; white presets use colour temperature when supported
