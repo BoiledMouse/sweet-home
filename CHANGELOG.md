@@ -7,6 +7,7 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 - Card editor, Media → Buttons (and Water → Pumps): a button picked now shows its name / icon row straight away, instead of only after saving and reopening the editor.
+- 3D view: a room whose LED strips or spots are drawn one per light (placed with `light_place`) no longer keeps the view redrawing at full speed for as long as those lights are on; it goes back to its idle frame rate once they have faded in.
 
 ### Changed
 - Media card: your own buttons now sit under the Watched today box instead of above it.
