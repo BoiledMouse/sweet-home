@@ -681,6 +681,8 @@ main{scroll-margin-top:84px}
 .loading.gone,.hint.gone{opacity:0;pointer-events:none}.loading.gone .spinner{animation:none} /* faded out: it stops (spinning on unseen, it kept the page redrawing) */
 .spinner{width:34px;height:34px;border-radius:50%;border:3px solid rgba(var(--ink),.1);border-top-color:var(--teal);animation:spin 1s linear infinite}
 .drawer{position:absolute;top:12px;right:12px;bottom:12px;width:290px;max-width:calc(100% - 24px);padding:16px;border-radius:18px;background:rgba(var(--s2),.82);border:1px solid rgba(var(--ink),.12);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transform:translateX(calc(100% + 20px));transition:transform .35s cubic-bezier(.2,.8,.2,1);overflow:auto;box-shadow:-20px 0 50px -20px rgba(0,0,0,.6)}
+.drawer{z-index:5} /* the open room panel stays above the 3D view's room labels (theirs is 1), on every screen size */
+@media (pointer:fine){.drawer{width:clamp(290px,40%,350px)}} /* PCs: a wider room panel (its rows' names fit), never narrower than before */
 .drawer.open{transform:none}
 .dh{display:flex;align-items:center;gap:10px;margin:-16px -16px 14px;padding:20px 16px 10px;position:sticky;top:-16px;z-index:3;background:rgba(var(--s2),.9);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:18px 18px 0 0;touch-action:none;cursor:grab}
 .dh::before{content:'';position:absolute;top:7px;left:50%;width:38px;height:4px;border-radius:2px;background:rgba(var(--ink),.28);transform:translateX(-50%)}
@@ -750,6 +752,7 @@ main{scroll-margin-top:84px}
 .svback{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;padding:11px;border-radius:14px;border:1px solid var(--line);color:var(--mu);font-size:13px;cursor:pointer}
 .svback:disabled{opacity:.4;cursor:default}
 .svnow{margin-top:10px;font-size:12px;color:var(--mu);text-align:center}
+.svnote{display:flex;align-items:center;gap:6px;margin:8px 2px 0;font-size:11.5px;line-height:1.35;color:var(--mu)}.svnote ha-icon{--mdc-icon-size:15px;flex:none;color:var(--teal)}
 .lrow,.mrow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);margin-bottom:6px;font-size:12.5px;text-align:start;cursor:pointer}
 .lrow span,.mrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lrow b,.mrow b{font-size:11.5px;color:var(--mu);font-weight:600}
 .lrow ha-icon,.mrow ha-icon{color:var(--mu)}
@@ -995,7 +998,6 @@ ha-icon.pulse{animation:none;color:var(--teal)}
      closes the panel; off: no backdrop, a tap on another room switches to it */
   .rback{display:block;position:absolute;inset:0;z-index:4;border-radius:inherit;background:rgba(2,6,23,.4);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
   .viewport:has(.drawer.open) .rback{opacity:1;visibility:visible}
-  .drawer{z-index:5}
 }
 /* phones (under 600 px): smaller room labels in the 3D view (no humidity, rooms without readings left out), the view modes
    as icons, cameras stacked full width. Tablets in portrait (600–820 px, an iPad's 744–834) keep the PC's names, full

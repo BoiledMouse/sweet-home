@@ -210,6 +210,7 @@ export class SweetHomeCard extends HTMLElement {
     this._applyLook();
     this._syncEditing();
     this._kiosk(); // kiosk mode (an entity can turn it on or off; another user can sign in on this tablet)
+    this._syncUserViews(h); // My view's copy in Home Assistant (this person's), read once
     setLang(this._config?.language || h?.locale?.language || h?.language);
     if (!this._model) this._model = buildModel(this._config || {}, h);
     useModel(this._model);

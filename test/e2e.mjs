@@ -382,6 +382,49 @@ try {
     });
     check('My view: 📷 only in edit mode; Save what I see (this device first) keeps view, floor and angle and the card opens like that; Back to automatic; the config\'s my_view per kind of device', Object.values(r).every(Boolean), JSON.stringify(r));
   }
+  { // My view for this device also goes to Home Assistant (the person's user data): with the browser's cache cleared it comes
+    // back, and the 3D view (not moved by hand) turns to it; Back to automatic forgets that copy too
+    const r = await p.evaluate(async () => {
+      const wait = ms => new Promise(res => setTimeout(res, ms)), t = () => card._three, near = (a, b) => Math.abs(a - b) < 0.02, out = {};
+      const dash = location.pathname.split('/')[1] || 'lovelace', clearLocal = () => { for (const k of Object.keys(localStorage)) if (/:(myview|angle|view|floor)$/.test(k)) localStorage.removeItem(k); };
+      const stored = () => window.userData?.sweet_home_my_view?.[dash]?.pc;
+      clearLocal(); card.editMode = true; await wait(50);
+      t().view('reset'); await wait(50); Object.assign(t().goal, { theta: 0.9, phi: 0.7 });
+      card.shadowRoot.querySelector('[data-act="startview"]').click(); await wait(100);
+      out.note = !!card.shadowRoot.querySelector('#sheet .svnote');
+      card.shadowRoot.querySelector('#sheet [data-do="save"]').click(); await wait(300);
+      out.stored = near(stored()?.angle?.theta, 0.9) && near(stored()?.angle?.phi, 0.7);
+      // the browser's cache cleared, the page opened again: read back from Home Assistant, and the view turns to it
+      clearLocal(); globalThis.__sweetHomeMyView = null; t().view('reset'); await wait(50);
+      out.goneLocal = !card._myView();
+      t().touched = false; card._uvFor = null; card._syncUserViews(card._hass); await wait(100);
+      out.back = card._myView()?.by === 'device' && near(t().goal.theta, 0.9) && near(t().goal.phi, 0.7);
+      // moved by hand before it was read: left where it is
+      globalThis.__sweetHomeMyView = null; t().view('reset'); const th = t().goal.theta; t().touched = true;
+      card._uvFor = null; card._syncUserViews(card._hass); await wait(100);
+      out.leftAlone = near(t().goal.theta, th) && card._myView()?.by === 'device';
+      // Back to automatic (this computer): forgotten in Home Assistant too
+      card.shadowRoot.querySelector('[data-act="startview"]').click(); await wait(100);
+      card.shadowRoot.querySelector('#sheet [data-do="auto"]').click(); await wait(300);
+      out.forgot = !stored() && !card._myView();
+      card.editMode = false; await wait(50); t().view('reset');
+      return out;
+    });
+    check('My view for this device is kept in Home Assistant too: back after the browser\'s cache is cleared (the view turns to it unless moved by hand); Back to automatic forgets it there', Object.values(r).every(Boolean), JSON.stringify(r));
+  }
+  { const r = await p.evaluate(async () => {
+    const R = card.shadowRoot, wait = ms => new Promise(res => setTimeout(res, ms)), d = R.getElementById('drawer');
+    if (card._info) { card._closeSheet(); await wait(300); }
+    card._select('living_room'); await wait(600);
+    const dr = d.getBoundingClientRect(), lbl = [...R.querySelectorAll('.lbl')].find(el => el.style.display !== 'none' && !el.classList.contains('dim'));
+    // a label moved under the panel, as the 3D view's labels are when the house sits behind it
+    const lr = R.getElementById('labels').getBoundingClientRect(), was = lbl.style.transform; lbl.style.transform = `translate(${dr.left - lr.left + 20}px,${dr.top - lr.top + 80}px)`;
+    const r = lbl.getBoundingClientRect(), top = R.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const ok = d.classList.contains('open') && Number(getComputedStyle(lbl).zIndex) >= 1 && !!top && !top.closest('.lbl') && !!top.closest('.drawer');
+    lbl.style.transform = was; card._select(null); await wait(400);
+    return ok || JSON.stringify({ open: d.classList.contains('open'), top: top?.className, z: getComputedStyle(lbl).zIndex });
+  });
+  check('an open room panel is above the 3D view\'s room labels (a label under it can\'t show through or be clicked)', r === true, r); }
   check('stairs going up and down, with a stairwell', await p.evaluate(() => card._model.furniture.find(f => f.room === 'stairs' && f.type === 'stairs')?.mode === 'split' && !!card._model.rooms.find(r => r.id === 'stairs').floorRects));
   { // a flight climbing the other way (`reverse`): its first, lowest step is at the +x end, the arrow turns round
     const r = await p.evaluate(() => {

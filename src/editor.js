@@ -11,7 +11,7 @@
 import { configEntities, brokenEntities } from './repairs.js';
 import { CAR_MODELS } from './car.js';
 import { xmasMode } from './christmas.js';
-import { myViewOk, angleOk, devType, ownView, forgetOwn } from './myview.js';
+import { myViewOk, angleOk, devType, ownView, forgetOwn, saveUserView } from './myview.js';
 import { t, setLang, isRTL } from './i18n.js';
 import { ZB_VIEWS, ZB_ALERTS, ZB_LQI_MIN } from './zigbee.js';
 import { kioskConfig, kioskStore, kioskPageEnv, kioskHidesAdmins, kioskTile, KIOSK_DEVICES, KIOSK_TOGGLE } from './kiosk.js';
@@ -2964,7 +2964,7 @@ class SweetHomeCardEditor extends HTMLElement {
     for (const d of ['phone', 'tablet', 'pc']) { // My view (saved on the card: edit mode → 📷 → Save what I see) shows as the fourth choice
       const mv = myViewOk(C.my_view?.[d]) || (angleOk(C.default_angle?.[d]) ? myViewOk({ view: '3d', floor: C.default_floor?.[d], angle: C.default_angle[d] }) : null);
       data['my_' + d] = mv; data['view_' + d] = mv ? 'mine' : C.default_view?.[d] || 'auto'; data['floor_' + d] = C.default_floor?.[d] != null ? String(C.default_floor[d]) : 'auto'; }
-    { // My view saved for this device only (📷 → Only this computer…): kept by this browser, and it wins here, so it shows
+    { // My view saved for this device only (📷 → Only this computer…): kept by this browser (and in Home Assistant), and it wins here, so it shows
       // as this kind's choice (marked "Only this …"); picking another choice for this kind forgets it
       const d = devType(), own = ownView(); if (own) { data['my_' + d] = own; data['view_' + d] = 'mine'; data['own_' + d] = true; } }
     // the floors to choose from: the ones the house has (Home Assistant floors, or the rooms' own levels)
@@ -3080,7 +3080,7 @@ class SweetHomeCardEditor extends HTMLElement {
       if (v.smart_icons === false) C.smart_icons = false; else delete C.smart_icons; // off = the icons set in Home Assistant
       // where the 3D view starts, per kind of device (only what is picked is kept)
       const ownKept = d => v['own_' + d] && v['view_' + d] === 'mine'; // this device's own My view: the card's settings for its kind stay as they were
-      for (const d of ['phone', 'tablet', 'pc']) if (v['own_' + d] && v['view_' + d] !== 'mine') { forgetOwn(); v['own_' + d] = false; }
+      for (const d of ['phone', 'tablet', 'pc']) if (v['own_' + d] && v['view_' + d] !== 'mine') { forgetOwn(); saveUserView(this._hass, null); v['own_' + d] = false; } // its copy in Home Assistant too
       for (const [key, pre, num] of [['default_view', 'view_', false], ['default_floor', 'floor_', true]]) {
         const o = {}; for (const d of ['phone', 'tablet', 'pc']) { if (ownKept(d)) { if (C[key]?.[d] != null) o[d] = C[key][d]; continue; } const x = v[pre + d]; if (x != null && x !== '' && x !== 'auto' && x !== 'mine' && v['view_' + d] !== 'mine') o[d] = num ? Number(x) : x; }
         if (Object.keys(o).length) C[key] = o; else delete C[key];

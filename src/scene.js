@@ -1570,7 +1570,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       if (e.isPrimary) { ptrs.clear(); pinch = null; drag = null; }
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      this.lastInput = performance.now();
+      this.lastInput = performance.now(); this.touched = true; // moved by hand: a start view read late leaves it (the card's _syncUserViews)
       if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), pan: e.button === 2 || e.shiftKey, moving: false, far: 0 };
       if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), r: this.goal.radius, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; drag = null; }
     });
@@ -1608,7 +1608,7 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
     };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
     el.addEventListener('pointerleave', () => { this.hover = null; this.hoverF = null; });
-    el.addEventListener('wheel', e => { e.preventDefault(); this.goal.radius = clamp(this.goal.radius * (1 + Math.sign(e.deltaY) * 0.09), SPAN * 0.5, SPAN * 4.5); this.lastInput = performance.now(); }, { passive: false });
+    el.addEventListener('wheel', e => { e.preventDefault(); this.goal.radius = clamp(this.goal.radius * (1 + Math.sign(e.deltaY) * 0.09), SPAN * 0.5, SPAN * 4.5); this.lastInput = performance.now(); this.touched = true; }, { passive: false });
   }
   _pan(dx, dy) {
     const T = this.T; const k = this.orbit.radius * 0.0016;

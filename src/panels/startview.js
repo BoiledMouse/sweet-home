@@ -1,13 +1,14 @@
 // Sweet Home — My view: how the 3D view opens, saved from what it shows. While the dashboard is being edited, the 📷
 // button in the 3D view's header opens the Start view sheet: "Save what I see" keeps the view (floor plan or 3D), the
-// floor and, in 3D, the camera's angle and zoom, for this device only (this browser: devGet('myview'), the default) or,
+// floor and, in 3D, the camera's angle and zoom, for this device only (this browser: devGet('myview'), the default; a copy
+// goes to the person's Home Assistant user data, which brings it back once the browser's cache was cleared) or,
 // for admins, for every device of this kind (`my_view.<phone|tablet|pc>` in the card's config; Look → Start on shows it
 // as My view). This device's own wins; "Back to automatic" forgets the chosen one. Read by the card's _defView /
 // _defFloor and by scene.js through _startAngle (the angle's zoom is against the fitted framing, so it suits any window).
 // Methods of the card (installed on SweetHomeCard.prototype in card.js): `this` is the card.
 import { t as tr } from '../i18n.js';
 import { devType, esc, ic, MODEL } from '../core.js';
-import { angleOk, myViewOk, devSet, ownView, forgetOwn } from '../myview.js';
+import { angleOk, myViewOk, devSet, ownView, forgetOwn, loadUserViews, saveUserView } from '../myview.js';
 
 const KIND = { phone: 'phones', tablet: 'tablets', pc: 'computers' };
 const ONE = { phone: 'this phone', tablet: 'this tablet', pc: 'this computer' };
@@ -20,6 +21,13 @@ export class StartViewPanels {
     const d = devType(), C = this._config || {};
     const cfg = myViewOk(C.my_view?.[d]) || (angleOk(C.default_angle?.[d]) ? myViewOk({ view: '3d', floor: C.default_floor?.[d], angle: C.default_angle[d] }) : null);
     return cfg ? { ...cfg, by: 'all' } : null;
+  }
+  // My view's copy in Home Assistant (the signed-in person's user data), read once per person (set hass): with this browser's
+  // own gone (cache cleared), the 3D view opens on it, or turns to it if it is already shown and nobody has moved it yet
+  _syncUserViews(h) {
+    const uid = h?.user?.id || ''; if (!h?.callWS || this._uvFor === uid) return;
+    this._uvFor = uid; const was = this._startSig();
+    loadUserViews(h).then(() => { const T = this._three; if (T && this._startSig() !== was && !T.touched && !this._sel && !this._focus) this._startReframe(); });
   }
   // the 3D angle the view opens on (scene.js), from My view
   _startAngle() { return this._myView()?.angle || null; }
@@ -64,6 +72,7 @@ export class StartViewPanels {
       + `<div class="svshot">${shot ? `<img src="${shot}" alt="">` : `<i>${ic('mdi:image-outline')}</i>`}<div><b>${esc(tr('What you see now'))}</b><span>${esc(this._viewWords(now))}</span></div></div>`
       + `<div class="dsec">${esc(tr('Save it for'))}</div>`
       + `<div class="svseg" role="radiogroup" aria-label="${esc(tr('Save it for'))}">${opt('device', tr('Only {0}', tr(ONE[d])))}${opt('all', tr('All {0}', tr(KIND[d])), !admin)}</div>`
+      + (scope === 'device' && this._hass?.callWS ? `<div class="svnote">${ic('mdi:cloud-check-outline')}<span>${esc(tr('Kept in your Home Assistant profile too: clearing the browser\'s cache doesn\'t lose it'))}</span></div>` : '')
       + `<button class="svsave" data-act="sv" data-do="save"${now ? '' : ' disabled'}>${ic('mdi:check')}<span>${esc(tr('Save what I see'))}</span></button>`
       + `<button class="svback" data-act="sv" data-do="auto"${has ? '' : ' disabled'}>${ic('mdi:backup-restore')}<span>${esc(tr('Back to automatic ({0})', scope === 'device' ? tr(ONE[d]) : tr('all {0}', tr(KIND[d]))))}</span></button>`
       + `<div class="svnow">${esc(tr('Now'))}: ${esc(cur)}</div>`;
@@ -77,6 +86,7 @@ export class StartViewPanels {
     if (scope === 'device') {
       forgetOwn();
       if (m) devSet('myview', JSON.stringify(m));
+      saveUserView(this._hass, m); // its copy in Home Assistant (the shown view changes at once; stored in the background)
       this._startReframe();
     } else {
       const cfg = JSON.parse(JSON.stringify(this._config || {}));
