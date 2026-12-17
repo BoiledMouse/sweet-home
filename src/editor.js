@@ -1890,11 +1890,13 @@ class SweetHomeCardEditor extends HTMLElement {
     const cur = () => (typeof P.media === 'object' && P.media ? P.media : {});
     const save = (m, redraw) => { P.media = m; this._config.panels = P; this._emit(!redraw); if (redraw) this._render(); }; // P: the panels form's own object (its other fields read it)
     const box = document.createElement('div'); box.className = 'sh-ed'; box.style.marginTop = '10px';
-    box.innerHTML = `<div><div style="font-weight:600;margin-bottom:4px">${t('Screen time')}</div><div class="sh-hint" style="margin:0">${t('Several TVs or children? Add a screen time for each, with its own name: the Media card shows one box each.')}</div></div>`;
+    box.innerHTML = `<div><div style="font-weight:600;margin-bottom:4px">${t('Screen time')}</div><div class="sh-hint" style="margin:0">${t('Several TVs or children? Add a screen time for each, with its own name: the Media card shows one row each.')}</div>`
+      + `<div class="sh-hint" style="margin:6px 0 0">${esc(t('No timer yet? In Home Assistant: Settings → Devices & services → Helpers → Create helper → History stats. Pick the TV, state “on”, type Time, start {{ today_at() }}, end {{ now() }}: it counts how long the TV was on today.'))}</div>`
+      + `<div class="sh-hint" style="margin:6px 0 0">${t('Times can be H:MM:SS, a duration sensor (hours, minutes), or a number helper in minutes. Leave the daily limit empty to read it from the limit picker (e.g. “1 hour”).')}</div></div>`;
     det.appendChild(box);
     const nameIcon = [{ type: 'grid', name: '', schema: [{ name: 'name', selector: { text: {} } }, { name: 'icon', selector: { icon: {} } }] }];
-    const labels = { name: 'Name (e.g. Living room TV, Sara)', icon: 'Icon (empty: YouTube)', watch_timer: 'Watched today (H:MM:SS)', watch_limit: 'Daily limit (H:MM:SS)', limit_select: 'Daily limit picker', block_switch: 'Block switch', unblock_switch: 'Force Unblock switch' };
-    const ents = [['watch_timer', ['sensor', 'input_text', 'input_datetime']], ['watch_limit', ['sensor', 'input_text', 'input_datetime']], ['limit_select', ['select', 'input_select']], ['block_switch', ['switch', 'input_boolean']], ['unblock_switch', ['switch', 'input_boolean']]]
+    const labels = { name: 'Name (e.g. Living room TV, Sara)', icon: 'Icon (empty: YouTube)', watch_timer: 'Watched today', watch_limit: 'Daily limit (empty: from the picker)', limit_select: 'Daily limit picker', block_switch: 'Block switch', unblock_switch: 'Force Unblock switch' };
+    const ents = [['watch_timer', ['sensor', 'input_text', 'input_datetime', 'input_number', 'number']], ['watch_limit', ['sensor', 'input_text', 'input_datetime', 'input_number', 'number']], ['limit_select', ['select', 'input_select']], ['block_switch', ['switch', 'input_boolean']], ['unblock_switch', ['switch', 'input_boolean']]]
       .map(([name, domain]) => ({ name, selector: { entity: { domain } } }));
     const keys = ['name', 'icon', ...ents.map(x => x.name)];
     if (cur().watch_timer) { // the one picked above
@@ -2412,8 +2414,9 @@ class SweetHomeCardEditor extends HTMLElement {
         { name: 'pumps', selector: { entity: { domain: ['switch', 'input_boolean'], multiple: true } } }, { name: 'entities', selector: { entity: { multiple: true } } }],
       irrigation: [{ name: 'zones', selector: { entity: { domain: ['valve', 'switch', 'input_boolean'], multiple: true } } }, { name: 'interval', selector: { entity: { domain: ['select', 'input_select'] } } }, { name: 'weekday', selector: { entity: { domain: ['select', 'input_select'] } } }, { name: 'tomorrow', selector: { entity: { domain: ['input_boolean', 'switch'] } } }, { name: 'next', selector: { entity: {} } }, { name: 'notification', selector: { entity: {} } }, { name: 'time', selector: { entity: {} } }],
       media: [{ name: 'player', selector: { entity: { domain: 'media_player' } } }, { name: 'speakers', selector: { entity: { domain: 'media_player', multiple: true } } },
-        // screen-time limits: watched today and the daily limit as H:MM:SS, the limit picker, Block / Force Unblock
-        { name: 'watch_timer', selector: { entity: { domain: ['sensor', 'input_text', 'input_datetime'] } } }, { name: 'watch_limit', selector: { entity: { domain: ['sensor', 'input_text', 'input_datetime'] } } },
+        // screen-time limits: watched today and the daily limit (H:MM:SS, or a duration such as History Stats' hours, or a
+        // number helper in minutes; the limit empty: read from the limit picker's option), the limit picker, Block / Force Unblock
+        { name: 'watch_timer', selector: { entity: { domain: ['sensor', 'input_text', 'input_datetime', 'input_number', 'number'] } } }, { name: 'watch_limit', selector: { entity: { domain: ['sensor', 'input_text', 'input_datetime', 'input_number', 'number'] } } },
         { name: 'limit_select', selector: { entity: { domain: ['select', 'input_select'] } } },
         { name: 'block_switch', selector: { entity: { domain: ['switch', 'input_boolean'] } } }, { name: 'unblock_switch', selector: { entity: { domain: ['switch', 'input_boolean'] } } },
         // the card's own buttons: each one's name and icon below the form (_mediaButtonOptions)
@@ -2726,7 +2729,7 @@ class SweetHomeCardEditor extends HTMLElement {
             unavailable_domains: 'Unavailable: list these kinds of entities', unavailable_integrations: 'Unavailable: also list everything from these integrations',
             auto_guests: 'Show every container and VM automatically (off: only the servers picked below)',
             pinned: k === 'homelab' && cur.auto_guests === false ? 'Servers to show' : 'Servers pinned at the top',
-            player: 'TV', speakers: 'Speakers', watch_timer: 'Screen time: watched today (H:MM:SS)', watch_limit: 'Screen time: daily limit (H:MM:SS)', limit_select: 'Screen time: daily limit picker',
+            player: 'TV', speakers: 'Speakers', watch_timer: 'Screen time: watched today (a timer, or a History Stats sensor)', watch_limit: 'Screen time: daily limit (empty: read from the limit picker)', limit_select: 'Screen time: daily limit picker',
             block_switch: 'Screen time: Block switch', unblock_switch: 'Screen time: Force Unblock switch', buttons: 'Buttons (switches turn on / off; buttons, scripts and scenes run)', light: k === 'tv_light' ? 'TV backlight' : undefined, selects: 'Backlight modes / effects (selectors)',
             pumps: 'Pumps', entities: k === 'calendar' ? 'Calendars' : k === 'devices' ? 'Batteries to show (empty: every phone, tablet and watch with the Home Assistant app)' : 'Other entities (valves, flow, pressure…)', tank: 'Tank level', quality: 'Water quality', face: 'Face recognition: the last recognised face (badge on the Cameras card; empty: the cameras’ own face sensors)', temperature: k === 'homelab' ? 'CPU temperature' : 'Water temperature' };
           if (k === 'calendar') this._calForms(det, P, schema, data, onForm, formLabels); // grouped: the tab, then Calendars, then To-do lists
