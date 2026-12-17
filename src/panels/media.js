@@ -529,7 +529,7 @@ export class MediaPanels {
     const btn = (svc, icon, label, big = false) => `<button class="ibtn${big ? ' big' : ''}" data-act="media" data-svc="${svc}" data-id="${M.tv}" aria-label="${tr(label)}">${ic(icon)}</button>`;
     const btns = this._mediaButtons();
     return `<div class="ch">${ic('mdi:television-classic')}<h3>${tr("Media")}</h3><span class="pill" style="--c:${playing ? '#f472b6' : '#94a3b8'}">${esc(tv?.state ? tr(pretty(tv.state)) : '—')}</span></div>
-      <div class="mtv ${playing ? 'playing' : ''}">
+      <div class="mplay ${playing ? 'playing' : ''}">
         <div class="art" data-act="more" data-id="${M.tv}">${pic ? `<img src="${esc(pic)}" alt="">` : ic(a.app_name === 'YouTube' ? 'mdi:youtube' : 'mdi:television-play')}</div>
         <div class="npt" data-act="more" data-id="${M.tv}"><b>${esc(title)}</b><span>${esc(sub)}</span></div>
         ${btn('media_previous_track', 'mdi:skip-previous', 'Previous')}${btn('media_play_pause', playing ? 'mdi:pause' : 'mdi:play', playing ? 'Pause' : 'Play', true)}${btn('media_next_track', 'mdi:skip-next', 'Next')}
