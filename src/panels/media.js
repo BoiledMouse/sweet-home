@@ -468,7 +468,8 @@ export class MediaPanels {
       return `<button class="tile ${on ? 'on' : ''} ${bad ? 'na' : ''}" data-act="${act}" data-id="${b.id}"${b.confirm ? ' data-confirm="1"' : ''}>${ic(icon)}<span>${esc(b.name || tc(a.friendly_name || b.id))}</span></button>`;
     }).join('')}</div>`;
   }
-  // one screen-time box (E.media.screens): watched today against the daily limit, the limit picker, Block / Force Unblock.
+  // one screen-time box (E.media.screens): watched today against the daily limit, its limit pickers (Daily limit, then
+  // the more pickers with their own names), Block / Force Unblock.
   // Its name is the one given in the editor; with several boxes and none given, the watched-today entity's name (so the
   // Rename sheet lists it); with one box and none given, just "Watched today".
   _screenTime(x, several) {
@@ -480,7 +481,7 @@ export class MediaPanels {
     return `<div class="yt">
         <div class="ytl" data-act="more" data-id="${x.timer}" data-id2="${x.limit || ''}">${ic(x.icon || 'mdi:youtube')}<span>${name ? `<em>${esc(name)}</em> · ` : ''}${tr('Watched today')}</span><b>${esc(this.v(x.timer) || '—')}</b></div>
         <div class="bar"><i style="width:${pct}%;background:${pct > 90 ? '#f43f5e' : pct > 70 ? '#fbbf24' : '#f472b6'}"></i></div>
-        <div class="picks col">${this.pickChip(x.select, 'select', 'Daily limit', 'mdi:timer-sand')}</div>
+        ${x.selects.length ? `<div class="picks col">${x.selects.map(o => this.pickChip(o.id, 'select', o.name || (o.def ? 'Daily limit' : this.s(o.id)?.attributes.friendly_name || o.id), o.icon || 'mdi:timer-sand')).join('')}</div>` : ''}
         ${!(has(x.block) || has(x.force)) ? '' : `<div class="tiles two">
           ${has(x.block) ? `<button class="tile ${this.on(x.block) ? 'on red' : ''}" data-act="toggle" data-id="${x.block}">${ic('mdi:cancel')}<span>${tr('Block')}</span></button>` : ''}
           ${has(x.force) ? `<button class="tile ${this.on(x.force) ? 'on' : ''}" data-act="toggle" data-id="${x.force}">${ic('mdi:lock-open-variant')}<span>${tr('Force Unblock')}</span></button>` : ''}
