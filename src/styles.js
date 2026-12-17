@@ -908,7 +908,7 @@ ha-icon.pulse{animation:none;color:var(--teal)}
 .mctl{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:12px}
 .mbtns{margin:0} /* the Media card’s own buttons (panels.media.buttons), under Watched today */
 .yt{padding:10px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);margin-bottom:8px}
-.ytl{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:8px}.ytl ha-icon{color:#ef4444}.ytl span{flex:1;color:var(--mu)}
+.ytl{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:8px}.ytl ha-icon{color:#ef4444}.ytl span{flex:1;min-width:0;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ytl span em{font-style:normal;font-weight:600;color:var(--tx)}
 .yt .bar{margin-bottom:10px}
 .sel{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;padding:5px 10px;border-radius:999px;background:rgba(var(--ink),.06);border:1px solid var(--line);color:var(--mu)}.sel b{color:var(--hi)}.sel ha-icon{--mdc-icon-size:15px}
 .sel.on{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.14)}

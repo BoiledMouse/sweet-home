@@ -468,15 +468,31 @@ export class MediaPanels {
       return `<button class="tile ${on ? 'on' : ''} ${bad ? 'na' : ''}" data-act="${act}" data-id="${b.id}"${b.confirm ? ' data-confirm="1"' : ''}>${ic(icon)}<span>${esc(b.name || tc(a.friendly_name || b.id))}</span></button>`;
     }).join('')}</div>`;
   }
+  // one screen-time box (E.media.screens): watched today against the daily limit, its limit pickers (Daily limit, then
+  // the more pickers with their own names), Block / Force Unblock.
+  // Its name is the one given in the editor; with several boxes and none given, the watched-today entity's name (so the
+  // Rename sheet lists it); with one box and none given, just "Watched today".
+  _screenTime(x, several) {
+    const toSec = s => { const m = /^(\d+):(\d+):(\d+)$/.exec(s || ''); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : null; };
+    const has = id => !!id && !!this.s(id); // a button only for an entity that is set and exists
+    const used = toSec(this.v(x.timer)), lim = toSec(this.v(x.limit));
+    const pct = used != null && lim ? clamp(used / lim * 100, 0, 100) : 0;
+    const name = x.name || (several ? tc(this.s(x.timer)?.attributes.friendly_name || x.timer) : '');
+    return `<div class="yt">
+        <div class="ytl" data-act="more" data-id="${x.timer}" data-id2="${x.limit || ''}">${ic(x.icon || 'mdi:youtube')}<span>${name ? `<em>${esc(name)}</em> · ` : ''}${tr('Watched today')}</span><b>${esc(this.v(x.timer) || '—')}</b></div>
+        <div class="bar"><i style="width:${pct}%;background:${pct > 90 ? '#f43f5e' : pct > 70 ? '#fbbf24' : '#f472b6'}"></i></div>
+        ${x.selects.length ? `<div class="picks col">${x.selects.map(o => this.pickChip(o.id, 'select', o.name || (o.def ? 'Daily limit' : this.s(o.id)?.attributes.friendly_name || o.id), o.icon || 'mdi:timer-sand')).join('')}</div>` : ''}
+        ${!(has(x.block) || has(x.force)) ? '' : `<div class="tiles two">
+          ${has(x.block) ? `<button class="tile ${this.on(x.block) ? 'on red' : ''}" data-act="toggle" data-id="${x.block}">${ic('mdi:cancel')}<span>${tr('Block')}</span></button>` : ''}
+          ${has(x.force) ? `<button class="tile ${this.on(x.force) ? 'on' : ''}" data-act="toggle" data-id="${x.force}">${ic('mdi:lock-open-variant')}<span>${tr('Force Unblock')}</span></button>` : ''}
+        </div>`}
+      </div>`;
+  }
   _rMedia() {
     const M = E.media; const tv = this.s(M.tv);
     const playing = tv?.state === 'playing';
     const a = tv?.attributes || {};
     const pic = a.entity_picture;
-    const toSec = s => { const m = /^(\d+):(\d+):(\d+)$/.exec(s || ''); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : null; };
-    const has = id => !!id && !!this.s(id); // a button only for an entity that is set and exists
-    const used = toSec(this.v(M.ytTimer)), lim = toSec(this.v(M.ytLimit));
-    const pct = used != null && lim ? clamp(used / lim * 100, 0, 100) : 0;
     const q = M.qbt;
     return `<div class="ch">${ic('mdi:television-classic')}<h3>${tr("Media")}</h3><span class="pill" style="--c:${playing ? '#f472b6' : '#94a3b8'}">${esc(tv?.state ? tr(pretty(tv.state)) : '—')}</span></div>
       <div class="np ${playing ? 'playing' : ''}" data-act="more" data-id="${M.tv}">
@@ -493,15 +509,7 @@ export class MediaPanels {
       </div>
       ${a.volume_level != null ? this.slider(M.tv, 'vol', Math.max(1, Math.round(a.volume_level * 100)), '#f472b6') : ''}
       <div class="picks col">${this.pickChip(M.tv, 'source', 'Source', 'mdi:import')}</div>
-      ${!M.ytTimer ? '' : `<div class="yt">
-        <div class="ytl" data-act="more" data-id="${M.ytTimer}" data-id2="${M.ytLimit}">${ic('mdi:youtube')}<span>${tr("Watched today")}</span><b>${esc(this.v(M.ytTimer) || '—')}</b></div>
-        <div class="bar"><i style="width:${pct}%;background:${pct > 90 ? '#f43f5e' : pct > 70 ? '#fbbf24' : '#f472b6'}"></i></div>
-        <div class="picks col">${this.pickChip(M.ytSelect, 'select', 'Daily limit', 'mdi:timer-sand')}</div>
-        ${!(has(M.ytBlock) || has(M.ytForce)) ? '' : `<div class="tiles two">
-          ${has(M.ytBlock) ? `<button class="tile ${this.on(M.ytBlock) ? 'on red' : ''}" data-act="toggle" data-id="${M.ytBlock}">${ic('mdi:cancel')}<span>${tr("Block")}</span></button>` : ''}
-          ${has(M.ytForce) ? `<button class="tile ${this.on(M.ytForce) ? 'on' : ''}" data-act="toggle" data-id="${M.ytForce}">${ic('mdi:lock-open-variant')}<span>${tr("Force Unblock")}</span></button>` : ''}
-        </div>`}
-      </div>`}
+      ${M.screens.map(x => this._screenTime(x, M.screens.length > 1)).join('')}
       ${this._mediaButtons()}
 `;
   }

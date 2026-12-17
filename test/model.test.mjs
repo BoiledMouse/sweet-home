@@ -239,6 +239,17 @@ test('a panel with several fields: pick any and only what you picked shows; pick
   assert.deepEqual([own.locks.length, own.doors.length, own.alarm, own.cameras.length, own.irrigation.valves.length, own.media.tv], [0, 0, null, 1, 0, null]);
   assert.ok(buildModel({ panels: { security: { gate: { relay: 'switch.g' } } } }, h).E.locks.length, 'the older gate alone still finds the rest');
 });
+test('Media: several screen times, each with its own name (the first from the panel\'s own fields)', () => {
+  const S = media => buildModel({ panels: { media } }, hass).E.media.screens;
+  assert.deepEqual(S({}), [], 'none set: no screen time');
+  assert.deepEqual(S({ watch_timer: 'sensor.a', watch_limit: 'sensor.al' }), [{ name: null, icon: null, timer: 'sensor.a', limit: 'sensor.al', block: null, force: null, selects: [] }]);
+  const two = S({ watch_timer: 'sensor.a', watch_name: ' Living room TV ', screen_time: [{ name: 'Sara', icon: 'mdi:human-child', watch_timer: 'sensor.b', limit_select: 'select.b', block_switch: 'switch.b' }, {}, { name: 'No timer' }] });
+  assert.deepEqual(two.map(x => [x.name, x.icon, x.timer, x.selects.map(o => o.id).join(), x.block]), [['Living room TV', null, 'sensor.a', '', null], ['Sara', 'mdi:human-child', 'sensor.b', 'select.b', 'switch.b']]);
+  // more pickers in the same box: the Daily limit picker first, then each one with its own name and icon (else none)
+  assert.deepEqual(S({ watch_timer: 'sensor.a', limit_select: 'select.day', limit_selects: ['select.weekend', { entity: 'select.bed', name: ' Bedtime ', icon: 'mdi:bed' }, { name: 'no entity' }] })[0].selects,
+    [{ id: 'select.day', name: null, icon: null, def: true }, { id: 'select.weekend', name: null, icon: null, def: false }, { id: 'select.bed', name: 'Bedtime', icon: 'mdi:bed', def: false }]);
+  assert.deepEqual(S({ screen_time: [{ watch_timer: 'sensor.c' }] }).map(x => x.timer), ['sensor.c'], 'only the list: still shown');
+});
 test('two rooms on the same area (or with the same name) still get their own ids', () => {
   const m = buildModel({ house: { rooms: [{ area: 'living', rects: [[0, 0, 4, 4]] }, { area: 'living', name: 'Living room corridor', rects: [[4, 0, 6, 4]] }, { name: 'Hall', rects: [[0, 4, 4, 6]] }, { name: 'Hall', rects: [[4, 4, 6, 6]] }] } }, hass);
   assert.deepEqual(m.rooms.map(r => r.id), ['living', 'living_2', 'hall', 'hall_2']);

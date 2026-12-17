@@ -1882,6 +1882,77 @@ class SweetHomeCardEditor extends HTMLElement {
       box.appendChild(row);
     });
   }
+  // Media → Screen time: a name and icon for the one picked above (`watch_name`, `watch_icon`), then more of them
+  // (`screen_time`: {name, icon, watch_timer, watch_limit, limit_select, block_switch, unblock_switch} each), one per TV
+  // or child, each with Remove, and "Add a screen time". The Media card shows one box each, under its name. Each one can
+  // have more pickers (limit_selects, _stPickers) besides its Daily limit picker.
+  _screenTimeOptions(det, P) {
+    const cur = () => (typeof P.media === 'object' && P.media ? P.media : {});
+    const save = (m, redraw) => { P.media = m; this._config.panels = P; this._emit(!redraw); if (redraw) this._render(); }; // P: the panels form's own object (its other fields read it)
+    const box = document.createElement('div'); box.className = 'sh-ed'; box.style.marginTop = '10px';
+    box.innerHTML = `<div><div style="font-weight:600;margin-bottom:4px">${t('Screen time')}</div><div class="sh-hint" style="margin:0">${t('Several TVs or children? Add a screen time for each, with its own name: the Media card shows one box each.')}</div></div>`;
+    det.appendChild(box);
+    const nameIcon = [{ type: 'grid', name: '', schema: [{ name: 'name', selector: { text: {} } }, { name: 'icon', selector: { icon: {} } }] }];
+    const labels = { name: 'Name (e.g. Living room TV, Sara)', icon: 'Icon (empty: YouTube)', watch_timer: 'Watched today (H:MM:SS)', watch_limit: 'Daily limit (H:MM:SS)', limit_select: 'Daily limit picker', block_switch: 'Block switch', unblock_switch: 'Force Unblock switch' };
+    const ents = [['watch_timer', ['sensor', 'input_text', 'input_datetime']], ['watch_limit', ['sensor', 'input_text', 'input_datetime']], ['limit_select', ['select', 'input_select']], ['block_switch', ['switch', 'input_boolean']], ['unblock_switch', ['switch', 'input_boolean']]]
+      .map(([name, domain]) => ({ name, selector: { entity: { domain } } }));
+    const keys = ['name', 'icon', ...ents.map(x => x.name)];
+    if (cur().watch_timer) { // the one picked above
+      const row = document.createElement('div'); row.className = 'sh-ent'; row.style.display = 'block';
+      row.innerHTML = `<span class="nm">${t('Screen time {0}', 1)}<small>${esc(cur().watch_timer)}</small></span>`;
+      row.appendChild(this._form(nameIcon, { name: cur().watch_name || '', icon: cur().watch_icon || '' }, (v, typing) => {
+        const m = { ...cur() };
+        for (const [k, kk] of [['name', 'watch_name'], ['icon', 'watch_icon']]) { const x = String(v[k] || '').trim(); if (x) m[kk] = x; else delete m[kk]; }
+        save(m, false);
+      }, labels, true));
+      this._stPickers(row, cur().limit_selects, (L, redraw) => { const m = { ...cur() }; if (L.length) m.limit_selects = L; else delete m.limit_selects; save(m, redraw); });
+      box.appendChild(row);
+    }
+    const first = cur().watch_timer ? 2 : 1;
+    arr(cur().screen_time).forEach((e, i) => {
+      const o = typeof e === 'object' && e ? e : {};
+      const row = document.createElement('div'); row.className = 'sh-ent'; row.style.display = 'block'; row.dataset.screen = i;
+      row.innerHTML = `<div class="sh-subrow"><span class="nm">${esc(o.name || t('Screen time {0}', first + i))}${o.watch_timer ? `<small>${esc(o.watch_timer)}</small>` : ''}</span>`
+        + `<button class="sh-btn" data-st-del="${i}"><ha-icon icon="mdi:delete-outline"></ha-icon>${esc(t('Remove'))}</button></div>`;
+      row.querySelector('[data-st-del]').addEventListener('click', ev => { ev.preventDefault(); const m = { ...cur() }, L = arr(m.screen_time).filter((x, j) => j !== i); if (L.length) m.screen_time = L; else delete m.screen_time; save(m, true); });
+      row.appendChild(this._form([...nameIcon, ...ents], Object.fromEntries(keys.map(k => [k, o[k] || ''])), (v, typing) => {
+        const m = { ...cur() }, L = arr(m.screen_time).slice(), n = { ...(typeof L[i] === 'object' && L[i] ? L[i] : {}) }; // its pickers (limit_selects) stay
+        for (const k of keys) { const x = String(v[k] || '').trim(); if (x) n[k] = x; else delete n[k]; }
+        L[i] = n; m.screen_time = L; save(m, false);
+      }, labels, true));
+      this._stPickers(row, o.limit_selects, (P2, redraw) => {
+        const m = { ...cur() }, L = arr(m.screen_time).slice(), n = { ...(typeof L[i] === 'object' && L[i] ? L[i] : {}) };
+        if (P2.length) n.limit_selects = P2; else delete n.limit_selects; L[i] = n; m.screen_time = L; save(m, redraw);
+      });
+      box.appendChild(row);
+    });
+    const add = document.createElement('div'); add.className = 'sh-row';
+    add.innerHTML = `<button class="sh-btn" data-st-add><ha-icon icon="mdi:plus"></ha-icon>${esc(t('Add a screen time'))}</button>`;
+    add.firstChild.addEventListener('click', ev => { ev.preventDefault(); const m = { ...cur() }; m.screen_time = [...arr(m.screen_time), {}]; save(m, true); });
+    box.appendChild(add);
+  }
+  // Screen time → More pickers for one box (`limit_selects`: `entity_id` or {entity, name, icon} each), shown under the
+  // Daily limit picker: picked in one field, then each one's name and icon. list: its current list; put(list, redraw) saves it.
+  _stPickers(row, list, put) {
+    const ids = arr(list).map(entityId).filter(Boolean);
+    row.appendChild(this._form([{ name: 'limit_selects', selector: { entity: { domain: ['select', 'input_select'], multiple: true } } }], { limit_selects: ids }, v => {
+      const L = arr(v.limit_selects).map(id => arr(list).find(o => typeof o === 'object' && entityId(o) === id) || id);
+      put(L, L.map(entityId).join() !== ids.join()); // one picked or removed: its name row comes or goes at once
+    }, { limit_selects: 'More pickers in this box (e.g. a weekend limit, bedtime)' }));
+    arr(list).forEach((e, j) => {
+      const id = entityId(e); if (!id) return;
+      const o = typeof e === 'object' && e ? e : { entity: id };
+      const sub = document.createElement('div'); sub.className = 'sh-sub'; sub.dataset.picker = id;
+      sub.innerHTML = `<span class="nm">${esc(this._reg.name(id))}<small>${esc(id)}</small></span>`;
+      sub.appendChild(this._form([{ type: 'grid', name: '', schema: [{ name: 'name', selector: { text: {} } }, { name: 'icon', selector: { icon: {} } }] }],
+        { name: o.name || '', icon: o.icon || '' }, (v, typing) => {
+          const L = arr(list).slice(), n = { ...o, entity: id };
+          for (const k of ['name', 'icon']) { const x = String(v[k] || '').trim(); if (x) n[k] = x; else delete n[k]; }
+          L[j] = Object.keys(n).length === 1 ? id : n; put(L, false);
+        }, { name: 'Picker name (e.g. Weekend limit; empty: the entity’s name)', icon: 'Icon (empty: hourglass)' }, true));
+      row.appendChild(sub);
+    });
+  }
   _pumpOptions(det, P) {
     const W = typeof P.water === 'object' && P.water ? P.water : null, list = arr(W?.pumps);
     if (!list.length) return;
@@ -2418,6 +2489,7 @@ class SweetHomeCardEditor extends HTMLElement {
           const data = { ...cur };
           if (k === 'water' && cur.pumps) data.pumps = arr(cur.pumps).map(entityId).filter(Boolean);
           if (k === 'media' && cur.buttons) data.buttons = arr(cur.buttons).map(entityId).filter(Boolean);
+          if (k === 'media') { delete data.screen_time; delete data.watch_name; delete data.watch_icon; delete data.limit_selects; } // their own forms (Screen time)
           if (k === 'water' && cur.entities) data.entities = arr(cur.entities).map(entityId).filter(Boolean);
           if (k === 'security' && cur.entrances) data.entrances = arr(cur.entrances).map(entityId).filter(Boolean);
           if (k === 'security' && cur.locks) data.locks = arr(cur.locks).map(entityId).filter(Boolean);
@@ -2557,6 +2629,10 @@ class SweetHomeCardEditor extends HTMLElement {
                 if (was !== (vv !== false)) { set(k, next); this._render(); return; }
                 continue;
               }
+              if (k === 'media' && ['screen_time', 'watch_name', 'watch_icon', 'limit_selects'].includes(kk)) continue; // kept by Screen time below (_screenTimeOptions), not this form
+              if (k === 'media' && kk === 'watch_timer' && !vv !== !next.watch_timer) { // the first screen time's name row comes or goes at once
+                if (vv) next[kk] = vv; else delete next[kk]; set(k, next); this._render(); return;
+              }
               if ((k === 'media' && kk === 'buttons') || (k === 'water' && (kk === 'pumps' || kk === 'entities'))) { // a button's / pump's own options stay
                 val = arr(vv).map(id => arr(next[kk]).find(o => typeof o === 'object' && entityId(o) === id) || id);
                 // one picked or removed: its row of options below comes or goes at once
@@ -2664,7 +2740,7 @@ class SweetHomeCardEditor extends HTMLElement {
           if (k === 'security') { this._lockOptions(det, P); this._entranceSensors(det, P); }
           if (k === 'irrigation') this._zoneOptions(det, P);
           if (k === 'water') this._pumpOptions(det, P);
-          if (k === 'media') this._mediaButtonOptions(det, P);
+          if (k === 'media') { this._screenTimeOptions(det, P); this._mediaButtonOptions(det, P); }
           if (k === 'devices') this._deviceOptions(det, P);
           if (k === 'calendar' && !arr(cur.entities).length && !arr(cur.todo).length) det.insertAdjacentHTML('beforeend', `<div class="sh-hint" style="margin-top:6px">${t('Pick one or more calendars or to-do lists: the tab shows once you do.')}</div>`);
         } else if (on && k !== 'glance') det.insertAdjacentHTML('beforeend', '<div class="sh-hint">Found automatically from the integrations.</div>');
