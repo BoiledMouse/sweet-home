@@ -5,18 +5,19 @@ export const CSS = `
 *{box-sizing:border-box}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 ha-icon{--mdc-icon-size:20px;display:inline-flex}
-small{font-size:.62em;font-weight:500;opacity:.7;margin-left:2px}
+small{font-size:max(.62em,9px);font-weight:500;opacity:.7;margin-left:2px} /* units (kW, °C): never under 9 px (beside small numbers they were 6.5 px, unreadable) */
 .app{position:relative;min-height:100vh;background:radial-gradient(1200px 700px at 15% -10%,#17305e 0%,transparent 60%),radial-gradient(900px 600px at 100% 10%,#3b1b52 0%,transparent 55%),radial-gradient(900px 700px at 50% 120%,#0d3b44 0%,transparent 60%),var(--bg);overflow:clip;padding:22px 26px 10px}
-.aurora{position:absolute;border-radius:50%;filter:blur(90px);opacity:.35;pointer-events:none;animation:drift 26s ease-in-out infinite alternate}
+/* the aurora stays still on every device: drifting, it made the page redraw every frame, forever, and with it the
+   frosted glass of every card above it (most of a PC's graphics work while the dashboard was just open) */
+.aurora{position:absolute;border-radius:50%;filter:blur(90px);opacity:.35;pointer-events:none}
 .a1{width:520px;height:520px;background:#2563eb;top:-160px;left:20%}
-.a2{width:420px;height:420px;background:#9333ea;top:30%;right:-140px;animation-delay:-8s}
-.a3{width:460px;height:460px;background:#0d9488;bottom:-200px;left:-120px;animation-delay:-16s}
-@keyframes drift{to{transform:translate(80px,60px) scale(1.15)}}
+.a2{width:420px;height:420px;background:#9333ea;top:30%;right:-140px}
+.a3{width:460px;height:460px;background:#0d9488;bottom:-200px;left:-120px}
 @media (hover:none){.tile:active,.ibtn:active,.pick:active,.opt:active,.gl:active,.tb:active,.abtn:active{filter:brightness(1.3)}}
 /* phones: no grey rectangle from the browser on a tap (it ignores rounded corners); the card's own press effect shows instead */
 :host{-webkit-tap-highlight-color:transparent}
 @media (hover:none){:host([look=light]) :is(.tile,.ibtn,.pick,.opt,.gl,.tb,.abtn):active{filter:brightness(.93)}:is(.tile,.abtn,.lrow,.mrow,.valve,.dev,.go):active{transform:scale(.97);transition:transform .1s}}
-@media (pointer:coarse){.aurora{animation:none}.fl.act{animation-timing-function:steps(8)}.pulse,.valve.on .drops{animation-timing-function:steps(6)}.np.playing .eq i{animation-timing-function:steps(4)}.car.charging .cbarf{animation-timing-function:steps(12)}} /* battery: a drifting backdrop makes every card's backdrop blur recompute each frame, forever */
+@media (pointer:coarse){.fl.act{animation-timing-function:steps(8)}.pulse,.valve.on .drops{animation-timing-function:steps(6)}.np.playing .eq i{animation-timing-function:steps(4)}.car.charging .cbarf{animation-timing-function:steps(12)}} /* battery: looping effects in steps (fewer redraws) on phones / tablets */
 .top{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:18px;flex-wrap:wrap}
 .greet{font-size:15px;color:var(--mu);font-weight:500;letter-spacing:.2px}
 .clock{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
@@ -636,6 +637,11 @@ main{scroll-margin-top:84px}
 
 /* stage */
 .stage{display:flex;flex-direction:column;padding:14px}
+/* the 3D card: no frosted glass (backdrop blur) in the classic look. The 3D view inside it is opaque and the page behind
+   its frame is a smooth gradient, so the blur changed no pixel, yet the browser blurred the whole card again for every
+   frame the 3D view drew (most of the page's graphics work while anything in the house moved). Kept where it shows:
+   Winter's snowy page, and the Christmas snow behind the cards */
+:host(:not([theme]):not([xmas])) .stage{backdrop-filter:none;-webkit-backdrop-filter:none}
 .stage-top{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
 /* the card editor's preview on Tabs & panels: the 3D view folded away (card.js _syncHold) */
 .foldnote{display:none}
@@ -672,7 +678,7 @@ main{scroll-margin-top:84px}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(45,212,191,.7)}100%{box-shadow:0 0 0 10px rgba(45,212,191,0)}}
 .loading.noroom{padding:24px;text-align:center;gap:8px}.loading.noroom ha-icon{--mdc-icon-size:40px;color:var(--teal)}.loading.noroom b{color:var(--tx);font-size:16px}.loading.noroom span{max-width:420px;line-height:1.5}
 .loading{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:var(--mu);font-size:13px;transition:opacity .6s}
-.loading.gone,.hint.gone{opacity:0;pointer-events:none}
+.loading.gone,.hint.gone{opacity:0;pointer-events:none}.loading.gone .spinner{animation:none} /* faded out: it stops (spinning on unseen, it kept the page redrawing) */
 .spinner{width:34px;height:34px;border-radius:50%;border:3px solid rgba(var(--ink),.1);border-top-color:var(--teal);animation:spin 1s linear infinite}
 .drawer{position:absolute;top:12px;right:12px;bottom:12px;width:290px;max-width:calc(100% - 24px);padding:16px;border-radius:18px;background:rgba(var(--s2),.82);border:1px solid rgba(var(--ink),.12);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transform:translateX(calc(100% + 20px));transition:transform .35s cubic-bezier(.2,.8,.2,1);overflow:auto;box-shadow:-20px 0 50px -20px rgba(0,0,0,.6)}
 .drawer.open{transform:none}
@@ -971,8 +977,6 @@ ha-icon.pulse{animation:none;color:var(--teal)}
   .tgrid{gap:14px}.home-grid{gap:14px}
   .tb{padding:9px 12px;font-size:12px}
   .viewport{height:max(360px,60vh)}
-  .lbl{font-size:10px;padding:3px 7px;gap:4px;border-radius:9px}.lbl .h{display:none}.lbl ha-icon{--mdc-icon-size:12px}
-  .lbl.nodata:not(.keep):not(.sel){display:none!important}
   .tools .ibtn{width:32px;height:32px}
   .top{gap:12px;margin-bottom:14px}
   .clock{gap:4px 10px}.clock #time{font-size:36px;letter-spacing:-1.5px}.clock .date{font-size:13px}
@@ -985,7 +989,6 @@ ha-icon.pulse{animation:none;color:var(--teal)}
   /* avatars: top-right corner of the header */
   .hdr-right .persons{position:absolute;top:0;right:0;margin:0}
   [dir=rtl] .hdr-right .persons{right:auto;left:0}[dir=rtl] .greet{padding-right:0;padding-left:96px} /* right to left: the avatars go to the left, clear of the clock */.person{width:38px;height:38px}
-  .seg button span{display:none}
   .drawer{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-width:none;max-height:calc(100% - 16px);transform:translateY(calc(100% + 20px))}
   [dir=rtl] .drawer{left:8px;right:8px;transform:translateY(calc(100% + 20px))} /* right to left: full width too, not shrunk to its content */
   /* phones (room_backdrop, on by default): the 3D view behind the open room panel is dimmed and blurred, and a tap on it
@@ -993,7 +996,24 @@ ha-icon.pulse{animation:none;color:var(--teal)}
   .rback{display:block;position:absolute;inset:0;z-index:4;border-radius:inherit;background:rgba(2,6,23,.4);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
   .viewport:has(.drawer.open) .rback{opacity:1;visibility:visible}
   .drawer{z-index:5}
-  .camgrid{grid-template-columns:1fr;gap:10px} /* phones: cameras stacked, full width */
+}
+/* phones (under 600 px): smaller room labels in the 3D view (no humidity, rooms without readings left out), the view modes
+   as icons, cameras stacked full width. Tablets in portrait (600–820 px, an iPad's 744–834) keep the PC's names, full
+   labels and two cameras a row: they have the room */
+@container app (max-width:599px){
+  .lbl{font-size:10px;padding:3px 7px;gap:4px;border-radius:9px}.lbl .h{display:none}.lbl ha-icon{--mdc-icon-size:12px}
+  .lbl.nodata:not(.keep):not(.sel){display:none!important}
+  .seg button span{display:none}
+  .camgrid{grid-template-columns:1fr;gap:10px}
+}
+/* phones and tablets: small controls get a finger-sized touch area (about 44 px) around them, and look the same */
+@media (pointer:coarse){
+  .seg button,.tools .ibtn{position:relative}
+  .seg button::after{content:'';position:absolute;inset:-7px 0}
+  .tools .ibtn::after{content:'';position:absolute;inset:-6px -3px}
+  /* sliders: the bar is still drawn 6 px tall, but a finger 6 px above or below it lands on it too (transparent borders,
+     same space in the layout) */
+  .sl,[dir=rtl] .sl{height:18px;margin-block:-4px;border-block:6px solid transparent;background-clip:padding-box;border-radius:3px/9px} /* -4: the browser's own 2 px margin, kept */
 }
 
 /* Sweet Home 3D: the 3D view alone, sized by the dashboard (sections grid) or by the height option */
@@ -1257,14 +1277,17 @@ ha-icon.pulse{animation:none;color:var(--teal)}
    colours, and light snow falling behind the cards. Only transforms and opacity are animated (cheap); none with reduced motion */
 .xsnow{display:none}
 :host([xmas]) .xsnow{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.xsnow::before,.xsnow::after{content:'';position:absolute;left:0;right:0;top:-100%;height:200%;will-change:transform;
+/* the snow falls at the same speed on any page (it went faster the taller the page was: a blizzard on a phone), in 2 px
+   steps 20 times a second: every step makes the frosted glass of the cards in front of it draw again, so 60 a second
+   kept the graphics busy all season. Each layer moves down one tile of its pattern and starts again (seamless) */
+.xsnow::before,.xsnow::after{content:'';position:absolute;left:0;right:0;top:-220px;height:calc(100% + 220px);will-change:transform;
   background-image:radial-gradient(2px 2px at 20px 30px,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 90px 120px,rgba(255,255,255,.85) 60%,transparent),radial-gradient(2.5px 2.5px at 160px 60px,rgba(255,255,255,.9) 60%,transparent),radial-gradient(1.5px 1.5px at 230px 170px,rgba(255,255,255,.7) 60%,transparent),radial-gradient(2px 2px at 300px 90px,#fff 60%,transparent);
-  background-size:320px 220px;opacity:.55;animation:xsnow 26s linear infinite}
-.xsnow::after{background-size:420px 300px;opacity:.35;animation-duration:40s;transform:translateX(-60px)}
-@keyframes xsnow{from{transform:translateY(0)}to{transform:translateY(50%)}}
+  background-size:320px 220px;opacity:.55;animation:xsnow 5.5s steps(110) infinite}
+.xsnow::after{top:-300px;height:calc(100% + 300px);background-size:420px 300px;opacity:.35;animation:xsnow2 12s steps(240) infinite}
+@keyframes xsnow{from{transform:translateY(0)}to{transform:translateY(220px)}}
+@keyframes xsnow2{from{transform:translateY(0)}to{transform:translateY(300px)}}
 @keyframes xblink{to{opacity:1}}
 /* the pictures of the decorations (garland, holly, snow, bows…) are put in by the card from christmas.js (xmasCss) */
-@media (pointer:coarse){:host([xmas]) .card::after{animation-timing-function:steps(4)}}
 @media (prefers-reduced-motion:reduce){.xsnow::before,.xsnow::after,:host([xmas]) .card::after{animation:none}}
 /* phones and tablets: Android's WebView flashed the page behind a popup as it opened. The blur and tint sit on their own
    layer behind the popup, shown at once and never animated, and the popup only moves in (no fade): up from the bottom on

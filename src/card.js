@@ -217,11 +217,12 @@ export class SweetHomeCard extends HTMLElement {
     if (!this._eprefsReq) { this._eprefsReq = true; this._loadEPrefs(); }
     if (!this._hist && !this._histReq) { this._histReq = true; this._loadHistory(); } // 24 h grid / solar chart on the Energy tab
     // CPU: HA sends a new hass object for every state change in the house (power sensors every second,
-    // ~100 Proxmox sensors …); the card takes them in batches: at most every 400 ms on phones; on a PC the first change
-    // after a quiet moment shows at once (a tap's result), the ones right after it together, at most every 250 ms
+    // ~100 Proxmox sensors …); the card takes them in batches: the first change after a quiet moment shows at once (a
+    // tap's result: a light turned on shows as on straight away, on a phone too), the ones right after it together, at most
+    // every 250 ms on a PC and every 400 ms on phones / tablets (battery)
     if (this._raf || this._updT) return;
     const run = () => { this._updT = null; this._raf = requestAnimationFrame(() => { this._raf = null; this._updAt = performance.now(); this._update(); }); };
-    const wait = !this._built || !this._sections ? 0 : COARSE ? 400 : 250 - (performance.now() - (this._updAt || 0));
+    const wait = !this._built || !this._sections ? 0 : (COARSE ? 400 : 250) - (performance.now() - (this._updAt || 0));
     if (wait > 0) this._updT = setTimeout(run, wait); else run();
   }
   get hass() { return this._hass; }
