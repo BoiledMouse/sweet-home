@@ -59,13 +59,18 @@ export class HouseScene {
     this.visible = true;
     this._visW = () => { if (!document.hidden) this._wake?.(); }; document.addEventListener('visibilitychange', this._visW);
     // battery: full frame rate only while the camera / lights / doors are changing or the user is touching the view;
-    // ~30 fps for small looping effects (AC airflow, motion rings, pulses); 2 fps when nothing at all moves
+    // ~30 fps for small looping effects (AC airflow, motion rings, pulses); 12 fps for slow ones only (Christmas lights);
+    // 2 fps when nothing at all moves
     // CPU: the loop no longer asks for a frame 60× a second just to skip most of them — between frames it
     // sleeps on a timer (66 ms for looping effects on phones, 500 ms when idle) and stops completely while the view is
     // off screen, on another tab or the app is in the background. Anything that needs a redraw wakes it: `_dirty = true`,
     // touch input (`lastInput`), coming back into view / to the foreground, resume().
     let acc = 0, timer = null;
     const animDt = matchMedia('(pointer: coarse)').matches ? 1 / 15 : 1 / 30; // looping effects: 15 fps on phones / tablets
+    // slow ambient effects alone (the Christmas lights' twinkle: a brightness wave of ~3 s): 12 fps (10 on phones / tablets)
+    // look the same, and the whole house is not drawn again 30 times a second all season for them
+    const slowDt = COARSE ? 1 / 10 : 1 / 12;
+    const idleDt = () => (this._anim ? animDt : this._animSlow ? slowDt : 0.5);
     const isActive = () => this._dirty || this._busy || this.spin || performance.now() - this.lastInput < 1500;
     const schedule = ms => {
       if (this.raf) return;
@@ -79,9 +84,9 @@ export class HouseScene {
       const dt = this.clock.getDelta();
       if (!this.running || this.held || !this.visible || document.hidden) { this.__dirty = true; return; } // asleep until woken
       acc += dt;
-      const act = isActive(), need = act ? 1 / 60 : this._anim ? animDt : 0.5; // at most ~60 fps (a 120 / 144 Hz monitor draws every other frame)
+      const act = isActive(), need = act ? 1 / 60 : idleDt(); // at most ~60 fps (a 120 / 144 Hz monitor draws every other frame)
       if (acc >= need - (act ? 0.004 : 0.012)) { this.__dirty = false; this._frame(Math.min(acc, 0.1)); acc = 0; } // up to 12 ms early is fine
-      schedule(isActive() ? 0 : Math.max(0, ((this._anim ? animDt : 0.5) - acc) * 1000 - 17)); // wake one display frame early: the rAF after the timer adds ~16 ms
+      schedule(isActive() ? 0 : Math.max(0, (idleDt() - acc) * 1000 - 17)); // wake one display frame early: the rAF after the timer adds ~16 ms
     };
     this.__dirty = true; this._wake();
   }
@@ -2180,8 +2185,8 @@ vec4 rlAt( int i ) { return texelFetch( rlTex, ivec2( i % 256, i / 256 ), 0 ); }
       P.glow.material.opacity = P.t === 1 ? 0.25 : 0; if (P.t === 1) anim = true;
     }
     if (this.tvOn || this.stairDots.some(s => s.on) || this.mode === 'presence') anim = true;
-    if (this._xmasFrame(dt, tt)) anim = true; // Christmas: twinkling lights
-    this._busy = mv > 0.002; this._anim = anim;
+    const slow = this._xmasFrame(dt, tt); // Christmas: twinkling lights (a slow effect: see slowDt)
+    this._busy = mv > 0.002; this._anim = anim; this._animSlow = slow;
     for (const s of this.stairDots) { s.m.material.opacity = s.on ? 0.6 + 0.4 * Math.sin(tt * 6) : 0.12; s.m.scale.setScalar(s.on ? 1.6 : 1); }
 
     const zbOn = this.mode === 'zigbee';

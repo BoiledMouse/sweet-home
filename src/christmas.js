@@ -205,12 +205,13 @@ export function xmasCss() {
     ${A.strand} left top 16px/90px 26px repeat-x content-box,${A.sideL} left 6px top 76px/26px 180px no-repeat border-box,${A.sideR} right 6px top 76px/26px 180px no-repeat border-box`;
   const clip = 'border-box,border-box,border-box,border-box,border-box,content-box,border-box,border-box';
   return (XCSS = `/* every card: pine and holly over its top corners under snow, warm fairy lights looping along its top and down
-   its sides (::after: brighter bulbs fading in and out over them, so they twinkle) */
+   its sides (::after: brighter bulbs fading in and out over them, so they twinkle; in 4 steps, as each step makes every
+   card's frosted glass draw again) */
 :host([xmas]){${vars};--xmas-card:${layers}}
 :host([xmas]) .card{margin-top:6px}
 :host([xmas]) .card::before{content:'';position:absolute;top:-16px;left:-16px;right:-16px;height:min(272px,calc(100% + 16px));padding:0 56px;pointer-events:none;z-index:2;background:var(--xmas-card);background-clip:${clip}}
 :host([xmas]) :is(.tab>.card:first-child,.tab>div>.card:first-child)::before{background:${A.swag} center top/240px 78px no-repeat border-box,var(--xmas-card);background-clip:border-box,${clip}}
-:host([xmas]) .card::after{content:'';position:absolute;top:0;left:40px;right:40px;height:26px;pointer-events:none;z-index:1;background:${A.glow} left top/90px 26px repeat-x;opacity:0;animation:xblink 2.6s ease-in-out infinite alternate}
+:host([xmas]) .card::after{content:'';position:absolute;top:0;left:40px;right:40px;height:26px;pointer-events:none;z-index:1;background:${A.glow} left top/90px 26px repeat-x;opacity:0;animation:xblink 2.6s steps(4) infinite alternate}
 /* the header: a pine garland in its top corner (behind the chips), fairy lights along its bottom, a Santa hat on the
    last person, snow on the chips, a tree after the greeting */
 :host([xmas]) .top{isolation:isolate}

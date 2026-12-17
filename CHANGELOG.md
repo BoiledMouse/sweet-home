@@ -11,6 +11,18 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+## v0.6.84-beta.4 — 2026-12-17
+
+### Fixed
+- Faster on PCs: the dashboard no longer keeps the graphics busy while nothing changes. The background glow stays still on every device (as it drifted, every card's frosted glass was drawn again, many times a second), the "Building your home…" spinner stops once the house shows (it kept spinning unseen), and the 3D card no longer blurs the page behind it in the classic look (the blur changed no pixel, yet was redone for every frame of the 3D view).
+- Christmas decorations use much less power: the snow falls in small steps 20 times a second, at the same speed on any page (on a phone's long page it fell much faster); the cards' lights twinkle in steps on PCs too, as on phones; and when only the house's Christmas lights twinkle, the 3D view is drawn 12 times a second instead of 30.
+- Phones and tablets: a tap's result (a light turned on, a door locked) shows as soon as Home Assistant reports it, instead of up to 0.4 s later.
+- Phones and tablets: sliders (brightness, volume) also catch a finger just above or below the bar, and the view mode and 3D view buttons get a finger-sized touch area; they look the same.
+- Units beside small numbers (kW, °C, %) are no smaller than 9 px (some were 6.5 px, unreadable).
+
+### Changed
+- Tablets in portrait (600–820 px wide, such as an iPad): the view modes show their names, the 3D view's room labels are full size (humidity and rooms without readings too) and cameras sit two to a row, as on a PC. Phones keep the compact layout.
+
 ## v0.6.84-beta.3 — 2026-12-17
 
 ### Fixed
