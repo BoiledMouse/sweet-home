@@ -11,6 +11,46 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+## v0.6.83 — 2026-12-17
+
+### Fixed
+- Card editor, Media → Buttons (and Water → Pumps): a button picked now shows its name / icon row straight away, instead of only after saving and reopening the editor.
+- Changing the walls setting in the card editor now redraws the 3D house straight away (no reload needed).
+- Media: the screen time Block button and the downloads Speed limit button only show when their switch is set (they showed with nothing set).
+- Energy: the grid and solar statistics are only asked for the meters that are set. With no grid export (or solar) meter set, the card no longer asks Home Assistant for a missing statistic, which Home Assistant rejects with an error.
+- View only: the car's Climate & comfort pop-up now asks for the PIN before it opens in a locked place, instead of opening and then asking at each control.
+- 3D view: light colours are read as sRGB, so they no longer come out washed out (a mid blue looked pale lavender), and a sofa's picked cushion colour is drawn as picked.
+- 3D view: a ceiling light's lamp, glow and floor pool follow its brightness instead of showing every light that is on at full strength; a light that changes colour while on fades to the new colour smoothly.
+- 3D view: a room whose LED strips or spots are drawn one per light (`light_place`) no longer keeps the view redrawing at full speed while those lights are on; it goes back to its idle frame rate once they have faded in.
+- 3D view: a window with its own sill is drawn as part of the outer wall, its frame bar is as long as the window, and a floor-length window has no dark bar along the floor.
+
+### Changed
+- Card editor: Tabs & panels is much faster. A panel's settings are built when you open it, so a change (a switch, Card order) no longer rebuilds every closed panel's fields.
+- 3D view: softer lighting. A ceiling light is a small glowing bulb with a soft glow, lighting the floor with a soft pool that fades toward the walls; neighbouring lights' colours blend.
+- A light that is on shows its row in its own colour (room pop-up and Lights sheet) instead of the same amber for every light.
+- View only: the older "They can still control" setting is removed automatically when the card editor opens, so only the locked tabs, cards and devices need the PIN.
+- Media card: your own buttons sit under the Watched today box.
+
+### Added
+- Media card: your own buttons (Tabs & panels → Media → Buttons), each with its own name and icon, and One press or Two presses (tap again to confirm), as for the Water card's pumps. A switch turns on / off and lights up while on; a button is pressed; a script or scene runs.
+- Your own cards (`cards`): any Home Assistant card, a custom one too, in the Home tab's side column or on any other tab, in this card's look and theme, with an optional heading, placed with Card order. Card editor: Tabs & panels → each tab → Your own cards. Card order marks the cards that don't show as *Not shown*.
+- My view: in edit mode, the 📷 button in the 3D view's header opens the Start view sheet. **Save what I see** keeps the floor plan or 3D, the floor, the angle and zoom for *Only this phone* or *All phones* (tablets, computers); Look → Start on shows it as **My view**.
+- 3D view, "Fill the window" (`fit_view`, Look → 3D house): the floor shown fills the window and adapts to its shape; a long, narrow house is turned to lie along the window's long side, in 3D and on the floor plan. Off by default.
+- 3D view: ceiling lights glow in their real colour, and the room's floor takes their colour. Garden light kinds for `light_fx`: `pedestal`, `wall` (lantern) and `uplight`.
+- Walls (Look → 3D house): Off / See-through / Cutaway. See-through fades the outer walls facing the camera; Cutaway drops the walls in front of the rooms low and keeps the back walls up.
+- Options in Look → 3D house: "Fade crowded room labels" (`label_fade`, off by default) and "Open doors flash red" (`door_flash`, on by default). A room's label can be hidden unless selected (`label: false`).
+- Room pop-ups: an optional **All on / All off** button by the Lights heading (`lights_switch: true`), in rooms with two or more lights; it can be hidden room by room in edit mode.
+- Windows: each window's own bottom and top of the glass (6th and 7th items of a `windows` entry; card editor: Doors & windows → tap a window). A window that ends lower gets a lintel above it.
+- Glass doors: a door's `style` can be `glass` or `sliding`; a lit room's glow shows through them.
+- LED strips along one drawn stretch (`strip_runs`), for a strip behind a sofa, under a bench or along a shelf.
+- Garden: `path` (patio, paving, stone, gravel, bark, soil, decking or grass), `planter` (raised bed), `bench`, `picnic`, `shed` and `bbq`; `trellis` fences; plant kinds `palm`, `banana`, `fern`, `shrub` and `grass`.
+- Stairs can climb the other way (`reverse: true`; card editor: "Climbs the other way").
+
+### Thanks
+Thanks to everyone who built this release with us:
+- **[BoiledMouse](https://github.com/BoiledMouse)**, for most of the work in it: softer, true-colour lighting, Fill the window, garden pieces, plants and lights, glass doors, LED strip runs, window sills, All on / All off, room label fading, reversed stairs, the Energy statistics fix, Your own cards, the faster Tabs & panels editor, and the 3D view settling with per-light strips and spots on.
+- **[Tim Volle](https://github.com/crankstyles90-hash)**, for the top of the glass on windows, see-through walls, and the fix that keeps a window with a sill part of the outer wall.
+
 ## v0.6.83-beta.10 — 2026-12-17
 
 ### Fixed
