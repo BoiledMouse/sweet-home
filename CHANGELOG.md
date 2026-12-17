@@ -6,6 +6,14 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ## Unreleased
 
 ### Fixed
+
+### Changed
+
+### Added
+
+## v0.6.84-beta.2 — 2026-12-17
+
+### Fixed
 - Media card, screen time: a picker's own name shows as you typed it ("Weekend limit" no longer becomes "Weekend Limit").
 
 ### Changed
