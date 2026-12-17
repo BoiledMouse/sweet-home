@@ -6,6 +6,14 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ## Unreleased
 
 ### Fixed
+
+### Changed
+
+### Added
+
+## v0.6.83-beta.10 — 2026-12-17
+
+### Fixed
 - Card editor, Media → Buttons (and Water → Pumps): a button picked now shows its name / icon row straight away, instead of only after saving and reopening the editor.
 - 3D view: a room whose LED strips or spots are drawn one per light (placed with `light_place`) no longer keeps the view redrawing at full speed for as long as those lights are on; it goes back to its idle frame rate once they have faded in.
 - Card editor: Tabs & panels is much faster. A panel's settings are built when you open it, so a change (a switch, Card order) no longer rebuilds every closed panel's fields; Home Assistant's devices are also looked up once per change instead of twice.
@@ -15,6 +23,9 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 - Media card buttons: choose One press or Two presses (tap again to confirm) for each button, as for the Water card's pumps. Turning a switch off is always one tap.
+
+### Thanks
+- Thanks to [BoiledMouse](https://github.com/BoiledMouse) for the faster Tabs & panels editor (#241) and the 3D view that settles with per-light strips and spots on (#240).
 
 ## v0.6.83-beta.9 — 2026-12-16
 
