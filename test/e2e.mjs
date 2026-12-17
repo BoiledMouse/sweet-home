@@ -475,6 +475,30 @@ try {
     return got === want || got;
   }); check('media: several screen times show one row each (name, time of limit, bar, status; the limit from the picker when no limit entity), and the sheet holds the pickers (a typed name as written) and Access', r === true, r); }
   { const r = await p.evaluate(async () => {
+    // Media, a screen time's sheet: its limit picker opens and stays open through Home Assistant's updates; picking an
+    // option sets it and brings the screen time's sheet back
+    const h = window.hassObj, cfg0 = JSON.parse(JSON.stringify(card._config)), wait = ms => new Promise(r => setTimeout(r, ms)), put = (id, state, a = {}) => { h.states[id] = { entity_id: id, state, attributes: a }; };
+    put('sensor.st_watched', '0:10:00'); put('select.st_limit', '1 hour', { options: ['1 hour', '2 hours'] });
+    card.setConfig({ ...cfg0, panels: { ...(cfg0.panels || {}), media: { ...(cfg0.panels?.media || {}), watch_timer: 'sensor.st_watched', limit_select: 'select.st_limit' } } });
+    card.hass = { ...h, states: { ...h.states } }; await wait(900);
+    const sheet = () => card.shadowRoot.querySelector('#sheet .sheet');
+    card._openInfo('st:0'); await wait(50); sheet().querySelector('.pick[data-id="select.st_limit"]').click(); await wait(50);
+    put('sensor.st_watched', '0:11:00'); card.hass = { ...h, states: { ...h.states } }; await wait(300); // an update while the options are open
+    const open = !!sheet()?.querySelector('.opts .opt');
+    window.calls = []; [...(sheet()?.querySelectorAll('.opts .opt') || [])].find(b => b.textContent.includes('2 hours'))?.click(); await wait(50);
+    const calls = JSON.stringify(window.calls.map(c => [c[0], c[1], c[2]?.entity_id, c[2]?.option])), back = !!sheet()?.querySelector('.ysum');
+    card._closeSheet(); card.setConfig(cfg0); delete h.states['sensor.st_watched']; delete h.states['select.st_limit']; card.hass = { ...h, states: { ...h.states } }; await wait(900);
+    return (open && back && calls === JSON.stringify([['select', 'select_option', 'select.st_limit', '2 hours']])) || JSON.stringify({ open, back, calls });
+  }); check('media, screen time: the sheet\'s limit picker stays open through updates, sets the option, and the sheet comes back', r === true, r); }
+  { const r = await p.evaluate(() => {
+    // Coming up: a TV episode's row (.mup.mtv) and a movie's (.mup.mmovie) keep the same columns (date, poster, title), so
+    // the posters line up; the Media card's player row has a class of its own
+    const box = card.shadowRoot.querySelector('#media'), d = document.createElement('div');
+    d.innerHTML = '<div class="mup mtv"><div class="mud"><b>Tomorrow</b><span>5:00 PM</span></div><div class="mupth"></div><div class="mut"><b>A</b></div></div><div class="mup mmovie"><div class="mud"><b>Tue</b></div><div class="mupth"></div><div class="mut"><b>B</b></div></div>';
+    box.appendChild(d); const [a, b] = d.querySelectorAll('.mupth'), out = { tv: getComputedStyle(d.firstChild).display, dx: Math.round(a.getBoundingClientRect().left - b.getBoundingClientRect().left) }; d.remove();
+    return (out.tv === 'grid' && out.dx === 0) || JSON.stringify(out);
+  }); check('media server, Coming up: TV episodes\' and movies\' posters line up (same grid columns)', r === true, r); }
+  { const r = await p.evaluate(async () => {
     // Media, the card's own buttons: the name and icon given (else the entity's); a switch toggles (lit while on), a button
     // is pressed, a script runs; one whose entity does not exist is not drawn
     const h = window.hassObj, cfg0 = JSON.parse(JSON.stringify(card._config)), put = (id, state, a = {}) => { h.states[id] = { entity_id: id, state, attributes: a }; };

@@ -688,6 +688,9 @@ export class SweetHomeCard extends HTMLElement {
     const st = this.s(id), P = PICK[kind]; if (!st || !P) return;
     const opts = P.list(st) || []; const cur = P.cur(st);
     this._pick = { id, kind, opts };
+    // opened from an info sheet (a screen time's Limits): that sheet stops redrawing (it would cover the options at the next
+    // update) and comes back once an option is picked
+    if (this._info) { this._pickBack = this._info; this._info = null; }
     const name = tc((st.attributes.friendly_name || id).replace(/^Shelly\s*/i, ''));
     const sh = this.$('sheet');
     sh.innerHTML = `<div class="sheet" role="dialog" aria-label="${esc(P.title)}">
@@ -811,7 +814,7 @@ export class SweetHomeCard extends HTMLElement {
   }
   _closeSheet() {
     const sh = this.$?.('sheet'); if (sh) { sh.classList.remove('open'); sh.innerHTML = ''; }
-    this._pick = null; this._pin = null; this._pinSvc = null; this._info = null; this._rnIds = null; this._mlib = null; this._mlibC = null;
+    this._pick = null; this._pickBack = null; this._pin = null; this._pinSvc = null; this._info = null; this._rnIds = null; this._mlib = null; this._mlibC = null;
     if (this._vo) { const V = this._vo; this._vo = null; V.done?.(false); } // the PIN pad closed without the PIN
     if (this._wxUnsub) { this._wxUnsub.forEach(u => { try { u(); } catch (e) { /* closed */ } }); this._wxUnsub = null; }
     if (this._keyH) { window.removeEventListener('keydown', this._keyH); this._keyH = null; }
@@ -1150,7 +1153,7 @@ export class SweetHomeCard extends HTMLElement {
       case 'pickopt': {
         const p = this._pick; if (!p) return;
         const o = p.opts[Number(t.dataset.i)]; const [d, svc, data] = PICK[p.kind].call(p.id, o, this.hass);
-        this.call(d, svc, { entity_id: p.id, ...data }); this._closeSheet(); break;
+        this.call(d, svc, { entity_id: p.id, ...data }); const back = this._pickBack; this._closeSheet(); if (back) this._openInfo(back); break;
       }
       case 'cal': this._cwAct(t, e); break; // the Calendar tab and its sheets: views, days, calendars, events (panels/calendar.js)
       case 'todo': this._todoAct(t, e); break; // the to-do lists: tick, add, clear

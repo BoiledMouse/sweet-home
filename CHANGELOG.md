@@ -6,6 +6,8 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ## Unreleased
 
 ### Fixed
+- Media server card, Coming up: TV episodes' posters line up with the movies' again (the new Media card's player style leaked onto them).
+- Media card, screen time: a limit picker in a person's sheet opens again (its list closed straight away); after picking, the sheet comes back.
 
 ### Changed
 
