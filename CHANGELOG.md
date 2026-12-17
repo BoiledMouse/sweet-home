@@ -10,6 +10,10 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 ### Changed
 
 ### Added
+
+## v0.6.84-beta.1 — 2026-12-17
+
+### Added
 - Media card: several screen times, each with its own name and icon (one per TV or child). Card editor: Tabs & panels → Media → Screen time → **Add a screen time**; the first one (picked above) gets a name too. The card shows one Watched today box each.
 
 ## v0.6.83 — 2026-12-17
