@@ -1265,8 +1265,8 @@ test("christmas: the cards' pictures (garland, hat, wreath, pine and holly corne
 }
 
 test('Media buttons: an entity id or {entity, name, icon}; empty entries dropped', () => {
-  const m = buildModel({ panels: { media: { buttons: ['switch.kettle', { entity: 'script.movie', name: 'Movie night', icon: 'mdi:popcorn' }, { name: 'no entity' }, null] } } }, hass);
-  assert.deepEqual(m.E.media.buttons, [{ id: 'switch.kettle' }, { id: 'script.movie', name: 'Movie night', icon: 'mdi:popcorn' }]);
+  const m = buildModel({ panels: { media: { buttons: ['switch.kettle', { entity: 'script.movie', name: 'Movie night', icon: 'mdi:popcorn' }, { entity: 'button.gate', presses: 2 }, { name: 'no entity' }, null] } } }, hass);
+  assert.deepEqual(m.E.media.buttons, [{ id: 'switch.kettle', confirm: false }, { id: 'script.movie', name: 'Movie night', icon: 'mdi:popcorn', confirm: false }, { id: 'button.gate', name: null, icon: null, confirm: true }]);
   assert.deepEqual(buildModel({}, hass).E.media.buttons, []);
 });
 

@@ -44,6 +44,8 @@ async function open(query, viewport = { width: 1500, height: 2200 }) {
 try {
   console.log('card');
   let p = await open('?config=demo');
+  // Tabs & panels: a panel's fields are built when it is opened; open them all (they stay open across redraws)
+  const openPanels = () => p.evaluate(async () => { for (const d of editor.querySelectorAll('details.sh-panel')) d.open = true; await new Promise(r => setTimeout(r, 30)); });
   check('two floors and a floor switch', await p.evaluate(() => card._model.levels.length === 2 && card.shadowRoot.querySelectorAll('[data-act=level]').length === 2));
   await p.evaluate(() => card.shadowRoot.querySelector('[data-act=level][data-level="1"]').click());
   check('switching floors', await p.evaluate(() => card._level === 1 && card._three.level === 1));
@@ -207,6 +209,23 @@ try {
     });
     const near = (a, b) => Math.abs(a - b) < 0.01;
     check('light colours: rgb_color read as sRGB (128 → 0.216 linear), a ceiling lamp at 10 % brightness is dim, and two TV lights mix', near(r.colR, 0.2158) && near(r.colB, 1) && near(r.t, 0.15 + 0.85 * 26 / 255) && r.tvR > 0.3 && r.tvB > 0.3 && near(r.tintR, 0.2158), JSON.stringify(r));
+  }
+  { // a room with a strip per light (each on its own wall) settles once the strips have faded in: the 3D view stops
+    // drawing at full speed (strips / spots drawn per light used to count as still changing for as long as they were on)
+    const r = await p.evaluate(async () => {
+      const c = JSON.parse(JSON.stringify(card._config)), keep = JSON.stringify(card._config), rc = c.house.rooms.find(x => x.area && card._model.rooms.find(m => m.area === x.area)?.lights?.length);
+      const id = card._model.rooms.find(m => m.area === rc.area).id, h = window.hassObj, S = h.states;
+      rc.lights = ['light.st_a', 'light.st_b']; rc.light_fx = { 'light.st_a': 'strip', 'light.st_b': 'strip' }; rc.light_place = { 'light.st_a': 'w', 'light.st_b': 'e' };
+      for (const [k, rgb] of [['light.st_a', [255, 0, 0]], ['light.st_b', [0, 255, 0]]]) S[k] = { entity_id: k, state: 'on', attributes: { friendly_name: k, brightness: 255, rgb_color: rgb } };
+      card.hass = { ...h, states: { ...S } }; card.setConfig(c);
+      const t0 = performance.now(); await new Promise(res => setTimeout(res, 1000)); // the strips fade in; slower machines take longer
+      while (card._three._busy && performance.now() - t0 < 8000) await new Promise(res => setTimeout(res, 200));
+      const R = card._three.rooms[id], out = { perLight: (R.strips || []).length, one: !!R.strip, busy: card._three._busy, ms: Math.round(performance.now() - t0) };
+      for (const k of ['light.st_a', 'light.st_b']) delete S[k];
+      card.hass = { ...h, states: { ...S } }; card.setConfig(JSON.parse(keep)); await new Promise(res => setTimeout(res, 800));
+      return out;
+    });
+    check('a room with a strip per light settles: the 3D view is no longer busy once they have faded in', r.perLight === 2 && !r.one && r.busy === false, JSON.stringify(r));
   }
   { // a light that is on shows its row in its own colour (rgb_color), in the room pop-up and in the Lights sheet
     const r = await p.evaluate(async () => {
@@ -448,6 +467,23 @@ try {
     const okCalls = calls === JSON.stringify([['homeassistant', 'toggle', 'switch.tv_amp'], ['button', 'press', 'button.tv_reboot'], ['homeassistant', 'turn_on', 'script.movie_mode']]);
     return (JSON.stringify(tiles) === want && tiles.every(x => x[3]) && okCalls && !dim) || JSON.stringify({ tiles, calls, dim });
   }); check('media: the card\'s own buttons show with their name and icon; a switch toggles, a button is pressed, a script runs', r === true, r); }
+  { const r = await p.evaluate(async () => {
+    // Media, a button set to two presses: the first tap only asks to tap again, the second acts; a switch that is on turns
+    // off with one tap. The buttons sit under the Watched today box.
+    const h = window.hassObj, cfg0 = JSON.parse(JSON.stringify(card._config)), put = (id, state, a = {}) => { h.states[id] = { entity_id: id, state, attributes: a }; };
+    put('button.tv_reboot', 'unknown', { friendly_name: 'Reboot TV' }); put('switch.tv_amp', 'on', { friendly_name: 'TV amp' }); put('sensor.yt_watched', '0:10:00');
+    card.setConfig({ ...cfg0, panels: { ...(cfg0.panels || {}), media: { ...(cfg0.panels?.media || {}), watch_timer: 'sensor.yt_watched', buttons: [{ entity: 'button.tv_reboot', presses: 2 }, { entity: 'switch.tv_amp', presses: 2 }] } } });
+    card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
+    const t = document.createElement('template'); t.innerHTML = card._rMedia();
+    const kids = [...t.content.children], under = kids.findIndex(e => e.classList.contains('mbtns')) > kids.findIndex(e => e.classList.contains('yt'));
+    const mbox = card.shadowRoot.querySelector('#media'); mbox.innerHTML = t.innerHTML; window.calls = []; card._confirm = {};
+    const [btn, sw] = mbox.querySelectorAll('.mbtns .tile'), n = () => window.calls.length;
+    btn.click(); const first = n(), asked = btn.classList.contains('confirm'); btn.click(); const second = n();
+    sw.click(); const off = n();
+    const calls = JSON.stringify(window.calls.map(c => [c[0], c[1], c[2]?.entity_id]));
+    card.setConfig(cfg0); for (const id of ['switch.tv_amp', 'button.tv_reboot', 'sensor.yt_watched']) delete h.states[id]; card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
+    return (under && first === 0 && asked && second === 1 && off === 2 && calls === JSON.stringify([['button', 'press', 'button.tv_reboot'], ['homeassistant', 'toggle', 'switch.tv_amp']])) || JSON.stringify({ under, first, asked, second, off, calls });
+  }); check('media: a button set to two presses asks for a second tap (turning a switch off is one), and the buttons sit under Watched today', r === true, r); }
   // ---- Jellyfin + JellyHA: Now Watching, clients and library from JellyHA; playing on the TV through the official integration
   // a shared setup: JellyHA's players and sensor, the official integration's phone app, a Shield (Android TV over ADB)
   const jfSetup = `(() => {
@@ -794,7 +830,9 @@ try {
   }
   { // door_flash: false: an open door is shown open without the red pulse (default: it pulses)
     const r = await p.evaluate(async () => {
-      const D = card._three.doors.find(x => x.d.id); if (!D) return { none: true };
+      // the test before put the house back, which builds a new 3D view: wait for it (a slow machine takes longer)
+      for (let i = 0; i < 100 && !card._three?.doors; i++) await new Promise(res => setTimeout(res, 100));
+      const D = card._three?.doors.find(x => x.d.id); if (!D) return { none: true, three: !!card._three };
       const h = window.hassObj, id = D.d.id, was = h.states[id]; h.states[id] = { ...(was || { entity_id: id, attributes: {} }), state: 'on' }; card.hass = { ...h, states: { ...h.states } };
       let mx = 0; for (let i = 0; i < 20; i++) { await new Promise(res => setTimeout(res, 100)); mx = Math.max(mx, D.mat.emissiveIntensity); }
       const c0 = card._config; card._config = { ...c0, door_flash: false };
@@ -1645,6 +1683,15 @@ try {
   await p.evaluate(() => { editor._step = 'rooms'; editor._render(); });
   // security in the editor: gates and garage doors picked there, a gate's sensor and name kept
   await p.evaluate(() => { editor._step = 'panels'; editor._render(); });
+  check('Tabs & panels: a closed panel builds its fields only when it is opened (a change redraws only the open ones)', await p.evaluate(async () => {
+    const det = () => [...editor.querySelectorAll('details.sh-panel')].find(d => d.querySelector('summary b')?.textContent === 'Security');
+    if (!det() || det().open) return 'no closed Security panel';
+    if (det().querySelector('ha-form')) return 'filled while closed';
+    det().open = true; await new Promise(r => setTimeout(r, 30));
+    if (!det().querySelector('ha-form')) return 'not filled when opened';
+    editor._render(); return det()?.open && !!det().querySelector('ha-form') || 'not kept open and filled after a redraw';
+  }) === true);
+  await openPanels();
   check('People panel changes in the editor: the 3D house is kept (same scene and canvas, no full rebuild)', await p.evaluate(async () => {
     const sc = card._three, cv = sc?.cv, soft = []; const orig = card._rebuild.bind(card); card._rebuild = x => { soft.push(x); return orig(x); };
     const p0 = Object.keys(editor._hass.states).find(x => x.startsWith('person.'));
@@ -1691,18 +1738,23 @@ try {
     const wait = ms => new Promise(r => setTimeout(r, ms)); // the Media panel's own field (the People panel has a "buttons" field too)
     const det = () => [...editor.querySelectorAll('details.sh-panel')].find(d => d.querySelector('input[name=watch_timer]')), inp = () => det()?.querySelector('ha-form input[name=buttons]'); if (!inp()) return 'no buttons field';
     const M = () => editor._config.panels?.media;
-    inp().value = 'switch.kettle'; inp().dispatchEvent(new Event('change')); editor._render(); await wait(50);
+    // the button's row of options shows as soon as it is picked (no save and reopen)
+    inp().value = 'switch.kettle'; inp().dispatchEvent(new Event('change')); await wait(50);
     const box = () => [...det().querySelectorAll('.sh-ed')].find(b => /^Buttons/.test(b.textContent.trim()) && b.textContent.includes('switch.kettle'));
     if (!box()) return 'no Buttons box: ' + JSON.stringify(M());
     const f = n => box().querySelector(`input[name=${n}]`);
+    const ps = () => box().querySelector('select[name=presses]'), presses0 = ps()?.value; // one press by default
+    ps().value = '2'; ps().dispatchEvent(new Event('change')); const two = JSON.stringify(M().buttons);
+    ps().value = '1'; ps().dispatchEvent(new Event('change'));
     f('name').value = 'Kettle'; f('name').dispatchEvent(new Event('change')); f('icon').value = 'mdi:kettle'; f('icon').dispatchEvent(new Event('change'));
     const named = JSON.stringify(M().buttons);
+    if (presses0 !== '1' || two !== JSON.stringify([{ entity: 'switch.kettle', presses: 2 }])) return JSON.stringify({ presses0, two });
     inp().value = 'switch.kettle,script.movie'; inp().dispatchEvent(new Event('change')); const kept = JSON.stringify(M().buttons);
     inp().value = ''; inp().dispatchEvent(new Event('change')); const cleared = M()?.buttons;
     editor._render(); await wait(50);
     return (named === JSON.stringify([{ entity: 'switch.kettle', name: 'Kettle', icon: 'mdi:kettle' }]) && kept === JSON.stringify([{ entity: 'switch.kettle', name: 'Kettle', icon: 'mdi:kettle' }, 'script.movie'])
       && (cleared === undefined || (Array.isArray(cleared) && !cleared.length))) || JSON.stringify({ named, kept, cleared });
-  }); check('editor, Media: buttons are picked, each gets its own name and icon, and they stay when the list changes', r === true, r); }
+  }); check('editor, Media: buttons are picked, their row shows at once, each gets its own name, icon and presses, and they stay when the list changes', r === true, r); }
   { const r = await p.evaluate(async () => {
     // TV light: a panel of its own: the backlight and its selectors; a selector written with its own name keeps it
     const det = () => [...editor.querySelectorAll('details.sh-panel')].find(d => d.querySelector('input[name=selects]'));
@@ -1992,6 +2044,7 @@ try {
   // Devices panel: found on its own (Companion app), or picked in the editor (any battery), with name, charging and place
   check('devices: the Companion-app iPad is found on its own, with its charging state and place', await p.evaluate(() => { card._setTab('system'); const t = card.shadowRoot.getElementById('devices')?.textContent || ''; return t.includes('Mousa’s iPad') && t.includes('30') && !t.includes('Door Sensor'); }));
   await p.evaluate(() => { editor._step = 'panels'; editor._render(); });
+  await openPanels();
   await p.evaluate(() => { const i = [...editor.querySelectorAll('ha-form input[name=entities]')].find(x => x.closest('details')?.textContent.includes('Batteries of phones')); i.value = 'sensor.ipad_battery_level,sensor.door_sensor_battery'; i.dispatchEvent(new Event('change')); });
   check('…picking batteries in the editor (Panels → Devices)', await p.evaluate(() => JSON.stringify(editor._config.panels.devices) === '{"entities":["sensor.ipad_battery_level","sensor.door_sensor_battery"]}'));
   await p.waitForTimeout(1500);
@@ -2107,6 +2160,7 @@ try {
   await p.evaluate(() => { editor._step = 'rooms'; editor._render(); });
   // modes in the editor (Panels → Modes): picked there, written to the card's own `modes`, a mode's icon kept
   await p.evaluate(() => { editor._step = 'panels'; editor._render(); });
+  await openPanels();
   check('the editor lists the mode buttons', await p.evaluate(() => [...editor.querySelectorAll('ha-form input[name=modes]')].some(i => i.value === 'input_boolean.guests,input_boolean.motion_stop,scene.good_night')));
   await p.evaluate(() => { const i = [...editor.querySelectorAll('ha-form input[name=modes]')][0]; i.value = 'input_boolean.motion_stop,scene.good_night'; i.dispatchEvent(new Event('change')); });
   check('…removing one keeps the others as they were', await p.evaluate(() => JSON.stringify(editor._config.modes) === '[{"entity":"input_boolean.motion_stop","icon":"mdi:motion-sensor-off"},"scene.good_night"]'));
@@ -2115,6 +2169,7 @@ try {
   await p.evaluate(() => { editor._step = 'rooms'; editor._render(); });
   // gate sensors in the editor: a picker per gate, with the Frigate sensor suggested by name
   await p.evaluate(() => { editor._config.panels = { ...editor._config.panels, security: { entrances: ['switch.gate_relay'] } }; editor._step = 'panels'; editor._render(); });
+  await openPanels();
   check('each gate gets open / closed sensor pickers, with suggestions', await p.evaluate(() => !!editor.querySelector('ha-form input[name=sensor]') && !!editor.querySelector('ha-form input[name=sensor_2]') && !!editor.querySelector('[data-sg="sensor.gate_cam_gate_state"]')));
   await p.evaluate(() => editor.querySelector('[data-sg="sensor.gate_cam_gate_state"]').click());
   check('…a suggestion sets the sensor', await p.evaluate(() => JSON.stringify(editor._config.panels.security.entrances) === '[{"entity":"switch.gate_relay","sensor":"sensor.gate_cam_gate_state"}]'));
@@ -2139,9 +2194,11 @@ try {
   await p.evaluate(() => { const i = editor.querySelector('ha-form input[name=parked_state]'); i.value = ''; i.dispatchEvent(new Event('change')); });
   check('…and cleared again', await p.evaluate(() => { const r = editor._config.house.rooms[0], f = r.furniture[r.furniture.length - 1]; return !('parked_state' in f) && f.entity === 'sensor.gate_cam_gate_state'; }));
   await p.evaluate(() => { const r = editor._config.house.rooms[0]; r.furniture.pop(); if (!r.furniture.length) delete r.furniture; editor._fsel = null; editor._mode = 'shape'; editor._emit(); editor._step = 'panels'; editor._render(); });
+  await openPanels();
   await p.evaluate(() => { editor._step = 'rooms'; editor._render(); });
   // irrigation in the editor: valves are picked there, a zone's name and duration stay
   await p.evaluate(() => { editor._step = 'panels'; editor._render(); });
+  await openPanels();
   check('the irrigation panel in the editor has a valves field', await p.evaluate(() => [...editor.querySelectorAll('ha-form input[name=zones]')].some(i => i.value === 'valve.garden,switch.drip_zone')));
   await p.evaluate(() => { const i = [...editor.querySelectorAll('ha-form input[name=zones]')][0]; i.value = 'valve.garden,switch.drip_zone,switch.well_pump'; i.dispatchEvent(new Event('change')); });
   check('adding a valve keeps the other zones as they were', await p.evaluate(() => JSON.stringify(editor._config.panels.irrigation.zones) === '[{"entity":"valve.garden","name":"Front lawn","duration":"sensor.water_flow"},"switch.drip_zone","switch.well_pump"]'));
@@ -2151,6 +2208,7 @@ try {
   // options that used to be YAML only: a zone's name and watering time, a lock's kind, a gate's name and kind,
   // the Energy card's extra rows and left-out meters, and the card's language
   await p.evaluate(() => { editor._step = 'panels'; editor._render(); });
+  await openPanels();
   await p.evaluate(() => { const r = [...editor.querySelectorAll('ha-form input[name=duration]')]; r[1].value = 'number.drip_time'; r[1].dispatchEvent(new Event('change')); });
   check('a zone gets a watering time in the editor, and the others stay', await p.evaluate(() => JSON.stringify(editor._config.panels.irrigation.zones) === '[{"entity":"valve.garden","name":"Front lawn","duration":"sensor.water_flow"},{"entity":"switch.drip_zone","duration":"number.drip_time"},"switch.well_pump"]'));
   await p.evaluate(() => { const r = [...editor.querySelectorAll('ha-form input[name=duration]')]; r[1].value = ''; r[1].dispatchEvent(new Event('change')); });
@@ -2929,6 +2987,7 @@ try {
   await p.close();
   p = await open('?zigbee=1&editor=1');
   await p.evaluate(() => { editor._step = 'panels'; editor._render(); });
+  await openPanels();
   { const r = await p.evaluate(() => {
       const d = () => [...editor.querySelectorAll('details.sh-panel')].find(x => x.textContent.includes('Zigbee2MQTT or ZHA')), out = { panel: !!d() };
       const put = (n, v) => { const s = d().querySelector(`ha-form [name=${n}]`); s.value = v; s.dispatchEvent(new Event('change')); };
