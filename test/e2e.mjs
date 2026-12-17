@@ -449,6 +449,20 @@ try {
     return (out.none === '' && out.block === 'switch.yt_block' && out.gone === '') || JSON.stringify(out);
   }); check('media, screen time: no Block button without a block switch (or with one that does not exist)', r === true, r); }
   { const r = await p.evaluate(async () => {
+    // Media, several screen times: one box each, under its own name (else, with several, the watched-today entity's name),
+    // each with its own bar and Block button
+    const h = window.hassObj, cfg0 = JSON.parse(JSON.stringify(card._config)), put = (id, state, a = {}) => { h.states[id] = { entity_id: id, state, attributes: a }; };
+    put('sensor.tv1_watched', '0:30:00', { friendly_name: 'TV one watched' }); put('sensor.tv1_limit', '1:00:00'); put('sensor.kid_watched', '1:00:00', { friendly_name: 'Kid watched' }); put('switch.kid_block', 'on');
+    card.setConfig({ ...cfg0, panels: { ...(cfg0.panels || {}), media: { ...(cfg0.panels?.media || {}), watch_timer: 'sensor.tv1_watched', watch_limit: 'sensor.tv1_limit', watch_name: 'Living room TV',
+      screen_time: [{ watch_timer: 'sensor.kid_watched', block_switch: 'switch.kid_block', icon: 'mdi:human-child' }, { name: 'Nothing set' }] } } });
+    card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
+    const t = document.createElement('template'); t.innerHTML = card._rMedia();
+    const boxes = [...t.content.querySelectorAll('.yt')].map(b => [b.querySelector('.ytl span').textContent, b.querySelector('.ytl ha-icon')?.getAttribute('icon'), b.querySelector('.ytl').dataset.id, b.querySelector('.bar i').style.width, [...b.querySelectorAll('[data-act=toggle]')].map(x => x.dataset.id).join()]);
+    card.setConfig(cfg0); for (const id of ['sensor.tv1_watched', 'sensor.tv1_limit', 'sensor.kid_watched', 'switch.kid_block']) delete h.states[id]; card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
+    const want = [['Living room TV · Watched today', 'mdi:youtube', 'sensor.tv1_watched', '50%', ''], ['Kid Watched · Watched today', 'mdi:human-child', 'sensor.kid_watched', '0%', 'switch.kid_block']];
+    return JSON.stringify(boxes) === JSON.stringify(want) || JSON.stringify(boxes);
+  }); check('media: several screen times show one box each, with its own name, icon, bar and Block button', r === true, r); }
+  { const r = await p.evaluate(async () => {
     // Media, the card's own buttons: the name and icon given (else the entity's); a switch toggles (lit while on), a button
     // is pressed, a script runs; one whose entity does not exist is not drawn
     const h = window.hassObj, cfg0 = JSON.parse(JSON.stringify(card._config)), put = (id, state, a = {}) => { h.states[id] = { entity_id: id, state, attributes: a }; };
@@ -1733,6 +1747,31 @@ try {
     }
     return Object.values(out).every(v => v === true) || JSON.stringify(out);
   }); check('editor, Media: watched today, daily limit, limit picker, Block and Force Unblock are picked and saved', r === true, r); }
+  { const r = await p.evaluate(async () => {
+    // Media → Screen time: the first one gets a name; Add a screen time adds one with its own name and entities; Remove drops it
+    const wait = ms => new Promise(r => setTimeout(r, ms)), M = () => editor._config.panels?.media || {};
+    const det = () => [...editor.querySelectorAll('details.sh-panel')].find(d => d.querySelector('input[name=watch_timer]'));
+    const top = det().querySelector('ha-form input[name=watch_timer]'); top.value = 'sensor.tv_watched'; top.dispatchEvent(new Event('change')); await wait(50);
+    const first = () => [...det().querySelectorAll('.sh-ent')].find(e => e.textContent.includes('sensor.tv_watched') && e.querySelector('input[name=name]'));
+    if (!first()) return 'no name row for the first screen time';
+    const n1 = first().querySelector('input[name=name]'); n1.value = 'Living room TV'; n1.dispatchEvent(new Event('change'));
+    const named = M().watch_name;
+    const add = () => det().querySelector('[data-st-add]'); if (!add()) return 'no Add a screen time button';
+    add().click(); await wait(50);
+    const row = () => det().querySelector('[data-screen="0"]'); if (!row()) return 'no new screen time row: ' + JSON.stringify(M());
+    const f = n => row().querySelector(`input[name=${n}]`);
+    f('name').value = 'Sara'; f('name').dispatchEvent(new Event('change'));
+    f('watch_timer').value = 'sensor.sara_watched'; f('watch_timer').dispatchEvent(new Event('change'));
+    f('block_switch').value = 'switch.sara_block'; f('block_switch').dispatchEvent(new Event('change'));
+    const list = JSON.stringify(M().screen_time);
+    const other = det().querySelector('ha-form input[name=limit_select]'); other.value = 'select.tv_limit'; other.dispatchEvent(new Event('change')); // the panel's own fields keep the list
+    const kept = JSON.stringify(M().screen_time);
+    row().querySelector('[data-st-del]').click(); await wait(50);
+    const gone = M().screen_time;
+    for (const k of ['watch_timer', 'watch_name', 'limit_select']) delete editor._config.panels.media[k]; editor._emit(); editor._render(); await wait(50);
+    const want = JSON.stringify([{ name: 'Sara', watch_timer: 'sensor.sara_watched', block_switch: 'switch.sara_block' }]);
+    return (named === 'Living room TV' && list === want && kept === want && gone === undefined) || JSON.stringify({ named, list, kept, gone });
+  }); check('editor, Media: screen times get a name, more are added (name, entities) and removed', r === true, r); }
   { const r = await p.evaluate(async () => {
     // Media: buttons are picked in the editor, then each one gets its name and icon (kept when the list changes)
     const wait = ms => new Promise(r => setTimeout(r, ms)); // the Media panel's own field (the People panel has a "buttons" field too)

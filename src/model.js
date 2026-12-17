@@ -1382,6 +1382,12 @@ export function buildModel(cfg = {}, hass) {
       tv: tvPlayer, shield: null, echoes: arr(media.speakers),
       ytTimer: media.watch_timer || null, ytLimit: media.watch_limit || null, ytSelect: media.limit_select || null,
       ytBlock: media.block_switch || null, ytForce: media.unblock_switch || null,
+      // screen time, one box each: the fields above (named with watch_name / watch_icon), then `screen_time`: a list of
+      // {name, icon, watch_timer, watch_limit, limit_select, block_switch, unblock_switch} (a TV or a child each);
+      // one without its watched-today entity is not shown
+      screens: [{ name: media.watch_name, icon: media.watch_icon, watch_timer: media.watch_timer, watch_limit: media.watch_limit, limit_select: media.limit_select, block_switch: media.block_switch, unblock_switch: media.unblock_switch },
+        ...arr(media.screen_time)].filter(x => x && typeof x === 'object' && x.watch_timer)
+        .map(x => ({ name: String(x.name || '').trim() || null, icon: x.icon || null, timer: x.watch_timer, limit: x.watch_limit || null, select: x.limit_select || null, block: x.block_switch || null, force: x.unblock_switch || null })),
       // buttons: `entity_id` or {entity, name, icon, presses}: a switch turns on / off, a button is pressed, a script or scene runs;
       // presses: 2 asks for a second tap to confirm (turning a switch off is always one tap), 1 (default) acts at once
       buttons: arr(media.buttons).map(b => (typeof b === 'string' ? { id: b, confirm: false } : { id: b?.entity || b?.id, name: b?.name || null, icon: b?.icon || null, confirm: Number(b?.presses) === 2 })).filter(b => b.id),
