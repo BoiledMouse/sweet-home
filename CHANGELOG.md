@@ -11,6 +11,27 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Added
 
+## v0.6.84 — 2026-12-17
+
+### Fixed
+- Faster on PCs: the dashboard no longer keeps the graphics busy while nothing changes. The background glow stays still on every device (as it drifted, every card's frosted glass was drawn again, many times a second), the "Building your home…" spinner stops once the house shows (it kept spinning unseen), and the 3D card no longer blurs the page behind it in the classic look (the blur changed no pixel, yet was redone for every frame of the 3D view).
+- Christmas decorations use much less power: the snow falls in small steps 20 times a second, at the same speed on any page (on a phone's long page it fell much faster); the cards' lights twinkle in steps on PCs too, as on phones; and when only the house's Christmas lights twinkle, the 3D view is drawn 12 times a second instead of 30.
+- On a PC, the 3D view's room labels no longer show on top of the open room panel.
+- A start view saved for "Only this computer" (📷 → Save what I see) is no longer lost when the browser's cache is cleared: it is kept in your Home Assistant profile too.
+- Phones and tablets: a tap's result (a light turned on, a door locked) shows as soon as Home Assistant reports it, instead of up to 0.4 s later.
+- Phones and tablets: sliders (brightness, volume) also catch a finger just above or below the bar, and the view mode and 3D view buttons get a finger-sized touch area; they look the same.
+- Units beside small numbers (kW, °C, %) are no smaller than 9 px (some were 6.5 px, unreadable).
+
+### Changed
+- Media card: a cleaner layout. The player is one line (picture, title, previous / play / next) with a mute button by the volume; the − / + volume buttons are gone. Screen time is one row per person or TV with the time against the limit ("1 h 32 min of 2 h") and a status (time left, Time is up, Blocked, Allowed); a tap opens its sheet with Access (By limit / Block now / Allow anyway, in place of the Block and Force Unblock tiles), its limit pickers and History. Your own buttons are chips under Quick actions.
+- The room panel is a little wider on a PC, so more of each row fits.
+- Tablets in portrait (600–820 px wide, such as an iPad): the view modes show their names, the 3D view's room labels are full size (humidity and rooms without readings too) and cameras sit two to a row, as on a PC. Phones keep the compact layout.
+
+### Added
+- Media card: several screen times, each with its own name and icon (one per TV or child), each with its own row. Card editor: Tabs & panels → Media → Screen time → **Add a screen time**; the first one (picked above) gets a name too.
+- Media card, screen time: more pickers besides Daily limit (a weekend limit, a bedtime…), each with its own name and icon, in the screen time's sheet. Card editor: Screen time → **More pickers in this box**.
+- Media card, screen time: works with Home Assistant's own helpers. Watched today and the daily limit can be a History Stats sensor (or any duration sensor, in hours, minutes or seconds) or a number helper (minutes), besides H:MM:SS. With no daily limit entity, the limit is read from the Daily limit picker's option ("1 hour", "90 min"). The card editor shows how to make a History Stats sensor that counts the TV's time today.
+
 ## v0.6.84-beta.5 — 2026-12-17
 
 ### Fixed
