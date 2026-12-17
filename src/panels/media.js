@@ -1,6 +1,7 @@
 // Sweet Home — Media, Music and Media Server (Jellyfin, Plex, Sonarr, Radarr, qBittorrent), TV light.
 // Methods of the card (installed on SweetHomeCard.prototype in card.js): `this` is the card.
 import { t as tr } from '../i18n.js';
+import { durSec, textSec, fmtDur, stStatus } from '../screentime.js';
 import { E, tc, esc, ic, clamp, BAD, skl, skPill, pretty, bidi, ago, domIcon } from '../core.js';
 
 export class MediaPanels {
@@ -468,49 +469,75 @@ export class MediaPanels {
       return `<button class="tile ${on ? 'on' : ''} ${bad ? 'na' : ''}" data-act="${act}" data-id="${b.id}"${b.confirm ? ' data-confirm="1"' : ''}>${ic(icon)}<span>${esc(b.name || tc(a.friendly_name || b.id))}</span></button>`;
     }).join('')}</div>`;
   }
-  // one screen-time box (E.media.screens): watched today against the daily limit, its limit pickers (Daily limit, then
-  // the more pickers with their own names), Block / Force Unblock.
-  // Its name is the one given in the editor; with several boxes and none given, the watched-today entity's name (so the
-  // Rename sheet lists it); with one box and none given, just "Watched today".
-  _screenTime(x, several) {
-    const toSec = s => { const m = /^(\d+):(\d+):(\d+)$/.exec(s || ''); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : null; };
-    const has = id => !!id && !!this.s(id); // a button only for an entity that is set and exists
-    const used = toSec(this.v(x.timer)), lim = toSec(this.v(x.limit));
-    const pct = used != null && lim ? clamp(used / lim * 100, 0, 100) : 0;
-    const name = x.name || (several ? tc(this.s(x.timer)?.attributes.friendly_name || x.timer) : '');
-    return `<div class="yt">
-        <div class="ytl" data-act="more" data-id="${x.timer}" data-id2="${x.limit || ''}">${ic(x.icon || 'mdi:youtube')}<span>${name ? `<em>${esc(name)}</em> · ` : ''}${tr('Watched today')}</span><b>${esc(this.v(x.timer) || '—')}</b></div>
-        <div class="bar"><i style="width:${pct}%;background:${pct > 90 ? '#f43f5e' : pct > 70 ? '#fbbf24' : '#f472b6'}"></i></div>
-        ${x.selects.length ? `<div class="picks col">${x.selects.map(o => this.pickChip(o.id, 'select', o.name || (o.def ? 'Daily limit' : this.s(o.id)?.attributes.friendly_name || o.id), o.icon || 'mdi:timer-sand', !!o.name)).join('')}</div>` : ''}
-        ${!(has(x.block) || has(x.force)) ? '' : `<div class="tiles two">
-          ${has(x.block) ? `<button class="tile ${this.on(x.block) ? 'on red' : ''}" data-act="toggle" data-id="${x.block}">${ic('mdi:cancel')}<span>${tr('Block')}</span></button>` : ''}
-          ${has(x.force) ? `<button class="tile ${this.on(x.force) ? 'on' : ''}" data-act="toggle" data-id="${x.force}">${ic('mdi:lock-open-variant')}<span>${tr('Force Unblock')}</span></button>` : ''}
-        </div>`}
-      </div>`;
+  // ---------- Screen time (E.media.screens): one row each on the Media card; a tap opens its sheet ----------
+  // what one screen time shows: its name (the one given in the editor; with several and none given, the watched-today
+  // entity's name, so the Rename sheet lists it; with one and none given, "Watched today"), the time watched and the
+  // day's limit (its limit entity, else read from its Daily limit picker's option), and its status (screentime.js)
+  _stInfo(x, several) {
+    const used = durSec(this.s(x.timer)), def = x.selects.find(o => o.def);
+    const lim = durSec(this.s(x.limit)) ?? (def ? textSec(this.v(def.id)) : null);
+    const has = id => !!id && !!this.s(id);
+    const st = stStatus({ used, lim, blocked: has(x.block) && this.on(x.block), allowed: has(x.force) && this.on(x.force) });
+    const name = x.name || (several ? tc(this.s(x.timer)?.attributes.friendly_name || x.timer) : tr('Watched today'));
+    const col = { blocked: '#fb7185', allowed: '#2dd4bf', over: '#f43f5e', low: '#fb7185', some: '#fbbf24', ok: '#f472b6' }[st.kind] || '#94a3b8';
+    const pill = { blocked: `${ic('mdi:lock')}${tr('Blocked')}`, allowed: `${ic('mdi:lock-open-variant')}${tr('Allowed')}`, over: tr('Time is up') }[st.kind]
+      ?? (st.left != null ? esc(tr('{0} left', fmtDur(st.left, tr))) : '');
+    const detail = used == null ? '—' : lim ? tr('{0} of {1}', fmtDur(used, tr), fmtDur(lim, tr)) : fmtDur(used, tr);
+    const face = x.icon ? ic(x.icon) : x.name ? esc(Array.from(x.name)[0].toUpperCase()) : ic('mdi:youtube');
+    return { used, lim, st, name, col, pill, detail, face, has };
+  }
+  // the Screen time section: a heading with what needs a look (blocked, almost out), then one row per screen time
+  _stRows() {
+    const L = E.media.screens; if (!L.length) return '';
+    const I = L.map(x => this._stInfo(x, L.length > 1));
+    const nb = I.filter(i => i.st.kind === 'blocked').length, nl = I.filter(i => ['low', 'over'].includes(i.st.kind)).length;
+    const sum = [nb ? tr('{0} blocked', nb) : '', nl ? tr('{0} almost out', nl) : ''].filter(Boolean).join(' · ');
+    return `<div class="yt"><div class="ysh"><b>${tr('Screen time')}</b>${sum ? `<span>${esc(sum)}</span>` : ''}</div>
+      ${L.map((x, k) => { const i = I[k]; return `<button class="yrow ${i.st.kind}" data-act="stopen" data-k="${k}" data-id="${x.timer}" style="--c:${i.col}">
+        <span class="yav">${i.face}</span>
+        <span class="ymid"><span class="ytop"><b>${esc(i.name)}</b><em>${esc(i.detail)}</em></span><span class="bar"><i style="width:${i.st.pct.toFixed(1)}%"></i></span></span>
+        ${i.pill ? `<span class="pill">${i.pill}</span>` : ''}${ic('mdi:chevron-right', 'ychev')}</button>`; }).join('')}
+    </div>`;
+  }
+  // a screen time's sheet: today's time against the limit, Access (By limit / Block now / Allow anyway: one choice for
+  // its Block and Force Unblock switches, the options it has switches for), its limit pickers, its history
+  _stSheet(head, k) {
+    const L = E.media.screens, x = L[k]; if (!x) return head('mdi:timer-sand', tr('Screen time'), '');
+    const i = this._stInfo(x, L.length > 1), mode = i.st.kind === 'blocked' ? 'block' : i.st.kind === 'allowed' ? 'allow' : 'limit';
+    const modes = [['limit', 'By limit', true], ['block', 'Block now', i.has(x.block)], ['allow', 'Allow anyway', i.has(x.force)]].filter(m => m[2]);
+    const picks = x.selects.map(o => this.pickChip(o.id, 'select', o.name || (o.def ? 'Daily limit' : this.s(o.id)?.attributes.friendly_name || o.id), o.icon || 'mdi:timer-sand', !!o.name)).join('');
+    return head(x.icon || 'mdi:timer-sand', i.name, tr('Screen time today'))
+      + `<div class="ysum" style="--c:${i.col}"><div><b>${esc(i.used == null ? '—' : fmtDur(i.used, tr))}</b><span>${i.lim ? esc(tr('of {0}', fmtDur(i.lim, tr))) : ''}</span>${i.pill ? `<em>${i.pill}</em>` : ''}</div><div class="bar"><i style="width:${i.st.pct.toFixed(1)}%"></i></div></div>`
+      + (modes.length > 1 ? `<div class="ysec">${tr('Access')}</div><div class="yseg" role="group" aria-label="${tr('Access')}">${modes.map(([m, n]) => `<button class="${m === mode ? 'on' : ''}" aria-pressed="${m === mode}" data-act="stacc" data-k="${k}" data-mode="${m}">${tr(n)}</button>`).join('')}</div>` : '')
+      + (picks ? `<div class="ysec">${tr('Limits')}</div><div class="picks col">${picks}</div>` : '')
+      + `<button class="lrow" data-act="more" data-id="${x.timer}">${ic('mdi:chart-timeline-variant')}<span>${tr('History')}</span>${ic('mdi:chevron-right')}</button>`;
+  }
+  // Access chosen in the sheet: By limit turns both switches off, Block now the Block switch on (and Force Unblock off),
+  // Allow anyway Force Unblock on (and Block off)
+  _stAccess(k, mode) {
+    const x = E.media.screens[k]; if (!x) return;
+    const set = (id, on) => { if (id && this.s(id) && this.on(id) !== on) this.call('homeassistant', on ? 'turn_on' : 'turn_off', { entity_id: id }); };
+    set(x.block, mode === 'block'); set(x.force, mode === 'allow');
   }
   _rMedia() {
     const M = E.media; const tv = this.s(M.tv);
     const playing = tv?.state === 'playing';
     const a = tv?.attributes || {};
     const pic = a.entity_picture;
-    const q = M.qbt;
+    const title = a.media_title || a.app_name || tc(a.friendly_name || 'TV');
+    const sub = [a.media_artist, a.app_name].filter(x => x && x !== (a.media_title || a.app_name)).join(' · ') || tc(a.friendly_name || 'TV');
+    const btn = (svc, icon, label, big = false) => `<button class="ibtn${big ? ' big' : ''}" data-act="media" data-svc="${svc}" data-id="${M.tv}" aria-label="${tr(label)}">${ic(icon)}</button>`;
+    const btns = this._mediaButtons();
     return `<div class="ch">${ic('mdi:television-classic')}<h3>${tr("Media")}</h3><span class="pill" style="--c:${playing ? '#f472b6' : '#94a3b8'}">${esc(tv?.state ? tr(pretty(tv.state)) : '—')}</span></div>
-      <div class="np ${playing ? 'playing' : ''}" data-act="more" data-id="${M.tv}">
-        <div class="art">${pic ? `<img src="${esc(pic)}">` : ic(a.app_name === 'YouTube' ? 'mdi:youtube' : 'mdi:television-play')}</div>
-        <div class="npt"><b>${esc(a.media_title || a.app_name || tc(a.friendly_name || 'TV'))}</b><span>${esc([a.media_artist, a.app_name].filter(x => x && x !== (a.media_title || a.app_name)).join(' · ') || tc(a.friendly_name || 'TV'))}</span>
-          <div class="eq"><i></i><i></i><i></i><i></i></div></div>
+      <div class="mtv ${playing ? 'playing' : ''}">
+        <div class="art" data-act="more" data-id="${M.tv}">${pic ? `<img src="${esc(pic)}" alt="">` : ic(a.app_name === 'YouTube' ? 'mdi:youtube' : 'mdi:television-play')}</div>
+        <div class="npt" data-act="more" data-id="${M.tv}"><b>${esc(title)}</b><span>${esc(sub)}</span></div>
+        ${btn('media_previous_track', 'mdi:skip-previous', 'Previous')}${btn('media_play_pause', playing ? 'mdi:pause' : 'mdi:play', playing ? 'Pause' : 'Play', true)}${btn('media_next_track', 'mdi:skip-next', 'Next')}
       </div>
-      <div class="mctl">
-        <button class="ibtn" data-act="media" data-svc="media_previous_track" data-id="${M.tv}">${ic('mdi:skip-previous')}</button>
-        <button class="ibtn big" data-act="media" data-svc="media_play_pause" data-id="${M.tv}">${ic(playing ? 'mdi:pause' : 'mdi:play')}</button>
-        <button class="ibtn" data-act="media" data-svc="media_next_track" data-id="${M.tv}">${ic('mdi:skip-next')}</button>
-        <button class="ibtn" data-act="media" data-svc="volume_down" data-id="${M.tv}" aria-label="Volume down">${ic('mdi:volume-minus')}</button>
-        <button class="ibtn" data-act="media" data-svc="volume_up" data-id="${M.tv}" aria-label="Volume up">${ic('mdi:volume-plus')}</button>
-      </div>
-      ${a.volume_level != null ? this.slider(M.tv, 'vol', Math.max(1, Math.round(a.volume_level * 100)), '#f472b6') : ''}
+      ${a.volume_level != null ? `<div class="mvol"><button class="ibtn ${a.is_volume_muted ? 'on' : ''}" data-act="mus" data-op="mute" data-id="${M.tv}" aria-label="${tr(a.is_volume_muted ? 'Unmute' : 'Mute')}">${ic(a.is_volume_muted ? 'mdi:volume-off' : 'mdi:volume-high')}</button>${this.slider(M.tv, 'vol', Math.max(1, Math.round(a.volume_level * 100)), '#f472b6')}</div>` : ''}
       <div class="picks col">${this.pickChip(M.tv, 'source', 'Source', 'mdi:import')}</div>
-      ${M.screens.map(x => this._screenTime(x, M.screens.length > 1)).join('')}
-      ${this._mediaButtons()}
+      ${this._stRows()}
+      ${btns ? `<div class="ysh"><b>${tr('Quick actions')}</b></div>${btns}` : ''}
 `;
   }
 

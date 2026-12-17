@@ -433,24 +433,28 @@ try {
       && !tpl.content.querySelector('.n-home').dataset.act && !/Home ·/.test(tpl.content.querySelector('.n-home').textContent)) || JSON.stringify({ fired, n: nodes.map(n => [n.className, n.dataset.act, n.dataset.id, n.dataset.kind]) });
   }); check('energy flow: Home / Solar / Grid open their own sensor, or do nothing without one (never a "null" dialog)', r === true, r); }
   { const r = await p.evaluate(async () => {
-    // Media, screen time: the Block / Force Unblock buttons show only for a switch that is set (and exists)
-    const h = window.hassObj, cfg0 = JSON.parse(JSON.stringify(card._config));
+    // Media, screen time: a row opens its sheet; its Access choice offers Block now / Allow anyway only for a switch that is
+    // set (and exists); Block now turns the Block switch on
+    const h = window.hassObj, cfg0 = JSON.parse(JSON.stringify(card._config)), wait = ms => new Promise(r => setTimeout(r, ms));
     h.states['sensor.yt_watched'] = { entity_id: 'sensor.yt_watched', state: '1:01:00', attributes: {} };
     h.states['switch.yt_block'] = { entity_id: 'switch.yt_block', state: 'off', attributes: {} };
-    const tiles = async media => {
+    const sheet = () => card.shadowRoot.querySelector('#sheet .sheet');
+    const modes = async media => {
       card.setConfig({ ...cfg0, panels: { ...(cfg0.panels || {}), media: { ...(cfg0.panels?.media || {}), ...media } } }); card.hass = { ...h, states: { ...h.states } };
-      await new Promise(r => setTimeout(r, 900));
-      const t = document.createElement('template'); t.innerHTML = card._rMedia(); const yt = t.content.querySelector('.yt');
-      return yt ? [...yt.querySelectorAll('[data-act=toggle]')].map(b => b.dataset.id).join(',') : 'no screen time';
+      await wait(900); card._openInfo('st:0'); await wait(50);
+      return [...(sheet()?.querySelectorAll('[data-act=stacc]') || [])].map(b => b.dataset.mode).join(',');
     };
-    const out = { none: await tiles({ watch_timer: 'sensor.yt_watched' }), block: await tiles({ watch_timer: 'sensor.yt_watched', block_switch: 'switch.yt_block' }),
-      gone: await tiles({ watch_timer: 'sensor.yt_watched', block_switch: 'switch.not_there' }) };
-    card.setConfig(cfg0); delete h.states['sensor.yt_watched']; delete h.states['switch.yt_block']; card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
-    return (out.none === '' && out.block === 'switch.yt_block' && out.gone === '') || JSON.stringify(out);
-  }); check('media, screen time: no Block button without a block switch (or with one that does not exist)', r === true, r); }
+    const out = { none: await modes({ watch_timer: 'sensor.yt_watched' }), gone: await modes({ watch_timer: 'sensor.yt_watched', block_switch: 'switch.not_there' }),
+      block: await modes({ watch_timer: 'sensor.yt_watched', block_switch: 'switch.yt_block' }) };
+    window.calls = []; sheet().querySelector('[data-mode=block]').click(); await wait(30);
+    out.calls = JSON.stringify(window.calls.map(c => [c[0], c[1], c[2]?.entity_id]));
+    card._closeSheet(); card.setConfig(cfg0); delete h.states['sensor.yt_watched']; delete h.states['switch.yt_block']; card.hass = { ...h, states: { ...h.states } }; await wait(900);
+    return (out.none === '' && out.gone === '' && out.block === 'limit,block' && out.calls === JSON.stringify([['homeassistant', 'turn_on', 'switch.yt_block']])) || JSON.stringify(out);
+  }); check('media, screen time: the sheet offers Block now only with a block switch that exists, and Block now turns it on', r === true, r); }
   { const r = await p.evaluate(async () => {
-    // Media, several screen times: one box each, under its own name (else, with several, the watched-today entity's name),
-    // each with its own bar and Block button
+    // Media, several screen times: one row each, under its own name (else, with several, the watched-today entity's name),
+    // with the time of the limit (its limit entity, else its Daily limit picker's option), its bar and status; the heading
+    // counts the blocked ones. Its sheet holds its pickers (Daily limit, then the more pickers by name) and Access.
     const h = window.hassObj, cfg0 = JSON.parse(JSON.stringify(card._config)), put = (id, state, a = {}) => { h.states[id] = { entity_id: id, state, attributes: a }; };
     put('sensor.tv1_watched', '0:30:00', { friendly_name: 'TV one watched' }); put('sensor.tv1_limit', '1:00:00'); put('sensor.kid_watched', '1:00:00', { friendly_name: 'Kid watched' }); put('switch.kid_block', 'on');
     put('select.kid_day', '1 hour', { options: ['1 hour', '2 hours'], friendly_name: 'Kid day' }); put('select.kid_weekend', '2 hours', { options: ['1 hour', '2 hours'], friendly_name: 'Kid weekend' }); put('select.kid_bed', '21:00', { options: ['20:00', '21:00'], friendly_name: 'Kid bed' });
@@ -458,13 +462,18 @@ try {
       screen_time: [{ watch_timer: 'sensor.kid_watched', block_switch: 'switch.kid_block', icon: 'mdi:human-child', limit_select: 'select.kid_day', limit_selects: ['select.kid_weekend', { entity: 'select.kid_bed', name: 'Bed time on school days', icon: 'mdi:bed' }] }, { name: 'Nothing set' }] } } });
     card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
     const t = document.createElement('template'); t.innerHTML = card._rMedia();
-    const boxes = [...t.content.querySelectorAll('.yt')].map(b => [b.querySelector('.ytl span').textContent, b.querySelector('.ytl ha-icon')?.getAttribute('icon'), b.querySelector('.ytl').dataset.id, b.querySelector('.bar i').style.width, [...b.querySelectorAll('[data-act=toggle]')].map(x => x.dataset.id).join(),
-      [...b.querySelectorAll('.pick')].map(x => [x.dataset.id, x.querySelector('span').textContent, x.querySelector('ha-icon')?.getAttribute('icon')])]);
+    const rows = [...t.content.querySelectorAll('.yt .yrow')].map(b => [b.className.replace('yrow', '').trim(), b.dataset.id, b.querySelector('.ytop b').textContent, b.querySelector('.ytop em').textContent,
+      b.querySelector('.yav ha-icon')?.getAttribute('icon') || b.querySelector('.yav').textContent, b.querySelector('.bar i').style.width, b.querySelector('.pill')?.textContent || '']);
+    const sum = t.content.querySelector('.yt .ysh span')?.textContent;
+    card._openInfo('st:1'); await new Promise(r => setTimeout(r, 50)); const sh = card.shadowRoot.querySelector('#sheet .sheet');
+    const picks = [...sh.querySelectorAll('.pick')].map(x => [x.dataset.id, x.querySelector('span').textContent, x.querySelector('ha-icon')?.getAttribute('icon')]);
+    const acc = [...sh.querySelectorAll('[data-act=stacc]')].map(b => b.dataset.mode + (b.classList.contains('on') ? '*' : '')).join(); card._closeSheet();
     card.setConfig(cfg0); for (const id of ['sensor.tv1_watched', 'sensor.tv1_limit', 'sensor.kid_watched', 'switch.kid_block', 'select.kid_day', 'select.kid_weekend', 'select.kid_bed']) delete h.states[id]; card.hass = { ...h, states: { ...h.states } }; await new Promise(r => setTimeout(r, 900));
-    const want = [['Living room TV · Watched today', 'mdi:youtube', 'sensor.tv1_watched', '50%', '', []], ['Kid Watched · Watched today', 'mdi:human-child', 'sensor.kid_watched', '0%', 'switch.kid_block',
-      [['select.kid_day', 'Daily Limit', 'mdi:timer-sand'], ['select.kid_weekend', 'Kid Weekend', 'mdi:timer-sand'], ['select.kid_bed', 'Bed time on school days', 'mdi:bed']]]];
-    return JSON.stringify(boxes) === JSON.stringify(want) || JSON.stringify(boxes);
-  }); check('media: several screen times show one box each, with its own name, icon, bar, pickers (Daily limit, then the more pickers by name, a typed name as written) and Block button', r === true, r); }
+    const want = JSON.stringify({ rows: [['some', 'sensor.tv1_watched', 'Living room TV', '30 min of 1 h', 'L', '50%', '30 min left'], ['blocked', 'sensor.kid_watched', 'Kid Watched', '1 h of 1 h', 'mdi:human-child', '100%', 'Blocked']],
+      sum: '1 blocked', picks: [['select.kid_day', 'Daily Limit', 'mdi:timer-sand'], ['select.kid_weekend', 'Kid Weekend', 'mdi:timer-sand'], ['select.kid_bed', 'Bed time on school days', 'mdi:bed']], acc: 'limit,block*' });
+    const got = JSON.stringify({ rows, sum, picks, acc });
+    return got === want || got;
+  }); check('media: several screen times show one row each (name, time of limit, bar, status; the limit from the picker when no limit entity), and the sheet holds the pickers (a typed name as written) and Access', r === true, r); }
   { const r = await p.evaluate(async () => {
     // Media, the card's own buttons: the name and icon given (else the entity's); a switch toggles (lit while on), a button
     // is pressed, a script runs; one whose entity does not exist is not drawn

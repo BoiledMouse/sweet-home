@@ -50,6 +50,9 @@
 - `src/car.js`: the car models list (body shape, size, colour), guessing the model, the car device's entities → roles,
   seat levels and steps, and Since last charge (pure, unit-tested); `src/carart.js` draws the car from above and its cabin
   (SVG); `src/panels/car.js` draws the Car tab (car, Climate & comfort, Charging, Since last charge).
+- `src/screentime.js`: screen time's numbers: a timer, a duration sensor (History Stats) or a number helper → seconds, a limit
+  picker's option ("1 hour") → seconds, "1 h 32 min", and a row's status (pure, unit-tested); `src/panels/media.js` draws the
+  Media card's Screen time rows and their sheet.
 - `src/model.js`: config + Home Assistant → model (pure, unit-tested). `src/editor.js`: the card editor. `src/i18n.js`:
   translations (`t()`).
 - Tests: `test/model.test.mjs` (model), `test/e2e.mjs` (card and editor in a browser, fake WebGL), `test/visual.mjs`

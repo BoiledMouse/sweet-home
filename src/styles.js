@@ -899,17 +899,28 @@ ha-icon.pulse{animation:none;color:var(--teal)}
 .cam-bot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cam-bot b{font-size:13px;margin-right:auto}
 .cam-bot span{display:flex;align-items:center;gap:3px;font-size:10.5px;color:#e2e8f0;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:6px}.cam-bot span ha-icon{--mdc-icon-size:12px}
 .relay{position:relative;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:5px 10px;border-radius:8px;background:rgba(45,212,191,.85);color:#0b1222}.relay ha-icon{--mdc-icon-size:14px}
-.np{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;background:linear-gradient(120deg,rgba(236,72,153,.16),rgba(139,92,246,.1));border:1px solid var(--line);cursor:pointer;margin-bottom:10px}
-.art{width:56px;height:56px;border-radius:14px;flex:none;overflow:hidden;display:grid;place-items:center;background:rgba(0,0,0,.3)}.art img{width:100%;height:100%;object-fit:cover}.art ha-icon{--mdc-icon-size:30px;color:#f43f5e}
-.npt{min-width:0;flex:1;display:flex;flex-direction:column}.npt b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.npt span{font-size:11.5px;color:var(--mu)}
+.mtv{display:flex;align-items:center;gap:8px;margin-bottom:10px}.mtv .art{width:52px;height:52px;cursor:pointer}.mtv .npt{cursor:pointer;margin-inline-end:2px}
+.art{width:56px;height:56px;border-radius:14px;flex:none;overflow:hidden;display:grid;place-items:center;background:rgba(0,0,0,.3)}.art img{width:100%;height:100%;object-fit:cover}.art ha-icon{--mdc-icon-size:28px;color:#f472b6}
+.npt{min-width:0;flex:1;display:flex;flex-direction:column}.npt b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.npt span{font-size:11.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtv .ibtn{flex:none;width:44px;height:44px;border-radius:50%;background:none;border-color:transparent}.mtv .ibtn.big{width:46px;height:46px;background:linear-gradient(135deg,#ec4899,#8b5cf6)}.mtv .ibtn.big ha-icon{color:#fff}
 .eq{display:flex;gap:3px;align-items:flex-end;height:14px;margin-top:5px}.eq i{width:3px;height:3px;border-radius:2px;background:#f472b6}
-.np.playing .eq i{animation:eq .9s ease-in-out infinite alternate}.np.playing .eq i:nth-child(2){animation-delay:-.3s}.np.playing .eq i:nth-child(3){animation-delay:-.6s}.np.playing .eq i:nth-child(4){animation-delay:-.15s}
 @keyframes eq{from{height:3px}to{height:14px}}
 .mctl{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:12px}
-.mbtns{margin:0} /* the Media card’s own buttons (panels.media.buttons), under Watched today */
-.yt{padding:10px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);margin-bottom:8px}
-.ytl{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:8px}.ytl ha-icon{color:#ef4444}.ytl span{flex:1;min-width:0;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ytl span em{font-style:normal;font-weight:600;color:var(--tx)}
-.yt .bar{margin-bottom:10px}
+.ysh{display:flex;align-items:baseline;gap:8px;margin:14px 0 8px;padding-top:12px;border-top:1px solid var(--line)}.ysh b{flex:1;font-size:13px;font-weight:600}.ysh span{font-size:11.5px;color:var(--mu)}
+.yt{display:flex;flex-direction:column;gap:8px}.yt .ysh{margin-bottom:0}
+.yrow{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);color:inherit;font:inherit;text-align:start;cursor:pointer;min-height:56px}
+.yrow.blocked{border-color:color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 6%,transparent)}
+.yav{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}.yav ha-icon{--mdc-icon-size:18px}
+.ymid{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.ytop{display:flex;align-items:baseline;gap:8px;min-width:0}.ytop b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ytop em{font-style:normal;font-size:11.5px;color:var(--mu);white-space:nowrap}
+.yrow .bar,.ysum .bar{height:4px;border-radius:2px;background:rgba(var(--ink),.08);overflow:hidden}.yrow .bar i,.ysum .bar i{display:block;height:100%;border-radius:2px;background:var(--c)}.yrow.blocked .bar i{background:#64748b}
+.yrow .pill,.ysum em .pill{display:inline-flex;align-items:center;gap:3px;flex:none;max-width:45%}.yrow .pill ha-icon,.ysum em ha-icon{--mdc-icon-size:13px}.yrow.blocked .pill{color:#1a0610;background:var(--c);border-color:var(--c)}
+.ychev{--mdc-icon-size:16px;color:var(--mu);flex:none}[dir=rtl] .ychev{transform:scaleX(-1)}
+.ysum{padding:14px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);margin-bottom:12px;display:flex;flex-direction:column;gap:10px}.ysum>div:first-child{display:flex;align-items:baseline;gap:8px}
+.ysum b{font-size:26px;font-weight:700}.ysum span{flex:1;font-size:13px;color:var(--mu)}.ysum em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--c);display:inline-flex;align-items:center;gap:3px}.ysum .bar{height:8px;border-radius:4px}
+.ysec{font-size:12px;font-weight:600;color:var(--mu);margin:4px 2px 8px}
+.yseg{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(var(--ink),.05);margin-bottom:12px}.yseg button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;color:var(--mu);font:inherit;font-size:12.5px;cursor:pointer}.yseg button.on{background:var(--panel);color:var(--tx);font-weight:600;box-shadow:0 1px 0 rgba(var(--ink),.08) inset}
+.mbtns{display:flex;flex-wrap:wrap;gap:8px;margin:0} /* the Media card's own buttons (panels.media.buttons) as chips, under Quick actions */
+.mbtns .tile{flex-direction:row;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;min-height:40px}.mbtns .tile ha-icon{--mdc-icon-size:18px}
 .sel{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;padding:5px 10px;border-radius:999px;background:rgba(var(--ink),.06);border:1px solid var(--line);color:var(--mu)}.sel b{color:var(--hi)}.sel ha-icon{--mdc-icon-size:15px}
 .sel.on{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.14)}
 .mini{display:flex;align-items:center;gap:8px;font-size:12px;padding:6px 4px;cursor:pointer}.mini span{flex:1;color:var(--mu)}.mini ha-icon{--mdc-icon-size:16px;color:var(--mu)}.mini b{font-size:11px;text-transform:capitalize}

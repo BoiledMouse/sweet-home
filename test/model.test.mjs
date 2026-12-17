@@ -250,6 +250,17 @@ test('Media: several screen times, each with its own name (the first from the pa
     [{ id: 'select.day', name: null, icon: null, def: true }, { id: 'select.weekend', name: null, icon: null, def: false }, { id: 'select.bed', name: 'Bedtime', icon: 'mdi:bed', def: false }]);
   assert.deepEqual(S({ screen_time: [{ watch_timer: 'sensor.c' }] }).map(x => x.timer), ['sensor.c'], 'only the list: still shown');
 });
+test('screen time: times from timers, duration sensors (History Stats), number helpers and limit pickers', async () => {
+  const { durSec, textSec, fmtDur, stStatus } = await import('../src/screentime.js');
+  const S = (state, unit) => ({ state, attributes: unit ? { unit_of_measurement: unit } : {} });
+  assert.deepEqual([S('1:32:00'), S('01:32'), S('1.53', 'h'), S('92', 'min'), S('5520', 's'), S('45'), S('unknown'), S('abc'), null].map(durSec), [5520, 5520, 5508, 5520, 5520, 2700, null, null, null]);
+  assert.deepEqual(['1 hour', '1.5 hours', '90 min', '2h 30m', '1:30', '30 minutes', 'Unlimited', '', '1,5 h'].map(textSec), [3600, 5400, 5400, 9000, 5400, 1800, null, null, 5400]);
+  assert.deepEqual([0, 59, 3300, 5520, 7200].map(s => fmtDur(s)), ['0 min', '1 min', '55 min', '1 h 32 min', '2 h']);
+  const k = o => stStatus(o).kind;
+  assert.deepEqual([k({ used: 5520, lim: 7200 }), k({ used: 3300, lim: 3600 }), k({ used: 3700, lim: 3600 }), k({ used: 6000, lim: 7200 }), k({ used: 60, lim: null }), k({ used: 60, lim: 3600, blocked: true }), k({ used: 60, lim: 3600, allowed: true })],
+    ['some', 'low', 'over', 'some', 'none', 'blocked', 'allowed']);
+  assert.deepEqual(stStatus({ used: 1800, lim: 7200 }), { kind: 'ok', left: 5400, pct: 25 });
+});
 test('two rooms on the same area (or with the same name) still get their own ids', () => {
   const m = buildModel({ house: { rooms: [{ area: 'living', rects: [[0, 0, 4, 4]] }, { area: 'living', name: 'Living room corridor', rects: [[4, 0, 6, 4]] }, { name: 'Hall', rects: [[0, 4, 4, 6]] }, { name: 'Hall', rects: [[4, 4, 6, 6]] }] } }, hass);
   assert.deepEqual(m.rooms.map(r => r.id), ['living', 'living_2', 'hall', 'hall_2']);

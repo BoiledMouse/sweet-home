@@ -9,8 +9,10 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 - Media card, screen time: a picker's own name shows as you typed it ("Weekend limit" no longer becomes "Weekend Limit").
 
 ### Changed
+- Media card: a cleaner layout. The player is one line (picture, title, previous / play / next) with a mute button by the volume; the − / + volume buttons are gone. Screen time is one row per person or TV with the time against the limit ("1 h 32 min of 2 h") and a status (time left, Time is up, Blocked, Allowed); a tap opens its sheet with Access (By limit / Block now / Allow anyway, in place of the Block and Force Unblock tiles), its limit pickers and History. Your own buttons are chips under Quick actions.
 
 ### Added
+- Media card, screen time: works with Home Assistant's own helpers. Watched today and the daily limit can be a History Stats sensor (or any duration sensor, in hours, minutes or seconds) or a number helper (minutes), besides H:MM:SS. With no daily limit entity, the limit is read from the Daily limit picker's option ("1 hour", "90 min"). The card editor shows how to make a History Stats sensor that counts the TV's time today.
 
 ## v0.6.84-beta.1 — 2026-12-17
 
