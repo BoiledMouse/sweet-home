@@ -7,7 +7,12 @@ A release is cut once or twice a week (or on request): the Unreleased notes move
 
 ### Fixed
 
+- On a PC, the 3D view's room labels no longer show on top of the open room panel.
+- A start view saved for "Only this computer" (📷 → Save what I see) is no longer lost when the browser's cache is cleared: it is kept in your Home Assistant profile too.
+
 ### Changed
+
+- The room panel is a little wider on a PC, so more of each row fits.
 
 ### Added
 

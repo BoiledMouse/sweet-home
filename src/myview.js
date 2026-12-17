@@ -31,15 +31,47 @@ export const devType = () => {
 export const devKey = k => `sweet-home:${location.pathname.split('/')[1] || 'lovelace'}:${k}`;
 export const devGet = k => { try { return localStorage.getItem(devKey(k)); } catch (e) { return null; } };
 export const devSet = (k, v) => { try { if (v == null) localStorage.removeItem(devKey(k)); else localStorage.setItem(devKey(k), String(v)); } catch (e) { /* storage off */ } };
-// My view kept by this browser only (📷 → Save what I see → Only this …), checked, or null; what the betas kept
-// (a start view, floor or 3D angle on its own) reads as one too. Read by the card (panels/startview.js) and the editor.
+// My view on this device only (📷 → Save what I see → Only this …), checked, or null: what this browser keeps, else the copy
+// kept in Home Assistant (userView: after the browser's cache or site data was cleared); what the betas kept (a start view,
+// floor or 3D angle on its own) reads as one too. Read by the card (panels/startview.js) and the editor.
 export const OWN_KEYS = ['myview', 'angle', 'view', 'floor'];
 export const ownView = () => {
   let own = null; try { own = myViewOk(JSON.parse(devGet('myview') || 'null')); } catch (e) { /* bad value: ignored */ }
   if (own) return own;
   let a = null; try { a = angleOk(JSON.parse(devGet('angle') || 'null')); } catch (e) { /* ignored */ }
   const v = devGet('view'), f = devGet('floor');
-  if (!a && v !== 'top' && v !== '3d' && (f == null || f === '')) return null;
+  if (!a && v !== 'top' && v !== '3d' && (f == null || f === '')) return userView();
   return myViewOk({ view: a ? '3d' : v === 'top' ? 'top' : '3d', floor: f, angle: a });
 };
 export const forgetOwn = () => { for (const k of OWN_KEYS) devSet(k, null); };
+
+// The same view kept in Home Assistant too, in the signed-in person's own user data (on the server, so clearing the browser's
+// cache doesn't lose it): { <dashboard>: { pc | tablet | phone: view } }. One copy for the card and its editor (two bundles).
+export const USER_KEY = 'sweet_home_my_view';
+const UV = () => (globalThis.__sweetHomeMyView ||= { all: null });
+const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+const dash = () => location.pathname.split('/')[1] || 'lovelace';
+export const userView = () => { try { return myViewOk(UV().all?.[dash()]?.[devType()]); } catch (e) { return null; } };
+// the stored value with one dashboard's view for one kind of device set (null: forgotten); pure
+export const withUserView = (all, d, kind, m) => {
+  const o = { ...obj(all) }, e = { ...obj(o[d]) };
+  if (m) e[kind] = m; else delete e[kind];
+  if (Object.keys(e).length) o[d] = e; else delete o[d];
+  return o;
+};
+// read once per person (the card, when Home Assistant connects); true when it worked (older Home Assistant: no user data)
+export const loadUserViews = async hass => {
+  try { const r = await hass.callWS({ type: 'frontend/get_user_data', key: USER_KEY }); UV().all = obj(r?.value); return true; }
+  catch (e) { return false; }
+};
+// this device kind's view saved (null: forgotten): shown at once, then stored on top of what Home Assistant has now (another
+// device may have saved since)
+export const saveUserView = async (hass, m) => {
+  const d = dash(), kind = devType();
+  UV().all = withUserView(UV().all, d, kind, m);
+  if (!hass?.callWS) return false;
+  try {
+    const r = await hass.callWS({ type: 'frontend/get_user_data', key: USER_KEY }), next = withUserView(r?.value, d, kind, m);
+    await hass.callWS({ type: 'frontend/set_user_data', key: USER_KEY, value: next }); UV().all = next; return true;
+  } catch (e) { return false; }
+};
